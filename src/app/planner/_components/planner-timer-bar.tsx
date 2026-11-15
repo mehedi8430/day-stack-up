@@ -15,7 +15,7 @@ import { useFocusClock, useFocusElapsed } from "./use-focus-elapsed";
 const RING_RADIUS = 20;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
-export function FocusTimerBar() {
+export function PlannerTimerBar() {
   const activeSession = useFocusStore((s) => s.activeSession);
   const isMutating = useFocusStore((s) => s.isMutating);
   const pause = useFocusStore((s) => s.pause);
@@ -98,8 +98,8 @@ export function FocusTimerBar() {
         ? `Pomodoro ${pomodoroPresetLabel} · Running`
         : `Pomodoro ${pomodoroPresetLabel} · Paused`
     : timerRunning
-      ? "Focusing"
-      : "Paused";
+      ? "Working"
+      : "Working · Paused";
 
   const primaryActionLabel = timerRunning
     ? isPomodoroBreak
@@ -118,9 +118,7 @@ export function FocusTimerBar() {
     <div
       role="timer"
       aria-live="off"
-      aria-label={`Focus timer for ${activeSession.taskTitle}, ${
-        timerRunning ? "running" : "paused"
-      }`}
+      aria-label={`${statusLabel} timer for ${activeSession.taskTitle}`}
       className={cn(
         "fixed inset-x-3 bottom-[calc(4.5rem_+_env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-2xl p-px sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[34rem] sm:max-w-none",
         "shadow-2xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300",
@@ -285,7 +283,7 @@ export function FocusTimerBar() {
               )}
               onClick={() =>
                 runPlannerAction(timerRunning ? pause() : resume(), {
-                  fallback: "Failed to update focus timer",
+                  fallback: "Failed to update work timer",
                 })
               }
               disabled={isMutating}
@@ -293,23 +291,23 @@ export function FocusTimerBar() {
                 timerRunning
                   ? isPomodoroBreak
                     ? "Pause Pomodoro break"
-                    : "Pause focus timer"
+                      : "Pause work timer"
                   : isPomodoroBreak
                     ? breakFinished
                       ? "Start next focus session"
                       : "Resume Pomodoro break"
-                    : "Resume focus timer"
+                    : "Resume work timer"
               }
               title={
                 timerRunning
                   ? isPomodoroBreak
                     ? "Pause Pomodoro break"
-                    : "Pause focus timer"
+                      : "Pause work timer"
                   : isPomodoroBreak
                     ? breakFinished
                       ? "Start next focus session"
                       : "Resume Pomodoro break"
-                    : "Resume focus timer"
+                    : "Resume work timer"
               }
             >
               {timerRunning ? (
