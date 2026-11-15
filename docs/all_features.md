@@ -61,7 +61,7 @@ A full-stack daily habit tracker. Track progress from the Home dashboard and hab
 - **Edit task dialog** — update title, time, actual minutes worked, priority, and notes
 - **Delete task** — confirmation dialog before removal
 - **Summary sidebar** — completed count (`X/Y`), remaining tasks (planned or in progress), and actual time logged across the selected day's tasks
-- **Focus timer** — start, pause, resume, and finish a count-up timer from any non-terminal task. A compact timer in the planner header stays visible while switching days and shows the focused task, elapsed time, and pause/finish controls.
+- **Focus timer** — start, pause, resume, and finish a count-up timer from any non-terminal task. A highlighted floating timer stays visible across pages while a session is active and shows the focused task, tracked elapsed time, pause/finish controls, and a Pomodoro countdown with phase progress when that mode is on.
   - Elapsed time is derived from saved timestamps and persisted automatically: pausing, finishing, switching tasks, or a 60-second heartbeat folds whole minutes into the task's logged time, so a reload or navigation never loses tracked time.
   - Only one timer runs per user. Starting a different task asks for confirmation; the previous session is paused with its time preserved rather than discarded.
   - Finishing saves the time and offers an optional "Mark this task as done" checkbox; timer state and task completion stay separate.

@@ -154,10 +154,10 @@ export function FocusPomodoroDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-lg max-h-[calc(100dvh-1rem)] overflow-y-auto p-3 sm:w-full sm:max-h-[calc(100dvh-2rem)] sm:p-6">
+        <DialogHeader className="w-full min-w-0 max-w-md pr-8 sm:pr-0">
           <DialogTitle>Pomodoro focus</DialogTitle>
-          <DialogDescription className="truncate">
+          <DialogDescription className="truncate" title={activeSession.taskTitle}>
             {activeSession.taskTitle}
           </DialogDescription>
         </DialogHeader>
@@ -184,7 +184,7 @@ export function FocusPomodoroDialog() {
                   <span className="block text-sm font-medium">
                     {preset.label}
                   </span>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="block text-xs leading-relaxed text-muted-foreground">
                     {preset.description}; long break after 4 sessions
                   </span>
                 </button>
@@ -206,7 +206,7 @@ export function FocusPomodoroDialog() {
             </Button>
           </div>
         ) : (
-          <div className="space-y-5">
+          <div className="min-w-0 space-y-4 sm:space-y-5">
             <div className="text-center">
               <p className="text-sm font-medium text-muted-foreground">
                 {phase ? phaseName(phase) : "Pomodoro"}
@@ -214,7 +214,7 @@ export function FocusPomodoroDialog() {
               <p
                 role="timer"
                 aria-live="off"
-                className="my-2 text-6xl font-semibold tabular-nums tracking-tight"
+                className="my-2 text-5xl font-semibold tabular-nums tracking-tight sm:text-6xl"
               >
                 {remaining === null ? "--:--" : formatFocusElapsed(remaining)}
               </p>
@@ -233,9 +233,9 @@ export function FocusPomodoroDialog() {
               </div>
             </div>
 
-            <div className="flex items-center justify-between rounded-lg bg-muted/50 px-3 py-2 text-sm">
-              <span>Completed focus sessions</span>
-              <span className="font-semibold tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg bg-muted/50 px-3 py-2 text-sm">
+              <span className="min-w-0">Completed focus sessions</span>
+              <span className="shrink-0 font-semibold tabular-nums">
                 {activeSession.pomodoroCompletedCount} total · {cycleCount} / 4
               </span>
             </div>
@@ -256,9 +256,9 @@ export function FocusPomodoroDialog() {
                 Start next focus
               </Button>
             ) : (
-              <div className="flex gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row">
                 <Button
-                  className="flex-1"
+                  className="w-full min-w-0 sm:flex-1"
                   variant="secondary"
                   disabled={isMutating}
                   onClick={() =>
@@ -284,6 +284,7 @@ export function FocusPomodoroDialog() {
                 {breakPhase && (
                   <Button
                     variant="outline"
+                    className="w-full sm:w-auto"
                     disabled={isMutating}
                     onClick={() =>
                       runAction(
