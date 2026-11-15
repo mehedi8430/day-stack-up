@@ -24,6 +24,7 @@ interface FocusState {
     longBreakMinutes: number;
   }) => Promise<void>;
   advancePomodoro: () => Promise<void>;
+  takePomodoroBreak: () => Promise<void>;
   stopPomodoro: () => Promise<void>;
   pause: () => Promise<void>;
   resume: (skipBreak?: boolean) => Promise<void>;
@@ -144,6 +145,32 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       set({ isMutating: true });
       try {
         const result = await actions.advancePomodoroSession(active.id);
+        if (generation !== focusRequestGeneration) return;
+        if ("error" in result) throw new Error(result.error);
+
+        usePlannerStore.getState().applyTaskUpdates(result.taskUpdates);
+        set({ activeSession: result.session });
+      } finally {
+        if (generation === focusRequestGeneration) {
+          set({ isMutating: false });
+        }
+      }
+    },
+
+    takePomodoroBreak: async () => {
+      const active = get().activeSession;
+      if (
+        !active?.pomodoroEnabled ||
+        active.pomodoroPhase !== "focus" ||
+        get().isMutating
+      ) {
+        return;
+      }
+
+      const generation = focusRequestGeneration;
+      set({ isMutating: true });
+      try {
+        const result = await actions.takePomodoroBreak(active.id);
         if (generation !== focusRequestGeneration) return;
         if ("error" in result) throw new Error(result.error);
 

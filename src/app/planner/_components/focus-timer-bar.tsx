@@ -82,14 +82,21 @@ export function FocusTimerBar() {
       ? "left"
       : "elapsed";
 
-  const statusLabel = isPomodoroBreak
-    ? breakFinished
-      ? "Done"
+  const pomodoroPresetLabel = `${activeSession.pomodoroFocusMinutes}/${activeSession.pomodoroShortBreakMinutes}`;
+  const statusLabel = isPomodoro
+    ? isPomodoroBreak
+      ? breakFinished
+        ? `Pomodoro ${pomodoroPresetLabel} · Break complete`
+        : timerRunning
+          ? `Pomodoro ${pomodoroPresetLabel} · ${
+              activeSession.pomodoroPhase === "long_break"
+                ? "Long break"
+                : "Short break"
+            }`
+          : `Pomodoro ${pomodoroPresetLabel} · Break paused`
       : timerRunning
-        ? activeSession.pomodoroPhase === "long_break"
-          ? "Long break"
-          : "Break"
-        : "Paused"
+        ? `Pomodoro ${pomodoroPresetLabel} · Running`
+        : `Pomodoro ${pomodoroPresetLabel} · Paused`
     : timerRunning
       ? "Focusing"
       : "Paused";

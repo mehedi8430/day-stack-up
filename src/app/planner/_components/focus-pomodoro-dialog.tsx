@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Pause, Play, SkipForward } from "lucide-react";
+import { Coffee, Pause, Play, SkipForward } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -50,6 +50,9 @@ export function FocusPomodoroDialog() {
   const pause = useFocusStore((state) => state.pause);
   const resume = useFocusStore((state) => state.resume);
   const advancePomodoro = useFocusStore((state) => state.advancePomodoro);
+  const takePomodoroBreak = useFocusStore(
+    (state) => state.takePomodoroBreak,
+  );
   const stopPomodoro = useFocusStore((state) => state.stopPomodoro);
   const [presetIndex, setPresetIndex] = React.useState(0);
   const transitionSession = React.useRef<string | null>(null);
@@ -299,6 +302,30 @@ export function FocusPomodoroDialog() {
                   </Button>
                 )}
               </div>
+            )}
+            {phase === "focus" && remaining !== 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                disabled={isMutating}
+                onClick={() =>
+                  runAction(
+                    takePomodoroBreak(),
+                    "Failed to end the focus session",
+                    "Focus session completed. Take a break.",
+                  )
+                }
+              >
+                <Coffee className="mr-2 h-4 w-4" />
+                Take a break now
+              </Button>
+            )}
+            {phase === "focus" && remaining !== 0 && (
+              <p className="text-center text-xs text-muted-foreground">
+                This ends and counts the current focus interval, then starts
+                your break.
+              </p>
             )}
             <Button
               type="button"

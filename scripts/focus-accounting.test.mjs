@@ -47,6 +47,22 @@ test("Pomodoro work elapsed stops at the focus deadline", () => {
   );
 });
 
+test("an early Pomodoro break records only work up to the interruption", () => {
+  const session = {
+    status: "running",
+    accumulatedSeconds: 30,
+    segmentStartedAt: new Date("2026-11-13T10:00:00.000Z"),
+    pomodoroEnabled: true,
+    pomodoroPhase: "focus",
+    pomodoroPhaseEndsAt: new Date("2026-11-13T10:25:00.000Z"),
+  };
+
+  assert.equal(
+    getSessionElapsedSeconds(session, new Date("2026-11-13T10:10:00.000Z")),
+    630,
+  );
+});
+
 test(
   "a stale focus snapshot cannot sync the same minutes twice",
   {

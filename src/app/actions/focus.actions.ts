@@ -66,10 +66,10 @@ async function pauseSession(
   const sync = await syncTrackedTime(tx, session, elapsedSeconds, now);
   const pomodoroRemainingSeconds = session.pomodoroEnabled
     ? getPomodoroRemainingSeconds(
-        session.pomodoroPhaseEndsAt?.toISOString() ?? null,
-        session.pomodoroRemainingSeconds,
-        now.getTime(),
-      )
+      session.pomodoroPhaseEndsAt?.toISOString() ?? null,
+      session.pomodoroRemainingSeconds,
+      now.getTime(),
+    )
     : session.pomodoroRemainingSeconds;
 
   const updated = await tx.focusSession.update({
@@ -96,20 +96,22 @@ async function completePomodoroFocus(
   tx: Prisma.TransactionClient,
   session: FocusSessionRow,
   now: Date,
+  finishEarly = false,
 ): Promise<{
   session: FocusSessionRow;
   taskUpdate?: PlannerTaskPatch;
 }> {
-  const focusEndedAt = session.pomodoroPhaseEndsAt;
+  const scheduledEnd = session.pomodoroPhaseEndsAt;
   if (
     !session.pomodoroEnabled ||
     session.pomodoroPhase !== "focus" ||
-    !focusEndedAt ||
-    focusEndedAt.getTime() > now.getTime()
+    !scheduledEnd ||
+    (!finishEarly && scheduledEnd.getTime() > now.getTime())
   ) {
     return { session };
   }
 
+  const focusEndedAt = finishEarly ? now : scheduledEnd;
   const elapsedSeconds = getSessionElapsedSeconds(session, focusEndedAt);
   const sync = await syncTrackedTime(tx, session, elapsedSeconds, now);
   const completedCount = session.pomodoroCompletedCount + 1;
@@ -256,7 +258,7 @@ export async function startFocusSession(
         const remainingSeconds =
           existing.pomodoroPhase === "focus"
             ? existing.pomodoroRemainingSeconds ??
-              existing.pomodoroFocusMinutes * 60
+            existing.pomodoroFocusMinutes * 60
             : existing.pomodoroFocusMinutes * 60;
         session = await tx.focusSession.update({
           where: { id: existing.id, userId: user.id },
@@ -265,12 +267,12 @@ export async function startFocusSession(
             segmentStartedAt: now,
             ...(resumePomodoro
               ? {
-                  pomodoroPhase: "focus",
-                  pomodoroPhaseEndsAt: new Date(
-                    now.getTime() + remainingSeconds * 1000,
-                  ),
-                  pomodoroRemainingSeconds: null,
-                }
+                pomodoroPhase: "focus",
+                pomodoroPhaseEndsAt: new Date(
+                  now.getTime() + remainingSeconds * 1000,
+                ),
+                pomodoroRemainingSeconds: null,
+              }
               : {}),
             updatedAt: now,
           },
@@ -382,6 +384,35 @@ export async function advancePomodoroSession(
     if (!session) return { error: "Focus session not found" };
 
     const completed = await completePomodoroFocus(tx, session, now);
+    return {
+      session: mapFocusSession(completed.session),
+      taskUpdates: completed.taskUpdate ? [completed.taskUpdate] : [],
+    };
+  });
+
+  if ("error" in result) return result;
+  revalidateFocusPaths(result.taskUpdates);
+  return result;
+}
+
+export async function takePomodoroBreak(
+  sessionId: string,
+): Promise<FocusMutationResult | { error: string }> {
+  const user = await requireUser();
+  const now = new Date();
+
+  const result = await prisma.$transaction(async (tx) => {
+    const session = await lockFocusSession(tx, sessionId, user.id);
+    if (!session) return { error: "Focus session not found" };
+    if (
+      !session.pomodoroEnabled ||
+      session.pomodoroPhase !== "focus" ||
+      !session.pomodoroPhaseEndsAt
+    ) {
+      return { error: "An active Pomodoro focus phase is required" };
+    }
+
+    const completed = await completePomodoroFocus(tx, session, now, true);
     return {
       session: mapFocusSession(completed.session),
       taskUpdates: completed.taskUpdate ? [completed.taskUpdate] : [],
