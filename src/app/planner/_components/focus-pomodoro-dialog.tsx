@@ -335,7 +335,7 @@ export function FocusPomodoroDialog() {
               disabled={isMutating}
               onClick={() =>
                 runAction(
-                  stopPomodoro(),
+                  stopPomodoro().then(() => setOpen(false)),
                   "Failed to switch to the count-up timer",
                   "Switched to the count-up timer",
                 )

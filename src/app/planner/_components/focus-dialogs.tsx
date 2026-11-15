@@ -37,14 +37,15 @@ export function SwitchFocusDialog() {
         if (!open && !isMutating) cancelSwitch();
       }}
       title="Switch focus?"
+      contentClassName="w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-x-hidden p-3 sm:w-full sm:max-h-[calc(100dvh-2rem)] sm:p-6"
       description={
         <>
-          A focus timer is running on{" "}
-          <strong className="font-semibold text-foreground">
+          A work timer is running on{" "}
+          <strong className="break-words font-semibold text-foreground [overflow-wrap:anywhere]">
             {activeSession?.taskTitle}
           </strong>
           . Starting{" "}
-          <strong className="font-semibold text-foreground">
+          <strong className="break-words font-semibold text-foreground [overflow-wrap:anywhere]">
             {pendingTask?.title ?? "the new task"}
           </strong>{" "}
           will pause it and keep its tracked time.
@@ -87,21 +88,26 @@ function FinishFocusForm({ session }: { session: FocusSession }) {
 
   return (
     <>
-      <DialogHeader>
+      <DialogHeader className="min-w-0 pr-8 sm:pr-0">
         <DialogTitle>Finish focus session?</DialogTitle>
-        <DialogDescription>
+        <DialogDescription className="break-words [overflow-wrap:anywhere]">
           Your tracked time will be saved. Marking the task done is optional.
         </DialogDescription>
       </DialogHeader>
 
-      <div className="rounded-lg border bg-muted/40 px-4 py-3">
-        <p className="truncate text-sm font-medium">{session.taskTitle}</p>
+      <div className="min-w-0 rounded-lg border bg-muted/40 px-3 py-3 sm:px-4">
+        <p
+          className="break-words text-sm font-medium [overflow-wrap:anywhere]"
+          title={session.taskTitle}
+        >
+          {session.taskTitle}
+        </p>
         <p className="mt-1 text-2xl font-semibold tabular-nums">
           {formatFocusElapsed(elapsed)}
         </p>
       </div>
 
-      <label className="flex items-start gap-2 text-sm">
+      <label className="flex min-w-0 items-start gap-2 text-sm">
         <input
           type="checkbox"
           checked={markDone}
@@ -109,7 +115,7 @@ function FinishFocusForm({ session }: { session: FocusSession }) {
           disabled={isMutating || alreadyDone}
           className="mt-0.5 size-4 rounded border-input accent-primary"
         />
-        <span>
+        <span className="min-w-0 break-words [overflow-wrap:anywhere]">
           Mark this task as done
           {alreadyDone && (
             <span className="block text-xs text-muted-foreground">
@@ -119,10 +125,11 @@ function FinishFocusForm({ session }: { session: FocusSession }) {
         </span>
       </label>
 
-      <DialogFooter>
+      <DialogFooter className="gap-2 sm:gap-0">
         <Button
           type="button"
           variant="ghost"
+          className="w-full sm:w-auto"
           onClick={cancelFinish}
           disabled={isMutating}
         >
@@ -130,6 +137,7 @@ function FinishFocusForm({ session }: { session: FocusSession }) {
         </Button>
         <Button
           type="button"
+          className="w-full sm:w-auto"
           onClick={() => void handleFinish()}
           disabled={isMutating}
         >
@@ -153,7 +161,7 @@ export function FinishFocusDialog() {
         if (!open && !isMutating) cancelFinish();
       }}
     >
-      <DialogContent>
+      <DialogContent className="w-[calc(100vw-1rem)] max-h-[calc(100dvh-1rem)] overflow-x-hidden p-3 sm:w-full sm:max-h-[calc(100dvh-2rem)] sm:p-6">
         {activeSession && (
           <FinishFocusForm key={activeSession.id} session={activeSession} />
         )}

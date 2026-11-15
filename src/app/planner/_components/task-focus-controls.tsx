@@ -42,12 +42,12 @@ export function TaskFocusControls({
         className={iconClass}
         onClick={() =>
           runPlannerAction(requestStart(task.id), {
-            fallback: "Failed to start focus timer",
+            fallback: "Failed to start work timer",
           })
         }
         disabled={isMutating}
-        aria-label="Start focus timer"
-        title="Start focus timer"
+        aria-label="Start work timer"
+        title="Start work timer"
       >
         <Play className="h-4 w-4" />
       </Button>
@@ -82,7 +82,7 @@ export function TaskFocusControls({
         className={iconClass}
         onClick={() =>
           runPlannerAction(running ? pause() : resume(), {
-            fallback: "Failed to update focus timer",
+            fallback: "Failed to update work timer",
           })
         }
         disabled={isMutating}
@@ -90,23 +90,23 @@ export function TaskFocusControls({
           running
             ? isPomodoroBreak
               ? "Pause Pomodoro break"
-              : "Pause focus timer"
+              : "Pause work timer"
             : isPomodoroBreak
               ? breakRemaining === 0
                 ? "Start next focus session"
                 : "Resume Pomodoro break"
-              : "Resume focus timer"
+              : "Resume work timer"
         }
         title={
           running
             ? isPomodoroBreak
               ? "Pause Pomodoro break"
-              : "Pause focus timer"
+              : "Pause work timer"
             : isPomodoroBreak
               ? breakRemaining === 0
                 ? "Start next focus session"
                 : "Resume Pomodoro break"
-              : "Resume focus timer"
+              : "Resume work timer"
         }
       >
         {running ? (

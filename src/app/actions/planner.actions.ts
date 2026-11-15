@@ -166,7 +166,7 @@ export async function deletePlannerTask(id: string): Promise<{ error?: string }>
   });
   if (!task) return { error: "Task not found" };
   if (task.focusSessions.length > 0) {
-    return { error: "Finish the focus timer before deleting this task" };
+    return { error: "Finish the work timer before deleting this task" };
   }
 
   await prisma.dailyPlannerTask.delete({
@@ -209,7 +209,7 @@ export async function movePlannerTaskToDate(
   if (!existingTask) return { error: "Task not found" };
   if (existingTask.focusSessions.length > 0) {
     return {
-      error: "Finish the focus timer before moving this task to another day",
+      error: "Finish the work timer before moving this task to another day",
     };
   }
   if ((existingTask.durationMinutes ?? 0) > 0) {

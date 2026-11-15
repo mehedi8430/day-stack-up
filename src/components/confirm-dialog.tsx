@@ -28,6 +28,7 @@ export function ConfirmDialog({
   onConfirm,
   confirmDisabled = false,
   cancelDisabled = false,
+  contentClassName,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -39,10 +40,11 @@ export function ConfirmDialog({
   onConfirm: () => void;
   confirmDisabled?: boolean;
   cancelDisabled?: boolean;
+  contentClassName?: string;
 }) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent className={contentClassName}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
