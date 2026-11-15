@@ -61,11 +61,6 @@ A full-stack daily habit tracker. Track progress from the Home dashboard and hab
 - **Edit task dialog** — update title, time, actual minutes worked, priority, and notes
 - **Delete task** — confirmation dialog before removal
 - **Summary sidebar** — completed count (`X/Y`), remaining tasks (planned or in progress), and actual time logged across the selected day's tasks
-- **Focus timer** — start, pause, resume, and finish a count-up timer from any non-terminal task. A highlighted floating timer stays visible across pages while a session is active and shows the focused task, tracked elapsed time, pause/finish controls, and a Pomodoro countdown with phase progress when that mode is on.
-  - Elapsed time is derived from saved timestamps and persisted automatically: pausing, finishing, switching tasks, or a 60-second heartbeat folds whole minutes into the task's logged time, so a reload or navigation never loses tracked time.
-  - Only one timer runs per user. Starting a different task asks for confirmation; the previous session is paused with its time preserved rather than discarded.
-  - Finishing saves the time and offers an optional "Mark this task as done" checkbox; timer state and task completion stay separate.
-  - Pomodoro is an optional mode on the same task-linked session, with 25/5 or 50/10 focus/break presets and a long break after every four completed focus sessions. Break time is excluded from the task's recorded work time; phase and remaining time persist across reloads. Users can switch back to the count-up timer without ending the task's focus session.
 - Footer note reminding that time blocks are guidance
 - **Weekly planner strip** — a collapsible strip for the Saturday-to-Friday
   week containing the selected date (always 7 days; weeks may cross a month
@@ -73,6 +68,21 @@ A full-stack daily habit tracker. Track progress from the Home dashboard and hab
   previews up to 3 of its tasks; selecting a day opens it below, and its
   "Add task" button selects that day and focuses the shared quick-add form.
   Includes week navigation (prev / next / this week)
+
+#### Focus timer
+
+The planner timer is a task-linked work timer. Start it from the play control on any task that is not done or skipped; the same session powers the task-row controls, the floating timer bar, and the Pomodoro dialog.
+
+- **Task-row controls** — start, pause/resume, and finish the timer inline from the task list. The active row shows its tracked time, and these controls always mirror the floating bar's state.
+- **Floating timer bar** — stays visible across pages while a session exists. On mobile it docks above the bottom navigation; on desktop it sits bottom-right. It shows the timer status, the focused task title (linking back to that task's planner date), the elapsed time (or Pomodoro countdown), a phase-progress ring/bar, a highlighted **Pomodoro** button, and **Pause/Resume** and **Finish** actions. Running sessions are emerald; paused and break states are amber. The Pomodoro button carries a `+` badge until Pomodoro is enabled.
+- **Count-up behavior** — **Pause** freezes the clock, **Resume** continues from the accumulated time, and **Finish** asks for confirmation showing the tracked total. Finishing saves the time and offers an optional **Mark this task as done** checkbox; task completion and timer state remain separate.
+- **Persistence** — elapsed time comes from saved timestamps, not a client-only counter. Pausing, finishing, switching tasks, and a 60-second heartbeat fold completed whole minutes into the task's `duration_minutes`, so reloads and navigation never lose tracked time. Those logged minutes drive the planner summary and Analytics time-worked totals.
+- **One timer at a time** — only one focus session runs per user, and only one unfinished session exists per task. Starting a different task while one is running asks for confirmation, pauses the previous session, and preserves its time; starting the same task again resumes its session instead of creating a duplicate.
+- **Pomodoro setup** — open the Pomodoro dialog from the timer bar's **Pomodoro** button. Choose **Classic** (25-minute focus, 5-minute break, 15-minute long break) or **Long focus** (50-minute focus, 10-minute break, 30-minute long break) and start it on the current task-linked session. Pomodoro does not create a separate timer.
+- **Pomodoro session** — the dialog shows the current phase, a large countdown, phase progress, total completed focus sessions, and the position in the current four-session cycle. It provides **Pause/Resume**, **Skip break** during breaks, **Take a break now** during focus, and **Switch to count-up timer**; a completed break offers **Start next focus**.
+- **Pomodoro rules** — a completed focus interval is followed by a short break, with a long break after every four completed focus intervals. **Take a break now** ends the focus interval early and counts it as completed, but only the actual focus time is recorded. Breaks never add to the task's tracked work time. Phase, remaining time, cycle count, and the chosen preset persist across reloads.
+- **Switch to count-up** — **Switch to count-up timer** turns Pomodoro off without ending the focus session. The task keeps its tracked time and continues as a normal count-up timer; switching during a break resumes the task as a count-up session.
+- **Data** — sessions live in `focus_sessions` with status, timestamps, accumulated/reported seconds, and Pomodoro phase state. Every query is scoped to the authenticated user; completed sessions remain as history.
 
 ### 8. Analytics Dashboard (`/analytics`)
 - **View tabs** — Month / Week / Year, with year navigation arrows in year view
@@ -114,7 +124,7 @@ A full-stack daily habit tracker. Track progress from the Home dashboard and hab
   - `habits` — id, user_id, name, category, sort_order, goal, notes
   - `completions` — id, user_id, habit_id, date, completed, timestamps; UNIQUE(habit_id, date)
   - `daily_planner_tasks` — id, user_id, title, date, start_time, duration_minutes, priority, status, notes, position
-  - `focus_sessions` — id, user_id, task_id, status (`running` / `paused` / `completed`), started_at, segment_started_at, ended_at, accumulated_seconds, reported_seconds, timestamps; session history is stored separately from tasks, and task `duration_minutes` remains the aggregate used by analytics
+  - `focus_sessions` — id, user_id, task_id, status (`running` / `paused` / `completed`), started_at, segment_started_at, ended_at, accumulated_seconds, reported_seconds, pomodoro_enabled, pomodoro_phase (`focus` / `short_break` / `long_break`), pomodoro_phase_ends_at, pomodoro_remaining_seconds, pomodoro_focus_minutes, pomodoro_short_break_minutes, pomodoro_long_break_minutes, pomodoro_completed_count, timestamps; session history is stored separately from tasks, and task `duration_minutes` remains the aggregate used by analytics
   - `habit_topics` (milestones) — id, user_id, habit_id, title, status, start_date, target_date, details, resources, sort_order
 - **RLS enabled on all tables** with full CRUD policies scoped to `auth.uid()`, shipped as guarded raw SQL in the migration set (Prisma cannot model RLS or CHECK constraints)
 - **CHECK constraints** on `priority`, `status`, and `duration_minutes` (`status`/`priority` stay `String` columns, not Prisma enums), plus focus-session status, non-negative seconds, segment/status, and completed/ended-at consistency
