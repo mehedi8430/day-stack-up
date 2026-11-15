@@ -6,6 +6,7 @@ import type { PlannerTask } from "@/lib/planner-types";
 import { usePlannerStore } from "@/stores/planner.store";
 import { DeleteTaskDialog } from "./delete-task-dialog";
 import { EditTaskDialog } from "./edit-task-dialog";
+import { SwitchFocusDialog } from "./focus-dialogs";
 import { PlannerHeader } from "./planner-header";
 import { PlannerStatsSidebar } from "./planner-stats-sidebar";
 import { PlannerTaskManagement } from "./planner-task-management";
@@ -46,7 +47,9 @@ export function PlannerManagement({
       initial.selectedDate,
       initial.today,
     );
-    return () => reset();
+    return () => {
+      reset();
+    };
   }, [initialize, reset]);
 
   if (!ready) {
@@ -93,6 +96,7 @@ export function PlannerManagement({
 
       <DeleteTaskDialog />
       <EditTaskDialog />
+      <SwitchFocusDialog />
     </div>
   );
 }
