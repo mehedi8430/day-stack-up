@@ -17,6 +17,7 @@ interface PlannerManagementProps {
   today: string;
   selectedDate: string;
   weekStart: string;
+  userId: string;
 }
 
 export function PlannerManagement({
@@ -24,6 +25,7 @@ export function PlannerManagement({
   today,
   selectedDate,
   weekStart,
+  userId,
 }: PlannerManagementProps) {
   const initialize = usePlannerStore((s) => s.initialize);
   const reset = usePlannerStore((s) => s.reset);
@@ -83,7 +85,7 @@ export function PlannerManagement({
         className="grid scroll-mt-4 gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]"
       >
         <PlannerStatsSidebar />
-        <PlannerTaskManagement />
+        <PlannerTaskManagement userId={userId} />
       </div>
 
       <footer className="flex items-center gap-2 rounded-lg bg-muted/50 px-4 py-3 text-xs text-muted-foreground">

@@ -14,13 +14,18 @@ import {
   verticalListSortingStrategy,
   arrayMove,
 } from "@dnd-kit/sortable";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Play, X } from "lucide-react";
 import { NewTaskForm } from "@/app/planner/_components/new-task-form";
 import { TaskRow } from "@/app/planner/_components/task-row";
+import { Button } from "@/components/ui/button";
 import { sortPlannerTasks } from "@/lib/planner-utils";
+import {
+  dismissOnboardingPrompt,
+  useOnboardingPrompt,
+} from "@/lib/onboarding";
 import { usePlannerStore } from "@/stores/planner.store";
 
-export function PlannerTaskManagement() {
+export function PlannerTaskManagement({ userId }: { userId: string }) {
   const tasks = usePlannerStore((s) => s.tasks);
   const selectedDate = usePlannerStore((s) => s.selectedDate);
   const isLoading = usePlannerStore((s) => s.isLoading);
@@ -30,6 +35,12 @@ export function PlannerTaskManagement() {
     () => sortPlannerTasks(tasks.filter((task) => task.date === selectedDate)),
     [tasks, selectedDate],
   );
+  const focusPromptVisible = useOnboardingPrompt(userId, "planner-focus-hint");
+  const showFocusHint = focusPromptVisible && dayTasks.length > 0;
+
+  const dismissFocusHint = () => {
+    dismissOnboardingPrompt(userId, "planner-focus-hint");
+  };
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -46,6 +57,33 @@ export function PlannerTaskManagement() {
   return (
     <div className="space-y-6">
       <NewTaskForm date={selectedDate} />
+
+      {showFocusHint && (
+        <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 px-3 py-3 sm:px-4">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Play className="size-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">
+              Start a focus session from any task
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+              Press the play button on a task to start the timer, or open
+              Pomodoro from the timer bar for 25/5 or 50/10 cycles.
+            </p>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7 shrink-0"
+            onClick={dismissFocusHint}
+            aria-label="Dismiss focus timer tip"
+            title="Dismiss"
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
+      )}
 
       <section aria-live="polite" aria-busy={isLoading} className="space-y-3">
         <div>
@@ -78,7 +116,9 @@ export function PlannerTaskManagement() {
             <CheckCircle2 className="mx-auto mb-3 h-8 w-8 text-muted-foreground" />
             <h3 className="font-semibold">Nothing scheduled yet</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Start with the one task that would make this day meaningful.
+              Add a task below, then press the play button on it to start the
+              focus timer. You can switch to a 25/5 or 50/10 Pomodoro cycle
+              from the timer bar.
             </p>
           </div>
         ) : (

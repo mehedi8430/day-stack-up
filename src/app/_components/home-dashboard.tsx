@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { addDays, startOfDay } from "date-fns";
+import { startOfDay } from "date-fns";
 import { toast } from "sonner";
 import type { CompletionRow } from "@/app/actions/habit.actions";
 import {
@@ -13,12 +13,14 @@ import { getWeekDays, toKey } from "@/lib/date";
 import type { Habit } from "@/lib/types";
 import type { HabitScheduleRow } from "@/types/habit-progress-types";
 import { useHabitStore } from "@/stores/habit.store";
+import { GettingStartedChecklist } from "./getting-started-checklist";
 import { HabitList } from "./habit-list";
 import { HomeHeader } from "./home-header";
 import { MilestonesCta } from "./milestones-cta";
 import { QuickLinks } from "./quick-links";
 import { TodayCheckIn } from "./today-check-in";
 import { WeeklyProgressCard } from "./weekly-progress-card";
+import { WhatsNewBanner } from "./whats-new-banner";
 
 const MINUTE = 60_000;
 
@@ -39,12 +41,14 @@ interface HomeDashboardProps {
   initialHabits: Habit[];
   initialCompletions: CompletionRow[];
   initialSchedules: HabitScheduleRow[];
+  userId: string | null;
 }
 
 export function HomeDashboard({
   initialHabits,
   initialCompletions,
   initialSchedules,
+  userId,
 }: HomeDashboardProps) {
   const minute = React.useSyncExternalStore(
     subscribeToMinute,
@@ -107,9 +111,6 @@ export function HomeDashboard({
     : 0;
   const percentage =
     weeklyRate.percentage === null ? 0 : Math.round(weeklyRate.percentage);
-  const tomorrowHref = today
-    ? `/planner?date=${toKey(addDays(today, 1))}`
-    : "/planner";
 
   const handleToggle = async (habitId: string) => {
     if (!today) return;
@@ -125,13 +126,15 @@ export function HomeDashboard({
   return (
     <div className="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:space-y-7 sm:px-8 sm:py-8">
       <HomeHeader now={now} />
+      {habits.length > 0 && <WhatsNewBanner userId={userId} />}
       <WeeklyProgressCard
         now={now}
         percentage={percentage}
         weeklyRate={weeklyRate}
         habitCount={habits.length}
       />
-      <QuickLinks tomorrowHref={tomorrowHref} />
+      <QuickLinks />
+      {habits.length === 0 && <GettingStartedChecklist userId={userId} />}
       <TodayCheckIn
         now={now}
         habits={habits}

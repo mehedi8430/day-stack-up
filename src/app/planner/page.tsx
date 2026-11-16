@@ -37,6 +37,7 @@ export default async function PlannerPage({
       today={today}
       selectedDate={requestedDate}
       weekStart={start}
+      userId={user.id}
     />
   );
 }

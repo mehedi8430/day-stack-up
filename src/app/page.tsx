@@ -9,6 +9,7 @@ export default async function HomePage() {
       initialHabits={data.habits}
       initialCompletions={data.completions}
       initialSchedules={data.schedules}
+      userId={data.user?.id ?? null}
     />
   );
 }

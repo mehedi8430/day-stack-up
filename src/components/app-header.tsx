@@ -15,9 +15,11 @@ import {
   ListTodo,
   Settings,
   ChevronDown,
+  HelpCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { FeatureGuideDialog } from "@/components/feature-guide-dialog";
 import { useTheme } from "@/components/theme-provider";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -40,6 +42,7 @@ export function AppHeader({
   const router = useRouter();
   const [loggingOut, setLoggingOut] = React.useState(false);
   const [logoutDialogOpen, setLogoutDialogOpen] = React.useState(false);
+  const [guideOpen, setGuideOpen] = React.useState(false);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -130,6 +133,13 @@ export function AppHeader({
               )}
             </Button>
             {isAuthorized && (
+              <Button variant="ghost" size="icon" asChild>
+                <Link href="/settings" aria-label="Settings" title="Settings">
+                  <Settings className="size-5" />
+                </Link>
+              </Button>
+            )}
+            {isAuthorized && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -151,6 +161,10 @@ export function AppHeader({
                     {userEmail || "Signed-in account"}
                   </div>
                   <div className="-mx-1 my-1 h-px bg-border" />
+                  <DropdownMenuItem onSelect={() => setGuideOpen(true)}>
+                    <HelpCircle className="size-4" />
+                    How DayStackUp works
+                  </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/settings">
                       <Settings className="size-4" />
@@ -211,6 +225,9 @@ export function AppHeader({
             );
           })}
         </nav>
+      )}
+      {isAuthorized && (
+        <FeatureGuideDialog open={guideOpen} onOpenChange={setGuideOpen} />
       )}
     </>
   );
