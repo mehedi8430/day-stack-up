@@ -19,7 +19,7 @@ A full-stack daily habit tracker. Track progress from the Home dashboard and hab
   progress; see [Home & Analytics Progress](./analytics-progress.md)
 - **Daily check-ins** — toggle today's habits directly from the dashboard
 - **Habit cards** — weekly target progress and achievement level for each habit
-- **Quick links** — Calendar, Milestones, Plan tomorrow, and Analytics
+- **Quick links** — Calendar, Planner (tasks + focus timer), Milestones, Analytics, and Settings
 - **Weekly achievement link** — opens the Milestones hub
 - **Responsive navigation** — compact bottom navigation on mobile and full navigation on larger screens; the existing project typography is retained
 
@@ -108,11 +108,13 @@ The planner timer is a task-linked work timer. Start it from the play control on
 ### 9. Settings (`/settings`)
 - **Work goals** — configure daily target hours in 15-minute increments and minimum qualifying days per week; weekly hours target is calculated automatically
 - **Extensible per-user settings storage** — JSON settings are stored by key with authenticated user scoping and RLS policies
+- The Settings page is designed to grow beyond work goals as more personal preferences are added
 
 ### 10. UI / UX
 - **Dark & light mode toggle** — persisted in localStorage, respects system preference, with a flash-of-wrong-theme prevention script
 - **Optimistic updates** — instant UI feedback with rollback on error (Zustand store)
 - **Toast notifications** (Sonner) for success/error feedback
+- **New-user discovery** — a dismissible getting-started checklist on Home, a what’s-new banner for returning users, and a “How DayStackUp works” guide in the account menu
 - **Tooltips** for dates and actions
 - **shadcn/ui components** (Radix primitives) styled with Tailwind CSS v4
 - Responsive, accessible dialogs, form validation, and aria labels throughout
