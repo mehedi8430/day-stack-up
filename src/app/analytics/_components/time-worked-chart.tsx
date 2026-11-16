@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   BarChart,
   Bar,
@@ -167,6 +168,15 @@ export function TimeWorkedChart({
               {description}. Task time starts unlogged and only counts after you
               record it in the task editor.
             </CardDescription>
+            <Link
+              href="/settings"
+              className="mt-2 inline-flex items-center text-xs font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              Set time worked goals in Settings
+              <span aria-hidden="true" className="ml-1">
+                →
+              </span>
+            </Link>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {isMonthView && (

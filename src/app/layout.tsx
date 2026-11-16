@@ -12,7 +12,8 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-geist-sans" });
 
 export const metadata: Metadata = {
   title: "DayStackUp",
-  description: "Stack your day. Keep moving up. Track habits, plan your day, and visualize your progress.",
+  description:
+    "Stack your day. Keep moving up. Track habits, plan your day, and visualize your progress.",
 };
 
 const themeScript = `try{var t=localStorage.getItem("habit-theme");if(t?t==="dark":!window.matchMedia("(prefers-color-scheme: light)").matches){document.documentElement.classList.add("dark")}}catch(e){}`;
@@ -39,16 +40,14 @@ export default async function RootLayout({
         <ThemeProvider>
           <div className="min-h-screen bg-background text-foreground">
             <AppHeader isAuthorized={!!user} userEmail={user?.email} />
-            <main
-              className={`container ${user ? "pb-20 lg:pb-0" : ""}`}
-            >
+            <main className={`container ${user ? "pb-20 lg:pb-0" : ""}`}>
               {children}
             </main>
             {user && (
               <GlobalFocusTimer initialFocusSession={initialFocusSession} />
             )}
           </div>
-          <Toaster richColors />
+          <Toaster position="top-center" richColors closeButton />
         </ThemeProvider>
       </body>
     </html>
