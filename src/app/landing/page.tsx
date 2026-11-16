@@ -8,7 +8,7 @@ import { LandingClose } from "./_components/landing-close";
 export const metadata: Metadata = {
   title: "DayStackUp — Stack your day. Keep moving up.",
   description:
-    "Track habits on a monthly calendar, time-block your days in the planner, break goals into milestones, and watch streaks grow with analytics. Free to start.",
+    "Track habits on a monthly calendar, plan focused tasks with a Pomodoro timer, break goals into milestones, set personal work targets, and watch progress grow with analytics. Free to start.",
 };
 
 export default async function LandingPage() {

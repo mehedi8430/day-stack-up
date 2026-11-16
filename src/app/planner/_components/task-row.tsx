@@ -163,7 +163,7 @@ export function TaskRow({ task }: { task: PlannerTask }) {
             )}
           </>
         )}
-        <TaskFocusControls task={task} />
+        <TaskFocusControls task={task} showLabel />
         <Button
           variant="ghost"
           size="icon"

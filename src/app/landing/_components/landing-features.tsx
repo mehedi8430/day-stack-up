@@ -4,6 +4,8 @@ import {
   ClipboardList,
   BarChart3,
   Check,
+  Target,
+  Timer,
 } from "lucide-react";
 
 const FEATURES = [
@@ -20,6 +22,12 @@ const FEATURES = [
     visual: "planner",
   },
   {
+    icon: Timer,
+    title: "Focus timer & Pomodoro",
+    body: "Start a count-up timer on any planner task, or switch to a 25/5 or 50/10 Pomodoro cycle when you want structure. Only real focus time is logged.",
+    visual: "focus",
+  },
+  {
     icon: ClipboardList,
     title: "Milestones",
     body: "Break any habit into milestones with start and target dates, status tracking and details — so big goals always have a next step.",
@@ -28,8 +36,14 @@ const FEATURES = [
   {
     icon: BarChart3,
     title: "Analytics",
-    body: "Completion rates, daily scores, current and best streaks, time planned from tasks, and a GitHub-style yearly heatmap. Progress you can actually see.",
+    body: "Completion rates, daily scores, current and best streaks, time worked, and a GitHub-style yearly heatmap. Progress you can actually see.",
     visual: "analytics",
+  },
+  {
+    icon: Target,
+    title: "Settings & personal goals",
+    body: "Set a daily focus target and minimum qualifying days per week, all in one place for personalizing DayStackUp. More preferences are on the way.",
+    visual: "goals",
   },
 ];
 
@@ -68,6 +82,36 @@ function FeatureVisual({ kind }: { kind: string }) {
           <span className="rounded-full bg-emerald-500 px-2 py-0.5 font-medium text-white">
             Done
           </span>
+        </div>
+      </div>
+    );
+  }
+  if (kind === "focus") {
+    return (
+      <div aria-hidden className="flex h-full items-center justify-center gap-2 px-4">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold tabular-nums text-amber-700 dark:text-amber-300">
+          <Timer className="size-3.5" />
+          25/5
+        </span>
+        <span className="inline-flex items-center rounded-full bg-muted px-3 py-1 text-xs font-semibold tabular-nums text-muted-foreground">
+          50/10
+        </span>
+      </div>
+    );
+  }
+  if (kind === "goals") {
+    return (
+      <div aria-hidden className="flex h-full flex-col justify-center gap-2 px-5">
+        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+          <span>Daily target</span>
+          <span className="tabular-nums">6h / 8h</span>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-muted">
+          <div className="h-full w-3/4 rounded-full bg-primary" />
+        </div>
+        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
+          <span>Qualifying days</span>
+          <span className="tabular-nums">4 / 5</span>
         </div>
       </div>
     );
@@ -125,7 +169,7 @@ export function LandingFeatures() {
         </p>
       </div>
 
-      <div className="mt-10 grid gap-4 sm:grid-cols-2">
+      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {FEATURES.map((f) => {
           const Icon = f.icon;
           return (
