@@ -7,6 +7,10 @@ import {
   formatFocusElapsed,
   getPomodoroRemainingSeconds,
 } from "@/lib/focus-timer";
+import {
+  dismissOnboardingPrompt,
+  useOnboardingPrompt,
+} from "@/lib/onboarding";
 import { useFocusStore } from "@/stores/focus.store";
 import { cn } from "@/lib/utils";
 import { runPlannerAction } from "./planner-feedback";
@@ -26,11 +30,20 @@ export function PlannerTimerBar() {
   );
   const elapsed = useFocusElapsed(activeSession);
   const now = useFocusClock(activeSession);
+  const pomodoroPromptVisible = useOnboardingPrompt(
+    activeSession?.userId ?? null,
+    "pomodoro-hint",
+  );
 
   if (!activeSession) return null;
 
   const running = activeSession.status === "running";
   const isPomodoro = activeSession.pomodoroEnabled;
+  const showPomodoroHint = pomodoroPromptVisible && !isPomodoro;
+
+  const dismissPomodoroHint = () => {
+    dismissOnboardingPrompt(activeSession.userId, "pomodoro-hint");
+  };
   const isPomodoroBreak =
     isPomodoro &&
     (activeSession.pomodoroPhase === "short_break" ||
@@ -232,7 +245,10 @@ export function PlannerTimerBar() {
                 isPomodoro &&
                   "border-amber-500/60 bg-amber-500/20 text-amber-900 dark:text-amber-100",
               )}
-              onClick={() => setPomodoroDialogOpen(true)}
+              onClick={() => {
+                dismissPomodoroHint();
+                setPomodoroDialogOpen(true);
+              }}
               disabled={isMutating}
               aria-haspopup="dialog"
               aria-label={
@@ -256,6 +272,23 @@ export function PlannerTimerBar() {
               )}
             </Button>
           </div>
+
+          {showPomodoroHint && !isPomodoro && (
+            <div className="mt-1.5 flex items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1 text-[10px] font-medium text-muted-foreground">
+              <Timer className="size-3 shrink-0 text-primary" />
+              <p className="min-w-0 flex-1">
+                Tip: Pomodoro has 25/5 and 50/10 focus cycles.
+              </p>
+              <button
+                type="button"
+                onClick={dismissPomodoroHint}
+                className="shrink-0 rounded px-1 underline underline-offset-2 hover:text-foreground"
+                aria-label="Dismiss Pomodoro tip"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
 
           <div className="mt-2 grid grid-cols-2 gap-2 border-t border-border/60 pt-2 sm:flex sm:justify-end">
             <Button

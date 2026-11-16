@@ -14,9 +14,11 @@ import { useFocusClock, useFocusElapsed } from "./use-focus-elapsed";
 export function TaskFocusControls({
   task,
   compact = false,
+  showLabel = false,
 }: {
   task: PlannerTask;
   compact?: boolean;
+  showLabel?: boolean;
 }) {
   const activeSession = useFocusStore((s) => s.activeSession);
   const isMutating = useFocusStore((s) => s.isMutating);
@@ -38,8 +40,12 @@ export function TaskFocusControls({
     return (
       <Button
         variant="ghost"
-        size="icon"
-        className={iconClass}
+        size={showLabel ? "sm" : "icon"}
+        className={
+          showLabel
+            ? "h-9 gap-1.5 px-2 text-xs font-semibold text-primary"
+            : iconClass
+        }
         onClick={() =>
           runPlannerAction(requestStart(task.id), {
             fallback: "Failed to start work timer",
@@ -50,6 +56,7 @@ export function TaskFocusControls({
         title="Start work timer"
       >
         <Play className="h-4 w-4" />
+        {showLabel && <span className="hidden sm:inline">Focus</span>}
       </Button>
     );
   }

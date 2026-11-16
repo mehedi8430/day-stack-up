@@ -9,7 +9,8 @@ export default async function SettingsPage() {
       <header className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight">Settings</h1>
         <p className="text-sm text-muted-foreground">
-          Personalize your goals and how progress is calculated.
+          Personalize how DayStackUp works for you. Work goals live here now,
+          with more preferences on the way.
         </p>
       </header>
       <SettingsForm initialWorkGoals={workGoals} />

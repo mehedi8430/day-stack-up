@@ -21,8 +21,8 @@ export function LandingHero({ isAuthed }: { isAuthed: boolean }) {
           </h1>
           <p className="mt-5 max-w-lg text-lg text-muted-foreground">
             DayStackUp turns daily habits into a visible stack: a monthly
-            calendar that fills as you tick days off, a planner that keeps you
-            honest, and streaks you will not want to break.
+            calendar that fills as you tick days off, a planner with a built-in
+            focus and Pomodoro timer, and streaks you will not want to break.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Button asChild size="lg" className="h-11 px-6 text-base">

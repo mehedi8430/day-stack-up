@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { eachDayOfInterval, format, startOfDay, subDays } from "date-fns";
 import { BarChart3 } from "lucide-react";
 import {
@@ -316,7 +317,14 @@ export function Analytics({
             No habit data to analyze yet
           </h3>
           <p className="text-sm text-muted-foreground">
-            You can still track your work time in the planner.
+            You can still track your work time in the{" "}
+            <Link
+              href="/planner"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              planner
+            </Link>{" "}
+            — start a focus timer from any task.
           </p>
         </div>
         <TimeWorkedChart

@@ -21,14 +21,14 @@ import { useFocusClock } from "./use-focus-elapsed";
 
 const presets = [
   {
-    label: "Classic",
+    label: "Classic · 25/5",
     description: "25 min focus · 5 min break",
     focusMinutes: 25,
     shortBreakMinutes: 5,
     longBreakMinutes: 15,
   },
   {
-    label: "Long focus",
+    label: "Long focus · 50/10",
     description: "50 min focus · 10 min break",
     focusMinutes: 50,
     shortBreakMinutes: 10,
