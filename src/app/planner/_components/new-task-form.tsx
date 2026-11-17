@@ -78,49 +78,15 @@ export function NewTaskForm({ date }: { date: string }) {
           className="sm:flex-1"
         />
         <div className="flex w-full items-center gap-2 sm:w-auto">
-          <div className="relative min-w-0 flex-1 sm:w-36 sm:flex-none">
-            <input
-              ref={timeInputRef}
-              type="time"
-              value={startTime}
-              onChange={(event) => setStartTime(event.target.value)}
-              onClick={openTimePicker}
-              aria-label="Start time (optional)"
-              title="Start time (optional)"
-              disabled={saving}
-              className="peer absolute inset-0 z-10 h-10 w-full cursor-pointer rounded-md opacity-0 disabled:cursor-not-allowed"
-            />
-            <div
-              aria-hidden="true"
-              className={`flex h-10 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-sm ring-offset-background peer-focus-visible:ring-2 peer-focus-visible:ring-ring peer-focus-visible:ring-offset-2 peer-disabled:opacity-50 ${
-                startTime ? "pr-9" : ""
-              }`}
-            >
-              {!startTime && (
-                <Clock3 className="h-4 w-4 shrink-0 text-muted-foreground" />
-              )}
-              <span
-                className={`truncate ${
-                  startTime
-                    ? "font-medium text-foreground"
-                    : "text-muted-foreground"
-                }`}
-              >
-                {startTime ? formatDisplayTime(startTime) : "Add time"}
-              </span>
-            </div>
-            {startTime && !saving && (
-              <button
-                type="button"
-                onClick={() => setStartTime("")}
-                aria-label="Clear start time"
-                title="Clear start time"
-                className="absolute right-1.5 top-1/2 z-20 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
+          <Input
+            type="time"
+            value={startTime}
+            onChange={(event) => setStartTime(event.target.value)}
+            aria-label="Start time"
+            title="Start time"
+            disabled={saving}
+            className="w-32"
+          />
           <Button
             type="submit"
             disabled={!title.trim() || saving}
