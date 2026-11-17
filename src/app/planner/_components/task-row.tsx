@@ -65,7 +65,7 @@ export function TaskRow({ task }: { task: PlannerTask }) {
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        "group grid grid-cols-[auto_auto_minmax(0,1fr)] gap-x-3 gap-y-1 rounded-lg border bg-card px-3 py-3 transition-colors hover:border-foreground/20 sm:grid-cols-[auto_5rem_auto_minmax(0,1fr)_auto] sm:items-center sm:gap-y-3",
+        "group grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1 rounded-lg border bg-card px-3 py-3 transition-colors hover:border-foreground/20 sm:grid-cols-[auto_5rem_auto_minmax(0,1fr)_auto] sm:items-center sm:gap-x-3 sm:gap-y-3",
         terminal && "opacity-65",
         isDragging && "relative z-10 bg-accent shadow-lg",
       )}
@@ -74,7 +74,7 @@ export function TaskRow({ task }: { task: PlannerTask }) {
       <button
         {...attributes}
         {...listeners}
-        className="flex shrink-0 cursor-grab justify-center text-muted-foreground/60 hover:text-foreground"
+        className="col-start-3 row-start-1 flex h-9 w-9 touch-none items-center justify-center rounded-md text-muted-foreground/60 hover:bg-accent hover:text-foreground active:cursor-grabbing sm:col-start-1 sm:row-start-1 sm:h-auto sm:w-auto sm:cursor-grab sm:rounded-none sm:hover:bg-transparent"
         aria-label="Drag to reorder"
       >
         <GripVertical className="h-4 w-4" aria-hidden="true" />
@@ -85,11 +85,11 @@ export function TaskRow({ task }: { task: PlannerTask }) {
         {formatTime(task.startTime)}
       </div>
       
-      <div className="col-start-1 row-start-1 sm:col-auto sm:row-auto">
+      <div className="col-start-1 row-start-1 sm:col-start-3 sm:row-start-1">
         <TaskStatusButton task={task} />
       </div>
       
-      <div className="col-start-2 row-start-1 min-w-0 sm:col-auto sm:row-auto">
+      <div className="col-start-2 row-start-1 min-w-0 sm:col-start-4 sm:row-start-1">
         <div className="flex flex-wrap items-center gap-2">
           <p
             className={cn(
@@ -120,7 +120,7 @@ export function TaskRow({ task }: { task: PlannerTask }) {
         </div>
       </div>
 
-      <div className="col-span-2 row-start-2 mt-1 flex items-center justify-end gap-1 border-t pt-2 sm:col-auto sm:row-auto sm:mt-0 sm:border-t-0 sm:pt-0 sm:opacity-70 sm:transition-opacity sm:group-hover:opacity-100">
+      <div className="col-span-3 row-start-2 mt-1 flex min-w-0 items-center justify-end gap-1 border-t pt-2 sm:col-span-1 sm:col-start-5 sm:row-start-1 sm:mt-0 sm:border-t-0 sm:pt-0 sm:opacity-70 sm:transition-opacity sm:group-hover:opacity-100">
         {task.status !== "done" && task.status !== "skipped" && (
           <>
             {canMoveToYesterday &&

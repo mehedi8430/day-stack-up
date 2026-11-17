@@ -1,19 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { format } from "date-fns";
-import { Clock3, MoreHorizontal, Plus, X } from "lucide-react";
+import { MoreHorizontal, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import type { PlannerPriority } from "@/lib/planner-types";
 import { usePlannerStore } from "@/stores/planner.store";
-
-function formatDisplayTime(value: string) {
-  const [hours, minutes] = value.split(":").map(Number);
-  return format(new Date(2000, 0, 1, hours, minutes), "h:mm a");
-}
 
 export function NewTaskForm({ date }: { date: string }) {
   const createTask = usePlannerStore((s) => s.createTask);
@@ -23,15 +17,6 @@ export function NewTaskForm({ date }: { date: string }) {
   const [notes, setNotes] = React.useState("");
   const [detailsOpen, setDetailsOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
-  const timeInputRef = React.useRef<HTMLInputElement>(null);
-
-  const openTimePicker = () => {
-    try {
-      timeInputRef.current?.showPicker();
-    } catch {
-      // Browsers without showPicker still open the picker from the input tap.
-    }
-  };
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -86,7 +71,11 @@ export function NewTaskForm({ date }: { date: string }) {
             title="Start time"
             disabled={saving}
           />
-          <Button type="submit" disabled={!title.trim() || saving} className="">
+          <Button
+            type="submit"
+            disabled={!title.trim() || saving}
+            className="w-full"
+          >
             <Plus className="h-4 w-4" />
             Add task
           </Button>
