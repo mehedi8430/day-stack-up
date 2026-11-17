@@ -42,8 +42,8 @@ export function PlannerHeader({
             className="gap-2"
             onClick={onOpenWeekStrip}
           >
-            <CalendarRange className="h-4 w-4" />
-            <span className="hidden sm:inline">Weekly planner</span>
+            <CalendarRange className="hidden sm:inline h-4 w-4" />
+            <span className="">Weekly planner</span>
           </Button>
         )}
         <div className="flex items-center gap-1 rounded-lg border bg-card p-1">

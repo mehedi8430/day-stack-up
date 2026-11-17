@@ -85,15 +85,6 @@ export function PlannerStatsSidebar() {
         </div>
         <div className="rounded-lg border bg-card p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Remaining
-          </p>
-          <p className="mt-1 text-2xl font-bold">{activeCount}</p>
-          <p className="text-xs text-muted-foreground">
-            planned or in progress
-          </p>
-        </div>
-        <div className="rounded-lg border bg-card p-4">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Time logged
           </p>
           <p
@@ -115,25 +106,6 @@ export function PlannerStatsSidebar() {
             </span>
           </Link>
         </div>
-      </div>
-      <div className="rounded-lg border bg-card p-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-          Focus timer
-        </p>
-        <p className="mt-1 text-sm font-semibold">Count-up or Pomodoro</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Press play on any task to start. Open Pomodoro from the timer bar for
-          25/5 or 50/10 cycles.
-        </p>
-        <Link
-          href="#planner-tasks"
-          className="mt-2 inline-flex items-center text-xs font-semibold text-primary underline-offset-4 hover:underline"
-        >
-          Go to tasks
-          <span aria-hidden="true" className="ml-1">
-            →
-          </span>
-        </Link>
       </div>
     </aside>
   );
