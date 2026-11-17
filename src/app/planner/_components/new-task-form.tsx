@@ -77,7 +77,7 @@ export function NewTaskForm({ date }: { date: string }) {
           disabled={saving}
           className="sm:flex-1"
         />
-        <div className="flex w-full items-center gap-2 sm:w-auto">
+        <div className="flex items-center gap-2">
           <Input
             type="time"
             value={startTime}
@@ -85,13 +85,8 @@ export function NewTaskForm({ date }: { date: string }) {
             aria-label="Start time"
             title="Start time"
             disabled={saving}
-            className="w-32"
           />
-          <Button
-            type="submit"
-            disabled={!title.trim() || saving}
-            className="shrink-0"
-          >
+          <Button type="submit" disabled={!title.trim() || saving} className="">
             <Plus className="h-4 w-4" />
             Add task
           </Button>
