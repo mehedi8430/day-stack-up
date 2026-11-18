@@ -71,7 +71,7 @@ export function PlannerManagement({
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-8">
+    <div className="mx-auto max-w-7xl space-y-6 px-4 pb-4 sm:px-8 sm:pb-8">
       <PlannerHeader
         isWeekStripOpen={showWeekStrip}
         onOpenWeekStrip={() => setShowWeekStrip(true)}
@@ -82,7 +82,7 @@ export function PlannerManagement({
 
       <div
         id="planner-tasks"
-        className="grid scroll-mt-4 gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]"
+        className="grid scroll-mt-[12.5rem] gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]"
       >
         <PlannerStatsSidebar />
         <PlannerTaskManagement userId={userId} />

@@ -50,7 +50,7 @@ export function NewTaskForm({ date }: { date: string }) {
     <form
       id="planner-quick-add"
       onSubmit={submit}
-      className="rounded-xl border bg-card p-4 shadow-sm sm:p-5"
+      className="scroll-mt-[12.5rem] rounded-xl border bg-card p-4 shadow-sm sm:p-5"
     >
       <div className="flex flex-col gap-3 sm:flex-row">
         <Input

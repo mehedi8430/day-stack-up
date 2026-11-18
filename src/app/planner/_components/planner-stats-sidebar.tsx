@@ -56,7 +56,7 @@ export function PlannerStatsSidebar() {
   }
 
   return (
-    <aside className="space-y-3">
+    <aside className="space-y-3 lg:sticky lg:top-[12.5rem] lg:self-start">
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
         <div className="rounded-lg border bg-card p-4">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
