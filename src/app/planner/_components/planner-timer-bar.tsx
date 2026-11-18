@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import { Pause, Play, Square, Timer } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,13 @@ import {
   dismissOnboardingPrompt,
   useOnboardingPrompt,
 } from "@/lib/onboarding";
+import {
+  clampTimerBarPosition,
+  parseTimerBarPosition,
+  TIMER_BAR_POSITION_STORAGE_KEY,
+  type TimerBarPosition,
+  type TimerBarSize,
+} from "@/lib/timer-bar-position";
 import { useFocusStore } from "@/stores/focus.store";
 import { cn } from "@/lib/utils";
 import { runPlannerAction } from "./planner-feedback";
@@ -18,6 +26,32 @@ import { useFocusClock, useFocusElapsed } from "./use-focus-elapsed";
 
 const RING_RADIUS = 20;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
+const DRAG_START_DISTANCE = 4;
+const INTERACTIVE_DRAG_TARGET =
+  "button, a, input, textarea, select, [role='button'], [contenteditable='true']";
+
+type TimerBarDrag = {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  originX: number;
+  originY: number;
+  barSize: TimerBarSize;
+  moved: boolean;
+};
+
+function getViewportSize(): TimerBarSize {
+  return { width: window.innerWidth, height: window.innerHeight };
+}
+
+function persistTimerBarPosition(position: TimerBarPosition) {
+  try {
+    window.localStorage.setItem(
+      TIMER_BAR_POSITION_STORAGE_KEY,
+      JSON.stringify(position),
+    );
+  } catch {}
+}
 
 export function PlannerTimerBar() {
   const activeSession = useFocusStore((s) => s.activeSession);
@@ -34,6 +68,55 @@ export function PlannerTimerBar() {
     activeSession?.userId ?? null,
     "pomodoro-hint",
   );
+  const barRef = React.useRef<HTMLDivElement>(null);
+  const dragRef = React.useRef<TimerBarDrag | null>(null);
+  const [position, setPosition] = React.useState<TimerBarPosition | null>(
+    null,
+  );
+  const [isDragging, setIsDragging] = React.useState(false);
+
+  const setBarRef = React.useCallback((node: HTMLDivElement | null) => {
+    barRef.current = node;
+    if (!node) return;
+
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(TIMER_BAR_POSITION_STORAGE_KEY);
+    } catch {
+      return;
+    }
+
+    const savedPosition = parseTimerBarPosition(stored);
+    if (!savedPosition) return;
+
+    const rect = node.getBoundingClientRect();
+    setPosition(
+      clampTimerBarPosition(savedPosition, getViewportSize(), {
+        width: rect.width,
+        height: rect.height,
+      }),
+    );
+  }, []);
+
+  React.useEffect(() => {
+    const handleResize = () => {
+      const bar = barRef.current;
+      if (!bar) return;
+
+      const rect = bar.getBoundingClientRect();
+      setPosition((current) =>
+        current
+          ? clampTimerBarPosition(current, getViewportSize(), {
+              width: rect.width,
+              height: rect.height,
+            })
+          : current,
+      );
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   if (!activeSession) return null;
 
@@ -127,14 +210,98 @@ export function PlannerTimerBar() {
   const toneIsAmber = isPomodoroBreak || !timerRunning;
   const dotClass = toneIsAmber ? "bg-amber-500" : "bg-emerald-500";
 
+  const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "touch") return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+
+    const target = event.target as Element | null;
+    if (target?.closest(INTERACTIVE_DRAG_TARGET)) return;
+
+    const bar = barRef.current;
+    if (!bar) return;
+
+    const rect = bar.getBoundingClientRect();
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      originX: rect.left,
+      originY: rect.top,
+      barSize: { width: rect.width, height: rect.height },
+      moved: false,
+    };
+    setIsDragging(true);
+    bar.setPointerCapture(event.pointerId);
+  };
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+    if (!drag.moved) {
+      if (Math.hypot(deltaX, deltaY) < DRAG_START_DISTANCE) return;
+      drag.moved = true;
+    }
+
+    event.preventDefault();
+    setPosition(
+      clampTimerBarPosition(
+        { x: drag.originX + deltaX, y: drag.originY + deltaY },
+        getViewportSize(),
+        drag.barSize,
+      ),
+    );
+  };
+
+  const finishDrag = (
+    event: React.PointerEvent<HTMLDivElement>,
+    persist: boolean,
+  ) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    dragRef.current = null;
+    setIsDragging(false);
+
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    if (!drag.moved || !persist) return;
+
+    const nextPosition = clampTimerBarPosition(
+      {
+        x: drag.originX + event.clientX - drag.startX,
+        y: drag.originY + event.clientY - drag.startY,
+      },
+      getViewportSize(),
+      drag.barSize,
+    );
+
+    setPosition(nextPosition);
+    persistTimerBarPosition(nextPosition);
+  };
+
   return (
     <div
+      ref={setBarRef}
       role="timer"
       aria-live="off"
       aria-label={`${statusLabel} timer for ${activeSession.taskTitle}`}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={(event) => finishDrag(event, true)}
+      onPointerCancel={(event) => finishDrag(event, false)}
+      style={position ? { left: position.x, top: position.y } : undefined}
       className={cn(
-        "fixed inset-x-3 bottom-[calc(4.5rem_+_env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-2xl p-px sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[34rem] sm:max-w-none",
-        "shadow-2xl motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300",
+        "fixed z-40 rounded-2xl p-px",
+        position
+          ? "w-[calc(100vw-1.5rem)] max-w-md sm:w-[34rem] sm:max-w-none"
+          : "inset-x-3 bottom-[calc(4.5rem_+_env(safe-area-inset-bottom))] mx-auto max-w-md sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[34rem] sm:max-w-none",
+        "cursor-grab shadow-2xl [&_a]:cursor-pointer [&_button]:cursor-pointer motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300",
+        isDragging &&
+          "cursor-grabbing select-none [&_a]:cursor-grabbing [&_button]:cursor-grabbing",
         isPomodoroBreak
           ? "bg-gradient-to-br from-amber-400/80 via-amber-500/30 to-orange-500/70 shadow-amber-500/25"
           : timerRunning
