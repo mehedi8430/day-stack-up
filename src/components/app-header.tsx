@@ -75,7 +75,7 @@ export function AppHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b bg-background/90 px-4 backdrop-blur sm:px-6">
+      <header className="fixed inset-x-0 top-0 z-40 border-b bg-background/90 px-4 backdrop-blur sm:px-6">
         <div className="container flex h-14 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-4">
             <Link
@@ -199,6 +199,8 @@ export function AppHeader({
           </div>
         </div>
       </header>
+      {/* Reserves the fixed header's height so page content starts below it. */}
+      <div aria-hidden="true" className="h-14" />
       {isAuthorized && (
         <nav
           aria-label="Main navigation"
