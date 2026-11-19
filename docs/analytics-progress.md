@@ -1,8 +1,9 @@
 # Home & Analytics Progress
 
 This note explains how the Home progress card and `/analytics` metrics are
-derived. The shared calculations live in `src/lib/habit-progress.ts`; date and
-streak helpers live in `src/lib/date.ts`.
+derived. The shared calculations live in
+`apps/web/src/lib/habit-progress.ts`; date and streak helpers live in
+`apps/web/src/lib/date.ts`.
 
 ## Shared progress rules
 
@@ -19,7 +20,7 @@ streak helpers live in `src/lib/date.ts`.
   across habits, then calculate `completed / target × 100`. This weights habits
   by their goals and can exceed 100% when goals are exceeded.
 - A missing or zero target produces `N/A` in analytics. Achievement levels use
-  the shared thresholds in `src/lib/date.ts`.
+  the shared thresholds in `apps/web/src/lib/date.ts`.
 
 ## Home dashboard
 
@@ -63,7 +64,8 @@ progress rules.
 ## Settings
 
 `user_settings` stores user-owned JSON values by key. Add new settings by
-registering a stable key and a typed parser/default in `src/lib/settings.ts`,
+registering a stable key and a typed parser/default in
+`apps/web/src/lib/settings.ts`,
 then read and update that key through authenticated server actions. This keeps
 future preferences out of feature-specific table columns while retaining
 per-user query scoping and RLS.

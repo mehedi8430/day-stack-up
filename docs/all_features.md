@@ -9,7 +9,7 @@ A full-stack daily habit tracker. Track progress from the Home dashboard and hab
 ### 1. Authentication & Accounts
 - **Email/password signup, login, and logout** via Supabase Auth (`/signup`, `/login`, logout in header)
 - **Session endpoint** `/api/auth/session` for checking the current user
-- **Protected routes** — `src/proxy.ts` middleware redirects unauthenticated visitors to `/login`; pages and layouts also enforce auth server-side
+- **Protected routes** — `apps/web/src/proxy.ts` redirects unauthenticated visitors to `/login`; pages and layouts also enforce auth server-side
 - **Auth layout redirect** — logged-in users visiting `/login` or `/signup` are sent back to `/`
 - **Multi-user isolation** — RLS policies on every table guarantee each user only sees their own data
 
@@ -121,7 +121,7 @@ The planner timer is a task-linked work timer. Start it from the play control on
 
 ### 10. Data Layer (Prisma schema + migrations)
 - **Schema source of truth** — `prisma/schema.prisma`; migration history lives in `prisma/migrations/` (the old `supabase/migrations/` was removed)
-- **Runtime data access** — the **Prisma Client** (`@prisma/client` with the `@prisma/adapter-pg` driver adapter) is used inside the server actions and `src/lib/auth.ts`. Supabase is used only for authentication.
+- **Runtime data access** — the **Prisma Client** (`@prisma/client` with the `@prisma/adapter-pg` driver adapter) is used inside the web server actions and `apps/web/src/lib/auth.ts`. Supabase is used only for authentication.
 - Tables:
   - `habits` — id, user_id, name, category, sort_order, goal, notes
   - `completions` — id, user_id, habit_id, date, completed, timestamps; UNIQUE(habit_id, date)
@@ -135,11 +135,16 @@ The planner timer is a task-linked work timer. Start it from the play control on
 - Indexes on foreign keys and ordering columns
 - Because the app connects through a privileged database role, **runtime user isolation is enforced by explicit `userId` filters in every Prisma query**; the RLS policies remain in place as defense-in-depth
 
+### 11. NestJS API scaffold
+- **Health endpoint** — `GET /api/health` is served by the NestJS API on port 3001
+- **Architecture demo** — `/architecture-demo` in the web app makes a server-side request to the health endpoint
+- Existing authentication and business logic remain in the Next.js app; the NestJS service does not yet access the database
+
 ## Tech Stack
 
 | Layer | Tech |
 |---|---|
-| Framework | Next.js (App Router), React 19 |
+| Framework | Next.js (App Router), React 19, NestJS |
 | Language | TypeScript |
 | Database & Auth | Supabase (Postgres + Auth) |
 | Data access | Prisma Client (`@prisma/client` + `@prisma/adapter-pg`) |
@@ -153,36 +158,32 @@ The planner timer is a task-linked work timer. Start it from the play control on
 ## Project Structure
 
 ```
-src/
-├── app/             # Pages, API routes, server actions
-│   ├── (auth)/      # Login and signup pages
-│   ├── api/auth/    # Signup, login, logout, session endpoints
-│   ├── habits/      # Milestone hub and per-habit milestone manager
-│   ├── planner/     # Weekly planner (week strip + day view)
-│   ├── analytics/   # Analytics dashboard
-│   ├── calendar/    # Habit calendar and completion tracking
-│   ├── actions/     # Server actions for habits, completions, planner & milestones
-│   ├── _components/ # Shared components, including the Home dashboard
-│   └── page.tsx     # Home progress dashboard
-├── components/      # Shared UI (header, level badge, UI kit)
-├── lib/             # Prisma + Supabase clients, date helpers, types
-├── stores/          # Zustand store (habit.store.ts)
-└── proxy.ts         # Route protection middleware
+apps/
+├── web/
+│   ├── src/
+│   │   ├── app/       # Pages, auth routes, and existing server actions
+│   │   ├── components/
+│   │   ├── lib/
+│   │   └── stores/
+│   └── public/
+└── api/
+    └── src/           # NestJS API; currently only the health endpoint
 prisma/
-├── schema.prisma    # Schema source of truth
-└── migrations/      # Migration history (tables, constraints, RLS)
+├── schema.prisma      # Schema source of truth
+└── migrations/        # Existing migration history
 ```
 
 ## How It Works
 
 1. User signs up/logs in → **Supabase Auth** handles sessions; protected routes redirect to `/login`
-2. Data is read and written through server actions using the **Prisma Client**, always scoped by `userId`
+2. Existing data is read and written through Next.js server actions using the **Prisma Client**, always scoped by `userId`
 3. Habits are stored in `habits`, completions in `completions`, planner tasks in `daily_planner_tasks`, focus sessions in `focus_sessions`, milestones in `habit_topics`
 4. Mutations go Server Action → Prisma Client → Postgres, then `revalidatePath` refreshes the cache
 5. The Zustand store holds client state with optimistic updates and rolls back on error
 6. Analytics are computed server-side from completion and planner data using date-fns
+7. The NestJS API currently serves only `GET /api/health`; business logic has not yet been migrated
 
 ## Build & Deploy
 
-- `npm run build` runs `prisma generate && next build`, so the generated Prisma Client exists on a fresh install (e.g. Vercel) before Next.js compiles.
+- `npm run build` generates Prisma Client and builds both workspaces.
 - Schema changes are applied to Supabase with `npm run db:deploy` (Prisma reads `SUPABASE_DATABASE_URL` when `DATABASE_URL` is unset).

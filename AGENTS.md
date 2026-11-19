@@ -1,10 +1,10 @@
 # AGENTS.md
 
 ## Purpose
-This repository is a Next.js 16 daily habit tracker with Supabase-backed authentication, multi-user data isolation, a home progress dashboard, habit calendar, planner, milestones, and analytics dashboard. Future AI agents working in this repo should treat it as a production-style app with user data and auth constraints, and should prefer minimal, careful changes that preserve existing architecture and UX patterns.
+This repository is an npm-workspaces monorepo. `apps/web` is a Next.js 16 daily habit tracker with Supabase-backed authentication, multi-user data isolation, a home progress dashboard, habit calendar, planner, milestones, and analytics dashboard. `apps/api` is a NestJS service that currently exposes only `GET /api/health`. Preserve the existing web functionality and data/auth constraints when working in either app.
 
 ## Project summary
-- Framework: Next.js 16 (App Router)
+- Frameworks: Next.js 16 (App Router) and NestJS
 - UI: React 19 + TypeScript
 - Styling: Tailwind CSS v4 + shadcn/ui primitives
 - Data: Prisma Client (`@prisma/client` + `@prisma/adapter-pg`) over Supabase Postgres
@@ -16,21 +16,13 @@ This repository is a Next.js 16 daily habit tracker with Supabase-backed authent
 - Date utilities: date-fns
 
 ## Repository map
-- `src/app/` — route-level pages, API endpoints, and server actions
-  - `src/app/(auth)/` — login and signup UI
-  - `src/app/actions/` — server actions for habits, completions, planner, and milestones
-  - `src/app/api/auth/` — auth endpoints for login, logout, signup, and session
-  - `src/app/habits/` — milestone hub and per-habit milestone management pages
-  - `src/app/planner/` — weekly planner screen (month-anchored week strip + day view) and task UI
-  - `src/app/analytics/` — analytics dashboard
-  - `src/app/calendar/` — habit calendar and completion tracking
-  - `src/app/page.tsx` — home progress dashboard
-- `src/app/_components/home-dashboard.tsx` — home progress dashboard and today's habit check-ins
-- `src/components/` — shared UI like header, back button, and UI primitives
-- `src/lib/` — shared types, date helpers, the Prisma client (`prisma.ts`), and Supabase auth helpers
-- `src/stores/habit.store.ts` — Zustand state for habit/completion optimistic updates
-- `src/proxy.ts` — route protection for authenticated pages
-- `prisma/migrations/` — Prisma migration history (schema source of truth: `prisma/schema.prisma`)
+- `apps/web/src/app/` — Next.js pages, auth endpoints, and existing server actions
+- `apps/web/src/components/` — shared UI like header, back button, and UI primitives
+- `apps/web/src/lib/` — shared types, date helpers, Prisma client, and Supabase auth helpers
+- `apps/web/src/stores/` — Zustand state for optimistic updates
+- `apps/web/src/proxy.ts` — route protection for authenticated pages
+- `apps/api/src/` — NestJS API; currently only `GET /api/health`
+- `prisma/` — shared Prisma schema and migration history
 - `docs/` — features and design notes, including [progress calculation notes](docs/analytics-progress.md)
 
 ## Core product behavior
@@ -46,24 +38,24 @@ This repository is a Next.js 16 daily habit tracker with Supabase-backed authent
 
 ## Important architecture patterns
 ### 1) Server actions are the data layer
-Most mutating logic lives in `src/app/actions/*.ts` and is called from either server components or client code. Server actions read and write through the Prisma client (`src/lib/prisma.ts`) and use Supabase only for authentication. Keep data changes there, not in component files.
+Most mutating logic remains in `apps/web/src/app/actions/*.ts` and is called from either server components or client code. Server actions read and write through the Prisma client (`apps/web/src/lib/prisma.ts`) and use Supabase only for authentication. Keep data changes there until a separately approved API migration.
 
 Examples:
-- `src/app/actions/habit.actions.ts` handles habits and completions.
+- `apps/web/src/app/actions/habit.actions.ts` handles habits and completions.
 - Keep `revalidatePath("/")` and other invalidation calls after successful mutation.
 - Always check for authenticated user state and return a consistent `success`/`error` shape when appropriate.
 - Always scope Prisma queries by the authenticated `userId` (e.g. `where: { id, userId: user.id }`).
 
 ### 2) Zustand is used for optimistic UI updates
-`src/stores/habit.store.ts` updates local state optimistically and rolls back on server error. When changing behavior tied to habits or completions:
+`apps/web/src/stores/habit.store.ts` updates local state optimistically and rolls back on server error. When changing behavior tied to habits or completions:
 - update the Zustand store if a UI action should feel instant
 - preserve rollback logic on failure
 - avoid duplicating queries or data derivation in multiple places
 
 ### 3) Protected routes are enforced via proxy and server-side auth checks
-- `src/proxy.ts` protects authenticated app routes, including `"/"`, `"/calendar"`, and `"/analytics"`.
+- `apps/web/src/proxy.ts` protects authenticated app routes, including `"/"`, `"/calendar"`, and `"/analytics"`.
 - When adjusting auth or route behavior, keep the redirect pattern consistent.
-- For server components, prefer `createClient()` from `src/lib/supabase/server.ts` and explicit user checks.
+- For server components, prefer `createClient()` from `apps/web/src/lib/supabase/server.ts` and explicit user checks.
 
 ### 4) Database changes should be migration-first
 If a feature requires a schema change:
@@ -72,21 +64,22 @@ If a feature requires a schema change:
 - prefer incremental changes with clear intent
 - do not edit historical migration files casually unless there is a very specific reason
 - Note: Supabase Auth handles sessions only; runtime data queries use the Prisma Client (`@prisma/client` + `@prisma/adapter-pg`). RLS/CHECK constraints are hand-written in migration SQL (Prisma cannot model them). Every Prisma query must scope by `userId`.
-- The production build runs `prisma generate` before `next build` (`"build": "prisma generate && next build"`). Keep this so a fresh install (e.g. Vercel) has the generated client; otherwise the build fails with `Cannot find module '.prisma/client/default'`.
+- The root production build runs `prisma generate` before building the web workspace. Keep this so a fresh install has the generated client; otherwise the build fails with `Cannot find module '.prisma/client/default'`.
 - `prisma.config.ts` must resolve the datasource URL without throwing when the database env vars are absent, so `prisma generate` (and the build) works on a host like Vercel before runtime env is configured. Read the variables directly (`process.env.DATABASE_URL ?? process.env.SUPABASE_DATABASE_URL ?? ""`) instead of Prisma's `env()` helper, which raises `PrismaConfigEnvError` during config load and fails the build. The runtime still needs `DATABASE_URL` or `SUPABASE_DATABASE_URL` set.
 
 ## Development commands
 Run these from the project root:
 - `npm install` — install dependencies
-- `npm run dev` — start local Next.js dev server
-- `npm run build` — generate the Prisma client and production build (`prisma generate && next build`)
+- `npm run dev` — generate Prisma Client and start local Next.js dev server
+- `npm run dev:api` — start the NestJS API
+- `npm run build` — generate Prisma Client and build both workspaces
 - `npm start` — run production build
-- `npm run lint` — lint project with ESLint
+- `npm run lint` — lint both workspaces
 
-`npm run test` runs the Node.js habit-progress calculation tests; lint and the production build are also standard validation paths.
+`npm run test` runs web calculation tests and NestJS unit tests. `npm run test:e2e:api` verifies the HTTP health endpoint.
 
 ## Coding conventions
-- Prefer TypeScript types already defined in `src/lib/types.ts` and related modules.
+- Prefer TypeScript types already defined in `apps/web/src/lib/types.ts` and related modules.
 - Keep components small and focused; route-specific UI should stay near the relevant page folder.
 - Use existing shadcn/ui patterns instead of inventing new UI primitives when the repo already has them.
 - Keep Tailwind class names consistent with the project’s current styling conventions.
@@ -117,17 +110,17 @@ When making changes, the agent should:
 - If a feature touches DB schema, update migrations and account for user-scoped behavior.
 
 ## Typical target files by concern
-- Habit/calendar logic: `src/app/actions/habit.actions.ts`, `src/stores/habit.store.ts`, `src/app/calendar/_components/calendar-grid.tsx`
-- Planner logic: `src/app/planner/_components/*`, `src/app/actions/planner.actions.ts`
-- Milestones: `src/app/habits/**`, `src/app/actions/milestone.actions.ts`
-- Analytics: `src/app/analytics/**`
-- Data access: `src/lib/prisma.ts`, `src/app/actions/*.ts`
-- Shared types: `src/lib/types.ts`
-- Auth: `src/proxy.ts`, `src/app/api/auth/**`, `src/lib/auth.ts`, `src/lib/supabase/server.ts`
+- Habit/calendar logic: `apps/web/src/app/actions/habit.actions.ts`, `apps/web/src/stores/habit.store.ts`, `apps/web/src/app/calendar/_components/calendar-grid.tsx`
+- Planner logic: `apps/web/src/app/planner/_components/*`, `apps/web/src/app/actions/planner.actions.ts`
+- Milestones: `apps/web/src/app/habits/**`, `apps/web/src/app/actions/milestone.actions.ts`
+- Analytics: `apps/web/src/app/analytics/**`
+- Data access: `apps/web/src/lib/prisma.ts`, `apps/web/src/app/actions/*.ts`
+- Shared types: `apps/web/src/lib/types.ts`
+- Auth: `apps/web/src/proxy.ts`, `apps/web/src/app/api/auth/**`, `apps/web/src/lib/auth.ts`, `apps/web/src/lib/supabase/server.ts`
 
 ## Quality bar for AI agents
 Before finalizing a task, confirm:
-- The change fits the existing Next.js + Prisma + Supabase Auth architecture.
+- The change fits the Next.js + NestJS + Prisma + Supabase Auth workspace architecture.
 - The behavior matches the intended user-facing feature.
 - Auth and per-user (`userId`) scoping remain intact.
 - The patch is minimal and does not introduce dead code.
