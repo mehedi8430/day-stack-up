@@ -70,53 +70,86 @@ export function PlannerTimerBar() {
   );
   const barRef = React.useRef<HTMLDivElement>(null);
   const dragRef = React.useRef<TimerBarDrag | null>(null);
+  const positionRef = React.useRef<TimerBarPosition | null>(null);
   const [position, setPosition] = React.useState<TimerBarPosition | null>(
     null,
   );
   const [isDragging, setIsDragging] = React.useState(false);
 
-  const setBarRef = React.useCallback((node: HTMLDivElement | null) => {
-    barRef.current = node;
-    if (!node) return;
+  const applyPosition = React.useCallback(
+    (nextPosition: TimerBarPosition | null) => {
+      positionRef.current = nextPosition;
+      setPosition(nextPosition);
+    },
+    [],
+  );
 
-    let stored: string | null = null;
-    try {
-      stored = window.localStorage.getItem(TIMER_BAR_POSITION_STORAGE_KEY);
-    } catch {
-      return;
+  const clearStalledDrag = React.useCallback(() => {
+    const drag = dragRef.current;
+    if (!drag) return;
+
+    dragRef.current = null;
+    setIsDragging(false);
+
+    const currentPosition = positionRef.current;
+    if (drag.moved && currentPosition) {
+      persistTimerBarPosition(currentPosition);
     }
-
-    const savedPosition = parseTimerBarPosition(stored);
-    if (!savedPosition) return;
-
-    const rect = node.getBoundingClientRect();
-    setPosition(
-      clampTimerBarPosition(savedPosition, getViewportSize(), {
-        width: rect.width,
-        height: rect.height,
-      }),
-    );
   }, []);
+
+  const setBarRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      barRef.current = node;
+      if (!node) return;
+
+      // Touch-only devices keep the default dock; the saved spot targets
+      // mouse/pen users who can drag the bar again.
+      if (
+        typeof window.matchMedia !== "function" ||
+        !window.matchMedia("(pointer: fine)").matches
+      ) {
+        return;
+      }
+
+      let stored: string | null = null;
+      try {
+        stored = window.localStorage.getItem(TIMER_BAR_POSITION_STORAGE_KEY);
+      } catch {
+        return;
+      }
+
+      const savedPosition = parseTimerBarPosition(stored);
+      if (!savedPosition) return;
+
+      const rect = node.getBoundingClientRect();
+      applyPosition(
+        clampTimerBarPosition(savedPosition, getViewportSize(), {
+          width: rect.width,
+          height: rect.height,
+        }),
+      );
+    },
+    [applyPosition],
+  );
 
   React.useEffect(() => {
     const handleResize = () => {
       const bar = barRef.current;
-      if (!bar) return;
+      const currentPosition = positionRef.current;
+      if (!bar || !currentPosition) return;
 
       const rect = bar.getBoundingClientRect();
-      setPosition((current) =>
-        current
-          ? clampTimerBarPosition(current, getViewportSize(), {
-              width: rect.width,
-              height: rect.height,
-            })
-          : current,
+      applyPosition(
+        clampTimerBarPosition(currentPosition, getViewportSize(), {
+          width: rect.width,
+          height: rect.height,
+        }),
       );
     };
 
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
-  }, []);
+  }, [applyPosition]);
 
   if (!activeSession) return null;
 
@@ -212,7 +245,7 @@ export function PlannerTimerBar() {
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "touch") return;
-    if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (event.button !== 0) return;
 
     const target = event.target as Element | null;
     if (target?.closest(INTERACTIVE_DRAG_TARGET)) return;
@@ -238,6 +271,13 @@ export function PlannerTimerBar() {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
 
+    // A missed pointerup can leave the drag armed; a buttonless move means
+    // the gesture is over, so commit the last rendered position.
+    if (event.buttons === 0) {
+      clearStalledDrag();
+      return;
+    }
+
     const deltaX = event.clientX - drag.startX;
     const deltaY = event.clientY - drag.startY;
     if (!drag.moved) {
@@ -246,7 +286,7 @@ export function PlannerTimerBar() {
     }
 
     event.preventDefault();
-    setPosition(
+    applyPosition(
       clampTimerBarPosition(
         { x: drag.originX + deltaX, y: drag.originY + deltaY },
         getViewportSize(),
@@ -270,16 +310,17 @@ export function PlannerTimerBar() {
     }
     if (!drag.moved || !persist) return;
 
+    const rect = event.currentTarget.getBoundingClientRect();
     const nextPosition = clampTimerBarPosition(
       {
         x: drag.originX + event.clientX - drag.startX,
         y: drag.originY + event.clientY - drag.startY,
       },
       getViewportSize(),
-      drag.barSize,
+      { width: rect.width, height: rect.height },
     );
 
-    setPosition(nextPosition);
+    applyPosition(nextPosition);
     persistTimerBarPosition(nextPosition);
   };
 
@@ -293,6 +334,7 @@ export function PlannerTimerBar() {
       onPointerMove={handlePointerMove}
       onPointerUp={(event) => finishDrag(event, true)}
       onPointerCancel={(event) => finishDrag(event, false)}
+      onLostPointerCapture={clearStalledDrag}
       style={position ? { left: position.x, top: position.y } : undefined}
       className={cn(
         "fixed z-40 rounded-2xl p-px",
