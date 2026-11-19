@@ -1,9 +1,9 @@
 services:
-  # Define the application service
-  app:
+  web:
     build:
       context: .
       dockerfile: Dockerfile
+      target: web
     ports:
       - "3000:3000"
     env_file:
@@ -11,6 +11,7 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/daystackup?schema=public
       LOCAL_AUTH_BOOTSTRAP: "1"
+      API_BASE_URL: http://api:3001
     # The local/ISP resolver returns SERVFAIL for supabase.co domains,
     # which breaks Supabase auth (AuthRetryableFetchError: fetch failed).
     # Use public resolvers inside the container; Docker's embedded DNS
@@ -19,13 +20,42 @@ services:
       - 8.8.8.8
       - 1.1.1.1
     volumes:
-      - .:/app
-      - /app/node_modules
-      - /app/.next
+      - .:/workspace
+      - /workspace/node_modules
+      - /workspace/apps/web/.next
+    depends_on:
+      db:
+        condition: service_started
+      api:
+        condition: service_healthy
     networks:
       - daystackup-network
 
-  # Define the database service
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+    ports:
+      - "3001:3001"
+    environment:
+      PORT: "3001"
+    volumes:
+      - .:/workspace
+      - /workspace/node_modules
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    networks:
+      - daystackup-network
+
   db:
     image: postgres:16
     restart: unless-stopped
@@ -40,11 +70,9 @@ services:
     networks:
       - daystackup-network
 
-# Define the volume for persistent database storage
 volumes:
   daystackup_pgdata:
 
-# Define the custom network for the services
 networks:
   daystackup-network:
     driver: bridge
