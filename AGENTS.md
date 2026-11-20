@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Purpose
-This repository is a Next.js 16 daily habit tracker with Supabase-backed authentication, multi-user data isolation, a home progress dashboard, habit calendar, planner, milestones, and analytics dashboard. Future AI agents working in this repo should treat it as a production-style app with user data and auth constraints, and should prefer minimal, careful changes that preserve existing architecture and UX patterns.
+This repository is a Next.js 16 personal productivity system with Supabase-backed authentication, multi-user data isolation, a home progress dashboard, habit calendar, daily planner with focus timers, milestones, configurable work goals, and an analytics dashboard. Future AI agents working in this repo should treat it as a production-style app with user data and auth constraints, and should prefer minimal, careful changes that preserve existing architecture and UX patterns.
 
 ## Project summary
 - Framework: Next.js 16 (App Router)

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A full-stack daily habit tracker. Track progress from the Home dashboard and habit calendar, plan each day with time-blocked tasks, break habits down into milestones, attach notes and goals, and review trends in Analytics. Multi-user support with per-user data isolation (explicit `userId` scoping in every query, with Postgres Row Level Security as defense-in-depth).
+A full-stack personal productivity system. Build consistent habits, track progress from the Home dashboard and habit calendar, plan concrete tasks with focus timers, break larger goals into milestones, attach notes and goals, configure work targets, and review trends in Analytics. Multi-user support with per-user data isolation (explicit `userId` scoping in every query, with Postgres Row Level Security as defense-in-depth).
 
 ## Complete Feature List
 

@@ -1,6 +1,6 @@
 # DayStackUp
 
-A modern productivity habit tracker built with **Next.js**, **Prisma**, and **Supabase**. Stack your day, track progress from a daily dashboard, manage habits on a calendar, plan your day, and explore analytics — with multi-user support out of the box.
+A personal productivity system built with **Next.js**, **Prisma**, and **Supabase**. Build consistent habits, track daily progress, plan tasks, use focused work timers, manage milestones, and explore analytics — with multi-user support out of the box.
 
 [![Live Demo](https://daystackup.vercel.app/)](https://daystackup.vercel.app/)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org)
