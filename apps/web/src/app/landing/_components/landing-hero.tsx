@@ -20,9 +20,9 @@ export function LandingHero({ isAuthed }: { isAuthed: boolean }) {
             </span>
           </h1>
           <p className="mt-5 max-w-lg text-lg text-muted-foreground">
-            DayStackUp turns daily habits into a visible stack: a monthly
-            calendar that fills as you tick days off, a planner with a built-in
-            focus and Pomodoro timer, and streaks you will not want to break.
+            DayStackUp is a personal productivity system that turns your goals
+            into visible daily progress: build habits on a calendar, plan tasks,
+            focus with count-up or Pomodoro timers, and review your consistency.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Button asChild size="lg" className="h-11 px-6 text-base">
