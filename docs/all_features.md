@@ -11,7 +11,9 @@ A full-stack personal productivity system. Build consistent habits, track progre
 - **Session endpoint** `/api/auth/session` for checking the current user
 - **Protected routes** — `apps/web/src/proxy.ts` redirects unauthenticated visitors to `/login`; pages and layouts also enforce auth server-side
 - **Auth layout redirect** — logged-in users visiting `/login` or `/signup` are sent back to `/`
-- **Multi-user isolation** — RLS policies on every table guarantee each user only sees their own data
+- **API token verification** — the NestJS API verifies Supabase access tokens on every private endpoint; missing, malformed, and expired tokens receive 401
+- **Local user bootstrap** — login/signup call the guarded `POST /api/auth/local-bootstrap`, which derives the user from the verified token and only writes to the local `auth.users` stub when `LOCAL_AUTH_BOOTSTRAP=1`
+- **Multi-user isolation** — runtime isolation uses explicit `userId` filters in every API query; RLS policies on every table remain defense-in-depth
 
 ### 2. Home Progress Dashboard (`/`)
 - **Weekly overview** — target-aware progress against the week's habit targets,
@@ -121,7 +123,7 @@ The planner timer is a task-linked work timer. Start it from the play control on
 
 ### 10. Data Layer (Prisma schema + migrations)
 - **Schema source of truth** — `prisma/schema.prisma`; migration history lives in `prisma/migrations/` (the old `supabase/migrations/` was removed)
-- **Runtime data access** — the **Prisma Client** (`@prisma/client` with the `@prisma/adapter-pg` driver adapter) is used inside the web server actions and `apps/web/src/lib/auth.ts`. Supabase is used only for authentication.
+- **Runtime data access** — the **Prisma Client** (`@prisma/client` with the `@prisma/adapter-pg` driver adapter) is used only inside the NestJS API. Supabase is used for authentication; the web app talks to the API with a bearer token.
 - Tables:
   - `habits` — id, user_id, name, category, sort_order, goal, notes
   - `completions` — id, user_id, habit_id, date, completed, timestamps; UNIQUE(habit_id, date)
@@ -137,9 +139,14 @@ The planner timer is a task-linked work timer. Start it from the play control on
 
 ### 11. NestJS API
 - **Health endpoints** — `GET /api/health` (liveness) and `GET /api/health/database` (read-only PostgreSQL readiness) are served by the NestJS API on port 3001
+- **Authentication** — Supabase access tokens are verified in the API; a guard attaches the current user, and private endpoints reject missing, malformed, or expired tokens with 401
+- **Auth endpoints** — `GET /api/auth/me` returns the verified user; `POST /api/auth/local-bootstrap` is guarded and only writes the local `auth.users` stub when `LOCAL_AUTH_BOOTSTRAP=1`
+- **Endpoint groups** — habits/completions (`/api/habits`), planner tasks (`/api/planner`), milestones (`/api/milestones`), work-goal settings (`/api/settings`), focus sessions (`/api/focus`), and analytics overview (`/api/analytics`) are under `/api`; Swagger docs are at `/api/docs`
+- **Validation** — Zod schemas validate request bodies, params, and queries through `StandardSchemaValidationPipe`; the web client reuses the inferred request/response types
+- **Web API clients** — `serverApi` is used by server components; `browserApi` calls the same endpoints through the same-origin `/backend` rewrite. Both forward the Supabase access token and never contain Prisma code
 - **Architecture demo** — `/architecture-demo` in the web app makes a server-side request to the liveness endpoint
-- **Shared database access** — the API reuses the root Prisma schema through `@prisma/client` and `@prisma/adapter-pg`; the readiness check runs `SELECT 1` and does not modify data
-- Existing authentication and business logic remain in the Next.js app; the NestJS service does not run migrations or own user-facing data yet
+- **Shared database access** — the API reuses the root Prisma schema through `@prisma/client` and `@prisma/adapter-pg`; every product query is scoped by the authenticated `userId`, and the readiness check runs `SELECT 1` without modifying data
+- The API does not run migrations, does not need a service role key, and does not introduce another authentication provider
 
 ## Tech Stack
 
@@ -148,9 +155,9 @@ The planner timer is a task-linked work timer. Start it from the play control on
 | Framework | Next.js (App Router), React 19, NestJS |
 | Language | TypeScript |
 | Database & Auth | Supabase (Postgres + Auth) |
-| Data access | Prisma Client (`@prisma/client` + `@prisma/adapter-pg`) |
+| Data access | Prisma Client (`@prisma/client` + `@prisma/adapter-pg`, API only) |
 | Schema & migrations | Prisma (`prisma/schema.prisma`, `prisma/migrations/`) |
-| State | Zustand |
+| State | Zustand (client/UI state) · TanStack Query (server mutations) |
 | Styling | Tailwind CSS + shadcn/ui |
 | Charts | Recharts |
 | Drag & Drop | dnd-kit |
@@ -162,13 +169,13 @@ The planner timer is a task-linked work timer. Start it from the play control on
 apps/
 ├── web/
 │   ├── src/
-│   │   ├── app/       # Pages, auth routes, and existing server actions
+│   │   ├── app/       # Pages, auth routes, and API-backed UI
 │   │   ├── components/
 │   │   ├── lib/
 │   │   └── stores/
 │   └── public/
 └── api/
-    └── src/           # NestJS API; health endpoints + shared Prisma database access
+    └── src/           # NestJS API; auth, feature endpoints, and shared Prisma access
 prisma/
 ├── schema.prisma      # Schema source of truth
 └── migrations/        # Existing migration history
@@ -177,14 +184,17 @@ prisma/
 ## How It Works
 
 1. User signs up/logs in → **Supabase Auth** handles sessions; protected routes redirect to `/login`
-2. Existing data is read and written through Next.js server actions using the **Prisma Client**, always scoped by `userId`
+2. Server components read through a server-side API client; browser mutations call the same API through a same-origin rewrite with the Supabase access token attached
 3. Habits are stored in `habits`, completions in `completions`, planner tasks in `daily_planner_tasks`, focus sessions in `focus_sessions`, milestones in `habit_topics`
-4. Mutations go Server Action → Prisma Client → Postgres, then `revalidatePath` refreshes the cache
-5. The Zustand store holds client state with optimistic updates and rolls back on error
-6. Analytics are computed server-side from completion and planner data using date-fns
-7. The NestJS API shares the Prisma schema and database connection; it currently serves liveness and read-only database readiness checks, while business logic has not yet been migrated
+4. Mutations go Browser/Server API client → NestJS endpoint → Prisma Client → Postgres, with per-user scoping at every query
+5. The Zustand store holds client/UI state with optimistic updates and rolls back on error; TanStack Query manages server-state mutations in components that call the API directly
+6. Analytics are computed by the authenticated API overview endpoint from completion and planner data using date-fns
+7. The NestJS API shares the Prisma schema and database connection, verifies Supabase tokens, and serves liveness plus read-only database readiness checks
 
 ## Build & Deploy
 
 - `npm run build` generates Prisma Client and builds both workspaces.
 - Schema changes are applied to Supabase with `npm run db:deploy` (Prisma reads `SUPABASE_DATABASE_URL` when `DATABASE_URL` is unset).
+- The web app needs `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `API_BASE_URL` (an origin; the client appends `/api`). The API needs the same Supabase URL/anon key for token verification plus `DATABASE_URL` or `SUPABASE_DATABASE_URL`.
+- Deploy the NestJS API separately and point `API_BASE_URL` at it. Browser calls use the Next `/backend` rewrite, so no public CORS configuration is required.
+- Keep `LOCAL_AUTH_BOOTSTRAP` unset (or `0`) in production; the local `auth.users` stub exists only for Docker Postgres. No Supabase service role key is used by the API.

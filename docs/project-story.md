@@ -111,13 +111,14 @@ The technology choices support an interactive interface, relational data, authen
 
 | Layer | Current technology | Why it is used |
 |---|---|---|
-| Framework | Next.js 16 App Router | Routing, server rendering, and server actions |
+| Framework | Next.js 16 App Router + NestJS 12 | UI routing/server rendering plus authenticated API endpoints |
 | UI | React 19 | Component-based interactive interface |
 | Language | TypeScript | Type safety across application code |
 | Database | PostgreSQL / Supabase Postgres | Relational storage for habits, completions, tasks, sessions, and milestones |
-| Authentication | Supabase Auth | Email/password authentication and session management |
-| Data access | Prisma Client with `@prisma/adapter-pg` | Typed database access and relational queries |
-| State management | Zustand | Optimistic client state and rollback |
+| Authentication | Supabase Auth | Email/password authentication and session management; access tokens verified by the API |
+| Data access | Prisma Client with `@prisma/adapter-pg` | Typed database access and relational queries in the NestJS API |
+| API contract | Zod + Swagger | Validated DTOs and discoverable endpoint documentation |
+| State management | Zustand + TanStack Query | Optimistic UI state/rollback and component server-state mutations |
 | Styling | Tailwind CSS v4 | Responsive utility-first styling |
 | Components | shadcn/ui and Radix UI | Accessible, reusable interface components |
 | Charts | Recharts | Analytics and progress visualizations |
@@ -130,8 +131,8 @@ The technology choices support an interactive interface, relational data, authen
 - Prisma is used as the application and database tooling layer. Its typed client, schema, migrations, and adapter make database access consistent while providing flexibility across local development and deployed environments.
 - The project supports different database connections between environments: local development can use a local PostgreSQL database, while production uses the Supabase-hosted Postgres database. Supabase Auth remains responsible for identity and sessions in both environments.
 - Prisma is the schema and migration source of truth. Database structure and migration history are maintained through `prisma/schema.prisma` and `prisma/migrations/`, allowing the same application model to move consistently from development to production.
-- Supabase handles authentication and Postgres hosting. Supabase Auth identifies users and manages sessions, while application data access is handled through Prisma with the `@prisma/adapter-pg` driver adapter.
-- Mutations live in server actions. Successful mutations revalidate affected routes and can update the client optimistically.
+- Supabase handles authentication and Postgres hosting. Supabase Auth identifies users and manages sessions; the NestJS API verifies each access token and owns application data access through Prisma with the `@prisma/adapter-pg` driver adapter.
+- Mutations go through the centralized web API client to guarded NestJS endpoints. Zustand stores keep optimistic feedback and rollback, while TanStack Query owns component mutations.
 - Every runtime data query is explicitly scoped by the authenticated user's ID. Row Level Security remains enabled as defense-in-depth.
 - Habit schedules replay effective-dated weekly targets. Shared progress helpers keep the home dashboard, calendar, and analytics consistent.
 - Interactive check-ins and focus state use optimistic or persisted state with rollback or synchronization when server operations fail.
