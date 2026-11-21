@@ -3,9 +3,10 @@ import { Inter } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import { QueryProvider } from "@/components/query-provider";
 import { AppHeader } from "@/components/app-header";
 import { GlobalFocusTimer } from "@/components/global-focus-timer";
-import { getActiveFocusSession } from "@/app/actions/focus.actions";
+import { serverApi } from "@/lib/api/server";
 import { createClient } from "@/lib/supabase/server";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-geist-sans" });
@@ -28,7 +29,7 @@ export default async function RootLayout({
     data: { user },
   } = await supabase.auth.getUser();
   const { session: initialFocusSession } = user
-    ? await getActiveFocusSession()
+    ? await serverApi.getActiveFocusSession()
     : { session: null };
 
   return (
@@ -38,16 +39,18 @@ export default async function RootLayout({
       </head>
       <body className={`${inter.variable} antialiased`}>
         <ThemeProvider>
-          <div className="min-h-screen bg-background text-foreground">
-            <AppHeader isAuthorized={!!user} userEmail={user?.email} />
-            <main className={`container ${user ? "pb-20 lg:pb-0" : ""}`}>
-              {children}
-            </main>
-            {user && (
-              <GlobalFocusTimer initialFocusSession={initialFocusSession} />
-            )}
-          </div>
-          <Toaster position="top-center" richColors closeButton />
+          <QueryProvider>
+            <div className="min-h-screen bg-background text-foreground">
+              <AppHeader isAuthorized={!!user} userEmail={user?.email} />
+              <main className={`container ${user ? "pb-20 lg:pb-0" : ""}`}>
+                {children}
+              </main>
+              {user && (
+                <GlobalFocusTimer initialFocusSession={initialFocusSession} />
+              )}
+            </div>
+            <Toaster position="top-center" richColors closeButton />
+          </QueryProvider>
         </ThemeProvider>
       </body>
     </html>

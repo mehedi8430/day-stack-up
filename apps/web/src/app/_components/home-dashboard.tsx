@@ -3,7 +3,7 @@
 import * as React from "react";
 import { startOfDay } from "date-fns";
 import { toast } from "sonner";
-import type { CompletionRow } from "@/app/actions/habit.actions";
+import type { CompletionRow } from "@/lib/api/contracts";
 import {
   buildCompletionMap,
   buildScheduleTimelines,

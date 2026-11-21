@@ -15,9 +15,9 @@ import {
   formatDayShort,
 } from "@/lib/date";
 import { getCategory, Habit } from "@/lib/types";
-import { CompletionRow } from "@/app/actions/habit.actions";
+import type { CompletionRow } from "@/lib/api/contracts";
 import { PlannerTask } from "@/lib/planner-types";
-import { getPlannerTasksBetween } from "@/app/actions/planner.actions";
+import { browserApi } from "@/lib/api/browser";
 import { AnalyticsView } from "./analytics-types";
 import { AnalyticsHeader } from "./analytics-header";
 import { SummaryCards } from "./summary-cards";
@@ -90,7 +90,8 @@ export function Analytics({
   React.useEffect(() => {
     if (!from || !to) return;
     let cancelled = false;
-    getPlannerTasksBetween(from, to)
+    browserApi.planner
+      .getTasks(from, to)
       .then((res) => {
         if (!cancelled) setPlannerTasks(res.tasks);
       })

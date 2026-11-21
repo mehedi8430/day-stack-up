@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useMutation } from "@tanstack/react-query";
 import {
   DndContext,
   closestCenter,
@@ -26,11 +27,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { browserApi } from "@/lib/api/browser";
+import type { MilestoneInput } from "@/lib/api/contracts";
 import { getCategory, type HabitMilestone, type MilestoneStatus } from "@/lib/types";
-import * as actions from "@/app/actions/milestone.actions";
 import { emptyMilestone, MilestoneForm } from "./milestone-form";
 import { MilestoneRow } from "./milestone-row";
 import { MilestoneViewDialog } from "./milestone-view-dialog";
+
+function toErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Request failed.";
+}
 
 export function MilestoneManager({
   habitId,
@@ -68,6 +74,33 @@ export function MilestoneManager({
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
 
+  const reorderMutation = useMutation({
+    mutationFn: (ids: string[]) =>
+      browserApi.milestones.reorder(habitId, { ids }),
+  });
+  const updateStatusMutation = useMutation({
+    mutationFn: ({
+      milestone,
+      status,
+    }: {
+      milestone: HabitMilestone;
+      status: MilestoneStatus;
+    }) => {
+      const input: MilestoneInput = {
+        title: milestone.title,
+        status,
+        startDate: milestone.startDate,
+        targetDate: milestone.targetDate,
+        details: milestone.details,
+        resources: milestone.resources,
+      };
+      return browserApi.milestones.update(milestone.id, input);
+    },
+  });
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => browserApi.milestones.delete(id),
+  });
+
   const handleDragEnd = async ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
     const oldIndex = milestones.findIndex(
@@ -79,12 +112,17 @@ export function MilestoneManager({
     const reordered = arrayMove(milestones, oldIndex, newIndex).map(
       (milestone, index) => ({ ...milestone, order: index }),
     );
+    const previous = milestones;
     setMilestones(reordered);
-    const result = await actions.reorderHabitMilestones(
-      habitId,
-      reordered.map((milestone) => milestone.id),
-    );
-    if ("error" in result) toast.error(result.error as string);
+    try {
+      const result = await reorderMutation.mutateAsync(
+        reordered.map((milestone) => milestone.id),
+      );
+      if ("error" in result) throw new Error(result.error);
+    } catch (error) {
+      toast.error(toErrorMessage(error));
+      setMilestones(previous);
+    }
   };
   const updateStatus = async (
     milestone: HabitMilestone,
@@ -95,27 +133,29 @@ export function MilestoneManager({
         item.id === milestone.id ? { ...item, status } : item,
       ),
     );
-    const result = await actions.updateHabitMilestone(milestone.id, habitId, {
-      ...milestone,
-      status,
-    });
-    if ("error" in result) {
-      toast.error(result.error as string);
+    try {
+      const result = await updateStatusMutation.mutateAsync({
+        milestone,
+        status,
+      });
+      if ("error" in result) throw new Error(result.error);
+    } catch (error) {
+      toast.error(toErrorMessage(error));
       setMilestones((current) =>
         current.map((item) => (item.id === milestone.id ? milestone : item)),
       );
     }
   };
   const removeMilestone = async (milestone: HabitMilestone) => {
-    const result = await actions.deleteHabitMilestone(milestone.id, habitId);
-    if ("error" in result) {
-      toast.error(result.error as string);
-      return;
+    try {
+      await deleteMutation.mutateAsync(milestone.id);
+      setMilestones((current) =>
+        current.filter((item) => item.id !== milestone.id),
+      );
+      toast.success("Milestone deleted");
+    } catch (error) {
+      toast.error(toErrorMessage(error));
     }
-    setMilestones((current) =>
-      current.filter((item) => item.id !== milestone.id),
-    );
-    toast.success("Milestone deleted");
   };
 
   return (

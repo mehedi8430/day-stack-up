@@ -1,4 +1,4 @@
-import { ensureLocalAuthUser } from "@/lib/auth";
+import { serverApi } from "@/lib/api/server";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     }
 
     if (data.user) {
-      await ensureLocalAuthUser(data.user.id, data.user.email ?? null);
+      await serverApi.localBootstrap();
     }
 
     return NextResponse.json({ user: data.user });

@@ -1,8 +1,8 @@
-import { getInitialData } from "@/app/actions/habit.actions";
+import { serverApi } from "@/lib/api/server";
 import { HomeDashboard } from "@/app/_components/home-dashboard";
 
 export default async function HomePage() {
-  const data = await getInitialData();
+  const data = await serverApi.getInitialData();
 
   return (
     <HomeDashboard

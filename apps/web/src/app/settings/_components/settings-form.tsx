@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { saveWorkGoalSettings } from "@/app/actions/settings.actions";
+import { browserApi } from "@/lib/api/browser";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -26,16 +27,20 @@ export function SettingsForm({
   const [workdaysPerWeek, setWorkdaysPerWeek] = React.useState(
     String(initialWorkGoals.workdaysPerWeek),
   );
-  const [saving, setSaving] = React.useState(false);
+
+  const saveMutation = useMutation({
+    mutationFn: (settings: WorkGoalSettings) =>
+      browserApi.settings.saveWorkGoals(settings),
+  });
+  const saving = saveMutation.isPending;
 
   const dailyMinutes = Number(dailyHours) * 60;
   const weeklyHours = (dailyMinutes * Number(workdaysPerWeek)) / 60;
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSaving(true);
     try {
-      const result = await saveWorkGoalSettings({
+      const result = await saveMutation.mutateAsync({
         dailyTargetMinutes: Math.round(dailyMinutes),
         workdaysPerWeek: Number(workdaysPerWeek),
       });
@@ -49,8 +54,6 @@ export function SettingsForm({
       toast.error(
         error instanceof Error ? error.message : "Failed to save work goals",
       );
-    } finally {
-      setSaving(false);
     }
   };
 

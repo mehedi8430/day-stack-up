@@ -1,8 +1,8 @@
 "use client";
 
 import { create } from "zustand";
-import * as actions from "@/app/actions/focus.actions";
-import type { FocusSession } from "@/lib/focus-types";
+import { browserApi } from "@/lib/api/browser";
+import type { FocusSession } from "@/lib/api/contracts";
 import { usePlannerStore } from "@/stores/planner.store";
 
 interface FocusState {
@@ -60,7 +60,7 @@ export const useFocusStore = create<FocusState>()((set, get) => {
     set({ isMutating: true });
 
     try {
-      const result = await actions.startFocusSession(taskId);
+      const result = await browserApi.focus.startSession(taskId);
       if (generation !== focusRequestGeneration) return;
       if ("error" in result) throw new Error(result.error);
 
@@ -124,7 +124,7 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       const generation = focusRequestGeneration;
       set({ isMutating: true });
       try {
-        const result = await actions.startPomodoroSession(active.id, settings);
+        const result = await browserApi.focus.startPomodoro(active.id, settings);
         if (generation !== focusRequestGeneration) return;
         if ("error" in result) throw new Error(result.error);
 
@@ -144,7 +144,7 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       const generation = focusRequestGeneration;
       set({ isMutating: true });
       try {
-        const result = await actions.advancePomodoroSession(active.id);
+        const result = await browserApi.focus.advancePomodoro(active.id);
         if (generation !== focusRequestGeneration) return;
         if ("error" in result) throw new Error(result.error);
 
@@ -170,7 +170,7 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       const generation = focusRequestGeneration;
       set({ isMutating: true });
       try {
-        const result = await actions.takePomodoroBreak(active.id);
+        const result = await browserApi.focus.takePomodoroBreak(active.id);
         if (generation !== focusRequestGeneration) return;
         if ("error" in result) throw new Error(result.error);
 
@@ -190,7 +190,7 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       const generation = focusRequestGeneration;
       set({ isMutating: true });
       try {
-        const result = await actions.stopPomodoroSession(active.id);
+        const result = await browserApi.focus.stopPomodoro(active.id);
         if (generation !== focusRequestGeneration) return;
         if ("error" in result) throw new Error(result.error);
 
@@ -221,7 +221,7 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       const generation = focusRequestGeneration;
       set({ isMutating: true });
       try {
-        const result = await actions.pauseFocusSession(active.id);
+        const result = await browserApi.focus.pause(active.id);
         if (generation !== focusRequestGeneration) return;
         if ("error" in result) throw new Error(result.error);
 
@@ -243,7 +243,7 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       const generation = focusRequestGeneration;
       set({ isMutating: true });
       try {
-        const result = await actions.resumeFocusSession(active.id, skipBreak);
+        const result = await browserApi.focus.resume(active.id, skipBreak);
         if (generation !== focusRequestGeneration) return;
         if ("error" in result) throw new Error(result.error);
 
@@ -272,10 +272,7 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       const generation = focusRequestGeneration;
       set({ isMutating: true });
       try {
-        const result = await actions.finishFocusSession(
-          sessionId,
-          markTaskDone,
-        );
+        const result = await browserApi.focus.finish(sessionId, markTaskDone);
         if (generation !== focusRequestGeneration) return;
         if ("error" in result) throw new Error(result.error);
 
@@ -297,7 +294,7 @@ export const useFocusStore = create<FocusState>()((set, get) => {
 
       const generation = focusRequestGeneration;
       try {
-        const result = await actions.heartbeatFocusSession(active.id);
+        const result = await browserApi.focus.heartbeat(active.id);
         if (generation !== focusRequestGeneration) return;
         if ("error" in result) return;
 

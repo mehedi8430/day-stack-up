@@ -1,9 +1,16 @@
 "use client";
 
 import { create } from "zustand";
-import { Habit } from "../lib/types";
+import type { Habit } from "../lib/types";
 import { toKey } from "../lib/date";
-import * as actions from "@/app/actions/habit.actions";
+import { browserApi } from "@/lib/api/browser";
+import type { CompletionRow } from "@/lib/api/contracts";
+
+function toErrorResult(error: unknown): { error: string } {
+  return {
+    error: error instanceof Error ? error.message : "Request failed.",
+  };
+}
 
 function genId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -20,7 +27,7 @@ interface HabitState {
   habits: Habit[];
   completions: Record<string, boolean>;
   initialized: boolean;
-  initialize: (habits: Habit[], completions: actions.CompletionRow[]) => void;
+  initialize: (habits: Habit[], completions: CompletionRow[]) => void;
   addHabit: (data: {
     name: string;
     category: string;
@@ -66,7 +73,7 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
       weeklyTarget: data.weeklyTarget,
     };
     set((state) => ({ habits: [...state.habits, newHabit] }));
-    const result = await actions.addHabit(data);
+    const result = await browserApi.habits.create(data).catch(toErrorResult);
     if ("error" in result) {
       set((state) => ({
         habits: state.habits.filter((h) => h.id !== tempId),
@@ -85,7 +92,9 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
     set((state) => ({
       habits: state.habits.map((h) => (h.id === id ? { ...h, ...data } : h)),
     }));
-    const result = await actions.updateHabit(id, data);
+    const result = await browserApi.habits
+      .update(id, data)
+      .catch(toErrorResult);
     if ("error" in result && result.error) {
       set({ habits: prev });
       throw new Error(result.error as string);
@@ -109,7 +118,7 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
         completions,
       };
     });
-    const result = await actions.deleteHabit(id);
+    const result = await browserApi.habits.delete(id).catch(toErrorResult);
     if ("error" in result && result.error) {
       set({ habits: prev, completions: prevCompletions });
       throw new Error(result.error as string);
@@ -123,7 +132,7 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
         .map((h) => ({ ...h, order: ids.indexOf(h.id) }))
         .sort((a, b) => a.order - b.order),
     }));
-    const result = await actions.reorderHabits(ids);
+    const result = await browserApi.habits.reorder(ids).catch(toErrorResult);
     if ("error" in result && result.error) {
       set({ habits: prev });
       throw new Error(result.error as string);
@@ -139,7 +148,9 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
       return { completions };
     });
     const dateStr = toKey(date);
-    const result = await actions.toggleCompletion(habitId, dateStr);
+    const result = await browserApi.habits
+      .toggleCompletion({ habitId, date: dateStr })
+      .catch(toErrorResult);
     if ("error" in result && result.error) {
       set((state) => {
         const completions = { ...state.completions };
@@ -159,7 +170,9 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
       return { completions };
     });
     const dateStr = toKey(date);
-    const result = await actions.setCompletion(habitId, dateStr, completed);
+    const result = await browserApi.habits
+      .setCompletion({ habitId, date: dateStr, completed })
+      .catch(toErrorResult);
     if ("error" in result && result.error) {
       set((state) => {
         const completions = { ...state.completions };
@@ -181,7 +194,9 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
         h.id === habitId ? { ...h, notes } : h
       ),
     }));
-    const result = await actions.saveNotes(habitId, notes);
+    const result = await browserApi.habits
+      .saveNotes(habitId, notes)
+      .catch(toErrorResult);
     if ("error" in result && result.error) {
       if (prev) {
         set((state) => ({

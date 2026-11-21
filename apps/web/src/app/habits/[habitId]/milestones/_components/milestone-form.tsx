@@ -1,13 +1,15 @@
 "use client";
 
 import * as React from "react";
+import { useMutation } from "@tanstack/react-query";
 import { Save, X } from "lucide-react";
 import { toast } from "sonner";
+import { browserApi } from "@/lib/api/browser";
+import type { MilestoneInput } from "@/lib/api/contracts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { HabitMilestone } from "@/lib/types";
-import * as actions from "@/app/actions/milestone.actions";
 
 export const emptyMilestone: Omit<HabitMilestone, "id" | "habitId" | "order"> =
   {
@@ -31,35 +33,39 @@ export function MilestoneForm({
   habitId: string;
 }) {
   const [draft, setDraft] = React.useState(initial);
-  const [saving, setSaving] = React.useState(false);
   const isEditing = "id" in initial;
+
+  const saveMutation = useMutation({
+    mutationFn: (input: MilestoneInput) =>
+      isEditing
+        ? browserApi.milestones.update((initial as HabitMilestone).id, input)
+        : browserApi.milestones.create(habitId, input),
+  });
+  const saving = saveMutation.isPending;
 
   const update = (field: keyof typeof emptyMilestone, value: string) =>
     setDraft((current) => ({ ...current, [field]: value }));
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!draft.title.trim()) return;
-    setSaving(true);
-    const result = isEditing
-      ? await actions.updateHabitMilestone(
-          (initial as HabitMilestone).id,
-          habitId,
-          {
-            ...draft,
-            title: draft.title.trim(),
-          },
-        )
-      : await actions.createHabitMilestone(habitId, {
-          ...draft,
-          title: draft.title.trim(),
-        });
-    setSaving(false);
-    if ("error" in result) {
-      toast.error(result.error as string);
-      return;
+
+    try {
+      const result = await saveMutation.mutateAsync({
+        title: draft.title.trim(),
+        status: draft.status,
+        startDate: draft.startDate,
+        targetDate: draft.targetDate,
+        details: draft.details,
+        resources: draft.resources,
+      });
+      if ("error" in result) throw new Error(result.error);
+      onSaved(result.milestone);
+      toast.success(isEditing ? "Milestone updated" : "Milestone added");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Failed to save milestone",
+      );
     }
-    onSaved(result.milestone);
-    toast.success(isEditing ? "Milestone updated" : "Milestone added");
   };
 
   return (

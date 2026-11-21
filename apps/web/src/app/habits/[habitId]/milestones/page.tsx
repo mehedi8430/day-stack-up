@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getHabitMilestones } from "@/app/actions/milestone.actions";
+import { serverApi } from "@/lib/api/server";
 import { MilestoneManager } from "@/app/habits/[habitId]/milestones/_components/milestone-manager";
 
 export default async function HabitMilestonesPage({
@@ -8,7 +8,7 @@ export default async function HabitMilestonesPage({
   params: Promise<{ habitId: string }>;
 }) {
   const { habitId } = await params;
-  const data = await getHabitMilestones(habitId);
+  const data = await serverApi.getHabitMilestones(habitId);
   if (!data.habit) notFound();
 
   return (

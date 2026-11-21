@@ -1,13 +1,9 @@
 import { Analytics } from "@/app/analytics/_components/analytics";
-import { getInitialData } from "@/app/actions/habit.actions";
-import { getPlannerTasksBetween } from "@/app/actions/planner.actions";
-import { getWorkGoalSettings } from "@/app/actions/settings.actions";
+import { serverApi } from "@/lib/api/server";
 
 export default async function AnalyticsPage() {
-  const data = await getInitialData();
-  const workGoals = await getWorkGoalSettings();
   const year = new Date().getFullYear();
-  const planner = await getPlannerTasksBetween(
+  const overview = await serverApi.getAnalyticsOverview(
     `${year}-01-01`,
     `${year}-12-31`,
   );
@@ -15,11 +11,11 @@ export default async function AnalyticsPage() {
   return (
     <div className="p-4 sm:p-8">
       <Analytics
-        initialHabits={data.habits}
-        initialCompletions={data.completions}
-        initialSchedules={data.schedules}
-        initialPlannerTasks={planner.tasks}
-        workGoals={workGoals}
+        initialHabits={overview.habits}
+        initialCompletions={overview.completions}
+        initialSchedules={overview.schedules}
+        initialPlannerTasks={overview.plannerTasks}
+        workGoals={overview.workGoals}
       />
     </div>
   );

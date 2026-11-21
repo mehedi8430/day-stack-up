@@ -16,7 +16,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { HabitForm } from "@/app/calendar/_components/habit-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import type { Habit } from "@/lib/types";
-import type { CompletionRow } from "@/app/actions/habit.actions";
+import type { CompletionRow } from "@/lib/api/contracts";
 import { toast } from "sonner";
 import { NotesDialog } from "@/app/calendar/_components/notes-dialog";
 import { CalendarTable } from "@/app/calendar/_components/calendar-table";

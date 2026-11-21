@@ -4,7 +4,7 @@ import * as React from "react";
 import { format } from "date-fns";
 import { toKey } from "@/lib/date";
 import { useHabitStore } from "@/stores/habit.store";
-import type { CompletionRow } from "@/app/actions/habit.actions";
+import type { CompletionRow } from "@/lib/api/contracts";
 import type { Habit } from "@/lib/types";
 
 function getGreeting(hour: number): string {

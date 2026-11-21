@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import type { FocusSession } from "@/lib/focus-types";
+import type { FocusSession } from "@/lib/api/contracts";
+import { browserApi } from "@/lib/api/browser";
 import { useFocusStore } from "@/stores/focus.store";
 import { FinishFocusDialog } from "@/app/planner/_components/focus-dialogs";
 import { PlannerTimerBar } from "@/app/planner/_components/planner-timer-bar";
@@ -19,8 +20,24 @@ export function GlobalFocusTimer({
   );
 
   React.useEffect(() => {
+    let active = true;
     initializeFocus(initialFocusSession);
-    return resetFocus;
+
+    void browserApi.focus
+      .getActive()
+      .then(({ session }) => {
+        if (!active) return;
+        const current = useFocusStore.getState().activeSession;
+        if (current?.id === initialFocusSession?.id) {
+          initializeFocus(session);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+      resetFocus();
+    };
   }, [initialFocusSession, initializeFocus, resetFocus]);
 
   React.useEffect(() => {

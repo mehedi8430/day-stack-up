@@ -2,7 +2,7 @@
 
 import { addDays, parseISO } from "date-fns";
 import { create } from "zustand";
-import * as actions from "@/app/actions/planner.actions";
+import { browserApi } from "@/lib/api/browser";
 import { getWeek, shiftWeek, toKey } from "@/lib/date";
 import type {
   PlannerPriority,
@@ -10,6 +10,12 @@ import type {
   PlannerTask,
   PlannerTaskPatch,
 } from "@/lib/planner-types";
+
+function toErrorResult(error: unknown): { error: string } {
+  return {
+    error: error instanceof Error ? error.message : "Request failed.",
+  };
+}
 
 function genId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -126,7 +132,7 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
     const start = toKey(week.start);
     const end = toKey(week.end);
     try {
-      const { tasks } = await actions.getPlannerTasksBetween(start, end);
+      const { tasks } = await browserApi.planner.getTasks(start, end);
       if (requestId !== weekRequestId) return;
       set({ tasks, loadedWeekStart: start });
     } catch (error) {
@@ -192,7 +198,7 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
     set((state) => ({ tasks: [...state.tasks, newTask] }));
 
     try {
-      const result = await actions.createPlannerTask(data);
+      const result = await browserApi.planner.createTask(data).catch(toErrorResult);
       if ("error" in result) throw new Error(result.error);
       set((state) => ({
         tasks: state.tasks.map((task) =>
@@ -216,7 +222,9 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
     }));
 
     try {
-      const result = await actions.updatePlannerTask(id, updates);
+      const result = await browserApi.planner
+        .updateTask(id, updates)
+        .catch(toErrorResult);
       if ("error" in result) throw new Error(result.error);
       set((state) => ({
         tasks: state.tasks.map((task) =>
@@ -238,7 +246,7 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
     }));
 
     try {
-      const result = await actions.deletePlannerTask(id);
+      const result = await browserApi.planner.deleteTask(id).catch(toErrorResult);
       if (result.error) throw new Error(result.error);
     } catch (error) {
       set({ tasks: previous });
@@ -260,7 +268,9 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
     }));
 
     try {
-      const result = await actions.movePlannerTaskToDate(id, date);
+      const result = await browserApi.planner
+        .moveTask(id, { date })
+        .catch(toErrorResult);
       if ("error" in result) throw new Error(result.error);
       set((state) => ({
         tasks: state.tasks.map((task) =>
@@ -302,7 +312,7 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
     }));
 
     try {
-      const result = await actions.reorderPlannerTasks(ids);
+      const result = await browserApi.planner.reorderTasks(ids).catch(toErrorResult);
       if ("error" in result) throw new Error(result.error);
     } catch (error) {
       set({ tasks: previous });

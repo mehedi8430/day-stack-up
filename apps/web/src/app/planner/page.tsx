@@ -1,6 +1,6 @@
 import { format, parseISO } from "date-fns";
 import { redirect } from "next/navigation";
-import { getPlannerTasksBetween } from "@/app/actions/planner.actions";
+import { serverApi } from "@/lib/api/server";
 import { getWeek } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
 import { PlannerManagement } from "./_components/planner-management";
@@ -29,7 +29,7 @@ export default async function PlannerPage({
   const start = format(week.start, "yyyy-MM-dd");
   const end = format(week.end, "yyyy-MM-dd");
 
-  const { tasks } = await getPlannerTasksBetween(start, end);
+  const { tasks } = await serverApi.getPlannerTasks(start, end);
 
   return (
     <PlannerManagement
