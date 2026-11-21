@@ -24,6 +24,6 @@
     "db:validate": "prisma validate"
   },
   "devDependencies": {
-    "prisma": "^7.10.0"
+    "prisma": "^7.10.1"
   }
 }
