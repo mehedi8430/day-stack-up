@@ -84,7 +84,7 @@ cp -n .env.example .env
 
 ### 3. Install and Run
 
-The web app retains all existing authentication and business logic. NestJS currently exposes only the health endpoint used by the architecture demo. Start local Postgres (Docker), generate Prisma Client, and apply the existing migrations:
+The web app still owns authentication and business logic. The NestJS API shares the same Prisma schema and PostgreSQL database, and exposes liveness plus a read-only database readiness endpoint. Start local Postgres (Docker), generate Prisma Client, and apply the existing migrations:
 
 ```bash
 npm install
@@ -106,7 +106,7 @@ apps/
 │   ├── public/           # Static assets
 │   └── scripts/          # Existing tests and root-env-aware Next.js runner
 └── api/
-    └── src/              # NestJS API (currently GET /api/health only)
+    └── src/              # NestJS API (health checks + shared Prisma database access)
 prisma/
 ├── schema.prisma        # Schema source of truth
 └── migrations/          # Migration history (tables, constraints, RLS)
@@ -117,7 +117,7 @@ prisma/
 | Command               | Description                                                  |
 | --------------------- | ------------------------------------------------------------ |
 | `npm run dev`         | Generate Prisma Client and start Next.js on port 3000        |
-| `npm run dev:api`     | Start NestJS in watch mode on port 3001                      |
+| `npm run dev:api`     | Start NestJS in watch mode on port 3001 (run `prisma:generate` after schema changes) |
 | `npm run build`       | Generate Prisma Client and build both workspaces             |
 | `npm start`           | Serve the Next.js production build                           |
 | `npm run start:api`   | Serve the NestJS production build                            |
@@ -128,8 +128,8 @@ prisma/
 | `npm run db:studio`   | Open Prisma Studio (`prisma studio`)                         |
 | `npm run db:validate` | Validate `prisma/schema.prisma`                              |
 | `npm run test`        | Run web calculation tests and NestJS unit tests              |
-| `npm run test:e2e:api`| Run the NestJS health endpoint HTTP test                     |
+| `npm run test:e2e:api`| Run the NestJS liveness and database readiness HTTP tests     |
 
 `prisma migrate dev` uses `DATABASE_URL`, falling back to `SUPABASE_DATABASE_URL` when it is unset. Keep `DATABASE_URL` pointed at the local Docker database when creating migrations — do not run `db:migrate` against Supabase. Use `npm run db:deploy` for the Supabase database.
 
-The production build runs `prisma generate` first, so the generated client exists on a fresh install before the web workspace compiles. The NestJS service currently has no database integration.
+The production build runs `prisma generate` first, so the generated client exists on a fresh install before either workspace compiles. The NestJS API reads `DATABASE_URL` or `SUPABASE_DATABASE_URL` through `@nestjs/config`, connects with `@prisma/adapter-pg`, and exposes `GET /api/health/database` for a read-only `SELECT 1` check. No migration is needed for this integration.

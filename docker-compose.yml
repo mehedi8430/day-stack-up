@@ -38,11 +38,18 @@ services:
       target: api
     ports:
       - "3001:3001"
+    env_file:
+      - .env
     environment:
       PORT: "3001"
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/daystackup?schema=public
     volumes:
       - .:/workspace
       - /workspace/node_modules
+    depends_on:
+      db:
+        condition: service_started
+    restart: unless-stopped
     healthcheck:
       test:
         - CMD

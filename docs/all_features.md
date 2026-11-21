@@ -135,10 +135,11 @@ The planner timer is a task-linked work timer. Start it from the play control on
 - Indexes on foreign keys and ordering columns
 - Because the app connects through a privileged database role, **runtime user isolation is enforced by explicit `userId` filters in every Prisma query**; the RLS policies remain in place as defense-in-depth
 
-### 11. NestJS API scaffold
-- **Health endpoint** — `GET /api/health` is served by the NestJS API on port 3001
-- **Architecture demo** — `/architecture-demo` in the web app makes a server-side request to the health endpoint
-- Existing authentication and business logic remain in the Next.js app; the NestJS service does not yet access the database
+### 11. NestJS API
+- **Health endpoints** — `GET /api/health` (liveness) and `GET /api/health/database` (read-only PostgreSQL readiness) are served by the NestJS API on port 3001
+- **Architecture demo** — `/architecture-demo` in the web app makes a server-side request to the liveness endpoint
+- **Shared database access** — the API reuses the root Prisma schema through `@prisma/client` and `@prisma/adapter-pg`; the readiness check runs `SELECT 1` and does not modify data
+- Existing authentication and business logic remain in the Next.js app; the NestJS service does not run migrations or own user-facing data yet
 
 ## Tech Stack
 
@@ -167,7 +168,7 @@ apps/
 │   │   └── stores/
 │   └── public/
 └── api/
-    └── src/           # NestJS API; currently only the health endpoint
+    └── src/           # NestJS API; health endpoints + shared Prisma database access
 prisma/
 ├── schema.prisma      # Schema source of truth
 └── migrations/        # Existing migration history
@@ -181,7 +182,7 @@ prisma/
 4. Mutations go Server Action → Prisma Client → Postgres, then `revalidatePath` refreshes the cache
 5. The Zustand store holds client state with optimistic updates and rolls back on error
 6. Analytics are computed server-side from completion and planner data using date-fns
-7. The NestJS API currently serves only `GET /api/health`; business logic has not yet been migrated
+7. The NestJS API shares the Prisma schema and database connection; it currently serves liveness and read-only database readiness checks, while business logic has not yet been migrated
 
 ## Build & Deploy
 

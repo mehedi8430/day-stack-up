@@ -5,8 +5,11 @@ WORKDIR /workspace
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
+COPY prisma ./prisma
+COPY prisma.config.ts ./
 
 RUN npm ci
+RUN npx prisma generate
 
 COPY . .
 

@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Purpose
-This repository is an npm-workspaces monorepo. `apps/web` is a Next.js 16 daily habit tracker with Supabase-backed authentication, multi-user data isolation, a home progress dashboard, habit calendar, planner, milestones, and analytics dashboard. `apps/api` is a NestJS service that currently exposes only `GET /api/health`. Preserve the existing web functionality and data/auth constraints when working in either app.
+This repository is an npm-workspaces monorepo. `apps/web` is a Next.js 16 daily habit tracker with Supabase-backed authentication, multi-user data isolation, a home progress dashboard, habit calendar, planner, milestones, and analytics dashboard. `apps/api` is a NestJS service with liveness and read-only database readiness checks; it shares the root Prisma schema and PostgreSQL database. Preserve the existing web functionality and data/auth constraints when working in either app.
 
 ## Project summary
 - Frameworks: Next.js 16 (App Router) and NestJS
@@ -21,7 +21,7 @@ This repository is an npm-workspaces monorepo. `apps/web` is a Next.js 16 daily 
 - `apps/web/src/lib/` — shared types, date helpers, Prisma client, and Supabase auth helpers
 - `apps/web/src/stores/` — Zustand state for optimistic updates
 - `apps/web/src/proxy.ts` — route protection for authenticated pages
-- `apps/api/src/` — NestJS API; currently only `GET /api/health`
+- `apps/api/src/` — NestJS API; health endpoints and shared Prisma database access
 - `prisma/` — shared Prisma schema and migration history
 - `docs/` — features and design notes, including [progress calculation notes](docs/analytics-progress.md)
 
@@ -67,16 +67,22 @@ If a feature requires a schema change:
 - The root production build runs `prisma generate` before building the web workspace. Keep this so a fresh install has the generated client; otherwise the build fails with `Cannot find module '.prisma/client/default'`.
 - `prisma.config.ts` must resolve the datasource URL without throwing when the database env vars are absent, so `prisma generate` (and the build) works on a host like Vercel before runtime env is configured. Read the variables directly (`process.env.DATABASE_URL ?? process.env.SUPABASE_DATABASE_URL ?? ""`) instead of Prisma's `env()` helper, which raises `PrismaConfigEnvError` during config load and fails the build. The runtime still needs `DATABASE_URL` or `SUPABASE_DATABASE_URL` set.
 
+### 5) NestJS shares the Prisma client configuration
+- `apps/api/src/database/` owns a global `DatabaseModule` with one `PrismaService` (a `PrismaClient` using `PrismaPg`) for the API process lifetime.
+- `ConfigModule` loads the repository `.env`; the API prefers `DATABASE_URL`, then `SUPABASE_DATABASE_URL`, and fails startup if neither is set.
+- `GET /api/health` is liveness only. `GET /api/health/database` runs a read-only `SELECT 1` and returns 503 with a generic body when PostgreSQL is unreachable.
+- Do not run migrations from the API workspace. Schema and migration changes stay root-level and migration-first.
+
 ## Development commands
 Run these from the project root:
 - `npm install` — install dependencies
 - `npm run dev` — generate Prisma Client and start local Next.js dev server
-- `npm run dev:api` — start the NestJS API
+- `npm run dev:api` — start the NestJS API (run `npm run prisma:generate` after schema changes)
 - `npm run build` — generate Prisma Client and build both workspaces
 - `npm start` — run production build
 - `npm run lint` — lint both workspaces
 
-`npm run test` runs web calculation tests and NestJS unit tests. `npm run test:e2e:api` verifies the HTTP health endpoint.
+`npm run test` runs web calculation tests and NestJS unit tests. `npm run test:e2e:api` verifies the liveness and read-only database readiness endpoints; it needs the local Docker Postgres.
 
 ## Coding conventions
 - Prefer TypeScript types already defined in `apps/web/src/lib/types.ts` and related modules.
