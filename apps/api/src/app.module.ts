@@ -2,7 +2,14 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { AuthModule } from './auth/auth.module.js';
 import { DatabaseModule } from './database/database.module.js';
+import { AnalyticsModule } from './features/analytics/analytics.module.js';
+import { FocusModule } from './features/focus/focus.module.js';
+import { HabitsModule } from './features/habits/habits.module.js';
+import { MilestonesModule } from './features/milestones/milestones.module.js';
+import { PlannerModule } from './features/planner/planner.module.js';
+import { SettingsModule } from './features/settings/settings.module.js';
 
 @Module({
   imports: [
@@ -11,8 +18,16 @@ import { DatabaseModule } from './database/database.module.js';
       envFilePath: ['.env', '../../.env'],
     }),
     DatabaseModule,
+    AuthModule,
+    HabitsModule,
+    PlannerModule,
+    MilestonesModule,
+    SettingsModule,
+    FocusModule,
+    AnalyticsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+
+export class AppModule { }

@@ -31,6 +31,14 @@ describe('AppController (e2e)', () => {
       .expect({ status: 'ok', database: 'up' });
   });
 
+  it('/api/auth/me (GET) requires a bearer token', () => {
+    return request(app.getHttpServer()).get('/api/auth/me').expect(401);
+  });
+
+  it('/api/auth/local-bootstrap (POST) requires a bearer token', () => {
+    return request(app.getHttpServer()).post('/api/auth/local-bootstrap').expect(401);
+  });
+
   afterEach(async () => {
     await app.close();
   });
