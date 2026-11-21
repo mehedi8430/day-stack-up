@@ -32,7 +32,7 @@ A personal productivity system built with **Next.js**, **Prisma**, and **Supabas
 | Framework       | Next.js 16 (App Router) · React 19 · NestJS 12 |
 | Language        | TypeScript                         |
 | Database & Auth | Supabase (Postgres + Auth)         |
-| Data access     | Prisma Client + `@prisma/adapter-pg` |
+| Data access     | Prisma Client + `@prisma/adapter-pg` (NestJS API only) |
 | Schema & migrations | Prisma (`prisma/schema.prisma`) |
 | Client state    | Zustand                            |
 | Styling         | Tailwind CSS v4                    |
@@ -62,7 +62,7 @@ A personal productivity system built with **Next.js**, **Prisma**, and **Supabas
      ```
      This only records the migrations as applied; it does not run their SQL or touch existing data.
 3. Under **Authentication → Providers**, enable **Email/Password**.
-4. From **Project Settings → API**, copy your project URL, anon key, and service role key.
+4. From **Project Settings → API**, copy your project URL and anon key. The API verifies each user's Supabase access token; no service role key is required.
 
 ### 2. Configure Environment Variables
 
@@ -76,24 +76,23 @@ cp -n .env.example .env
 | ------------------------------- | ------------------------------------------------------------------------------------ |
 | `NEXT_PUBLIC_SUPABASE_URL`      | Your Supabase project URL                                                            |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public anonymous key                                                                 |
-| `SUPABASE_SERVICE_ROLE_KEY`     | Server-side service role key                                                         |
 | `DATABASE_URL`                  | Postgres connection string; takes precedence when set (local Docker Postgres in dev) |
 | `SUPABASE_DATABASE_URL`         | Supabase Postgres string (prefer the Session Pooler IPv4 host); used when `DATABASE_URL` is not set |
-| `LOCAL_AUTH_BOOTSTRAP`          | Set to `1` only for local Docker Postgres; set to `0` or leave unset in production   |
-| `API_BASE_URL`                  | Server-side NestJS API URL (`http://localhost:3001` locally; overridden in Docker) |
+| `LOCAL_AUTH_BOOTSTRAP`          | Set to `1` only for local Docker Postgres; read by the API bootstrap endpoint. Set to `0` or leave unset in production. |
+| `API_BASE_URL`                  | Origin of the NestJS API (`http://localhost:3001` locally; overridden in Docker). The web client appends `/api`; set it before `next build` because the `/backend` rewrite is resolved at build time. |
 
 ### 3. Install and Run
 
-The web app still owns authentication and business logic. The NestJS API shares the same Prisma schema and PostgreSQL database, and exposes liveness plus a read-only database readiness endpoint. Start local Postgres (Docker), generate Prisma Client, and apply the existing migrations:
+Supabase Auth owns sessions, the Next.js app renders the UI, and the NestJS API owns product data access through the shared Prisma schema. The API exposes liveness, a read-only database readiness check, authenticated feature endpoints, and Swagger docs at `/api/docs`. Start local Postgres (Docker), generate Prisma Client, and apply the existing migrations:
 
 ```bash
 npm install
 docker compose up -d db   # local Postgres 16 on :5432
-npm run prisma:generate   # build the Prisma Client used by the server actions
+npm run prisma:generate   # build the Prisma Client used by the API
 npm run db:deploy         # apply migrations to the local database
 ```
 
-Run `npm run dev` to start the Next.js app and NestJS API together. Next.js uses port 3000 (or the next available port); the API uses port 3001. Set `API_PORT` to use another API port if needed. Stop any Docker web/API containers first if they already occupy those ports. Open [http://localhost:3000](http://localhost:3000) — you'll be redirected to `/login`. Create an account via **Sign up**, then track habits from Home or open the calendar at `/calendar`. Visit [http://localhost:3000/architecture-demo](http://localhost:3000/architecture-demo) to see Next.js call `GET http://localhost:3001/api/health`. For local auth to work against the Docker database, keep `LOCAL_AUTH_BOOTSTRAP=1` in `.env` so the signed-in Supabase user is mirrored into the local `auth.users` stub (the `user_id` foreign keys depend on it).
+Run `npm run dev` to start the Next.js app and NestJS API together. Next.js uses port 3000 (or the next available port); the API uses port 3001. Set `API_PORT` to use another API port if needed. Stop any Docker web/API containers first if they already occupy those ports. Open [http://localhost:3000](http://localhost:3000) — you'll be redirected to `/login`. Create an account via **Sign up**, then track habits from Home or open the calendar at `/calendar`. Visit [http://localhost:3000/architecture-demo](http://localhost:3000/architecture-demo) to see Next.js call `GET http://localhost:3001/api/health`. For local auth to work against the Docker database, keep `LOCAL_AUTH_BOOTSTRAP=1` in `.env`: the API reads it when the login route calls `POST /api/auth/local-bootstrap`, mirroring the signed-in Supabase user into the local `auth.users` stub required by the `user_id` foreign keys.
 
 To run the web app, NestJS API, and Postgres together in Docker, use `docker compose up --build`. The existing `daystackup_pgdata` database volume is retained.
 
@@ -102,11 +101,11 @@ To run the web app, NestJS API, and Postgres together in Docker, use `docker com
 ```
 apps/
 ├── web/
-│   ├── src/              # Existing Next.js app, server actions, and shared code
+│   ├── src/              # Next.js UI, API clients, and shared code
 │   ├── public/           # Static assets
 │   └── scripts/          # Existing tests and root-env-aware Next.js runner
 └── api/
-    └── src/              # NestJS API (health checks + shared Prisma database access)
+    └── src/              # NestJS API (auth, feature endpoints, and shared Prisma access)
 prisma/
 ├── schema.prisma        # Schema source of truth
 └── migrations/          # Migration history (tables, constraints, RLS)
@@ -116,7 +115,7 @@ prisma/
 
 | Command               | Description                                                  |
 | --------------------- | ------------------------------------------------------------ |
-| `npm run dev`         | Generate Prisma Client and start Next.js on port 3000        |
+| `npm run dev`         | Generate Prisma Client and start Next.js (:3000) and NestJS (:3001) together |
 | `npm run dev:api`     | Start NestJS in watch mode on port 3001 (run `prisma:generate` after schema changes) |
 | `npm run build`       | Generate Prisma Client and build both workspaces             |
 | `npm start`           | Serve the Next.js production build                           |
@@ -128,8 +127,8 @@ prisma/
 | `npm run db:studio`   | Open Prisma Studio (`prisma studio`)                         |
 | `npm run db:validate` | Validate `prisma/schema.prisma`                              |
 | `npm run test`        | Run web calculation tests and NestJS unit tests              |
-| `npm run test:e2e:api`| Run the NestJS liveness and database readiness HTTP tests     |
+| `npm run test:e2e:api`| Run NestJS liveness, readiness, and auth-boundary HTTP tests   |
 
 `prisma migrate dev` uses `DATABASE_URL`, falling back to `SUPABASE_DATABASE_URL` when it is unset. Keep `DATABASE_URL` pointed at the local Docker database when creating migrations — do not run `db:migrate` against Supabase. Use `npm run db:deploy` for the Supabase database.
 
-The production build runs `prisma generate` first, so the generated client exists on a fresh install before either workspace compiles. The NestJS API reads `DATABASE_URL` or `SUPABASE_DATABASE_URL` through `@nestjs/config`, connects with `@prisma/adapter-pg`, and exposes `GET /api/health/database` for a read-only `SELECT 1` check. No migration is needed for this integration.
+The production build runs `prisma generate` first, so the generated client exists on a fresh install before the API compiles. The NestJS API reads `DATABASE_URL` or `SUPABASE_DATABASE_URL` through `@nestjs/config`, connects with `@prisma/adapter-pg`, verifies Supabase bearer tokens, scopes every product query by the authenticated `userId`, and exposes `GET /api/health/database` for a read-only `SELECT 1` check. No migration is needed for this integration.
