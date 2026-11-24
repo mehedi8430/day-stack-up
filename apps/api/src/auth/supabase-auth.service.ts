@@ -9,11 +9,12 @@ export const SUPABASE_AUTH_CLIENT_FACTORY = Symbol(
 export type SupabaseAuthClientFactory = () => SupabaseClient;
 
 @Injectable()
+
 export class SupabaseAuthService {
   constructor(
     @Inject(SUPABASE_AUTH_CLIENT_FACTORY)
     private readonly createClient: SupabaseAuthClientFactory,
-  ) {}
+  ) { }
 
   async verify(token: string): Promise<AuthenticatedUser> {
     try {

@@ -41,4 +41,5 @@ import { SupabaseAuthGuard } from './supabase-auth.guard.js';
   ],
   exports: [SupabaseAuthGuard, SupabaseAuthService],
 })
-export class AuthModule {}
+
+export class AuthModule { }
