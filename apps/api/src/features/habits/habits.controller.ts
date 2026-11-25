@@ -29,14 +29,17 @@ import {
 } from '../../common/zod-schemas.js';
 import { HabitsService } from './habits.service.js';
 import { type AddHabitDto, addHabitSchema } from './dto/add-habit.dto.js';
+import {
+  updateHabitSchema,
+  type UpdateHabitDto,
+} from './dto/update-habit.dto.js';
 
 @ApiTags('habits')
 @ApiBearerAuth()
 @Controller('habits')
 @UseGuards(SupabaseAuthGuard)
-
 export class HabitsController {
-  constructor(private readonly habitsService: HabitsService) { }
+  constructor(private readonly habitsService: HabitsService) {}
 
   @Get('initial-data')
   getInitialData(
@@ -57,9 +60,9 @@ export class HabitsController {
   updateHabit(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Body({ schema: addHabitSchema }) addHabitDto: AddHabitDto,
+    @Body({ schema: updateHabitSchema }) updateHabitDto: UpdateHabitDto,
   ) {
-    return this.habitsService.updateHabit(user, id, addHabitDto);
+    return this.habitsService.updateHabit(user, id, updateHabitDto);
   }
 
   @Delete(':id')

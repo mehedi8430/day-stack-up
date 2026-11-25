@@ -16,7 +16,8 @@ import {
   mapSchedule,
   toDateKey,
 } from './habits.mapper.js';
-import { AddHabitDto } from './dto/add-habit.dto.js';
+import type { AddHabitDto } from './dto/add-habit.dto.js';
+import type { UpdateHabitDto } from './dto/update-habit.dto.js';
 
 type HabitResult = SuccessResult | ErrorResult;
 type HabitCreateResult = ErrorResult | { success: true; habit: ReturnType<typeof mapHabit> };
@@ -115,9 +116,12 @@ export class HabitsService {
   async updateHabit(
     user: AuthenticatedUser,
     id: string,
-    input: AddHabitDto,
+    input: UpdateHabitDto,
   ): Promise<HabitResult> {
-    if (!isValidWeeklyTarget(input.weeklyTarget)) {
+    if (
+      input.weeklyTarget !== undefined &&
+      !isValidWeeklyTarget(input.weeklyTarget)
+    ) {
       return { error: WEEKLY_TARGET_ERROR };
     }
 
@@ -130,18 +134,29 @@ export class HabitsService {
       return { error: 'Habit not found.' };
     }
 
+    const data = {
+      ...(input.name !== undefined && { name: input.name }),
+      ...(input.category !== undefined && { category: input.category }),
+      ...(input.goal !== undefined && { goal: input.goal }),
+      ...(input.weeklyTarget !== undefined && {
+        weeklyTarget: input.weeklyTarget,
+      }),
+    };
+
+    if (Object.keys(data).length === 0) {
+      return { success: true };
+    }
+
     await this.prisma.$transaction(async (tx: Prisma.TransactionClient) => {
       await tx.habit.update({
         where: { id, userId: user.id },
-        data: {
-          name: input.name,
-          category: input.category,
-          goal: input.goal,
-          weeklyTarget: input.weeklyTarget,
-        },
+        data,
       });
 
-      if (existing.weeklyTarget === input.weeklyTarget) {
+      if (
+        input.weeklyTarget === undefined ||
+        existing.weeklyTarget === input.weeklyTarget
+      ) {
         return;
       }
 
