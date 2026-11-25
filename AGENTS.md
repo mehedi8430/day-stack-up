@@ -50,7 +50,7 @@ All mutating and product data logic lives in `apps/api/src/features/*.ts` and is
 - Do not reintroduce web server actions or a web Prisma client.
 
 ### 2) Contracts are shared through Zod and the API client
-`apps/api/src/common/zod-schemas.ts` is the single DTO validation authority; the web API client mirrors those request/response shapes.
+`apps/api/src/common/zod-schemas.ts` holds only shared validation primitives and contract enums used by multiple modules; module request schemas live next to their feature in `apps/api/src/features/<module>/dto/<action>-<entity>.dto.ts` and export a `z.infer` DTO type. The web API client mirrors those request/response shapes.
 - `API_BASE_URL` is an origin; the web client appends `/api`.
 - Add new endpoint groups to both `apps/api/src/common/api-contracts.ts` and `apps/web/src/lib/api/contracts.ts`.
 - Keep `LOCAL_AUTH_BOOTSTRAP` on the API service for local Docker only; web login/signup call `POST /api/auth/local-bootstrap` after Supabase Auth succeeds.
