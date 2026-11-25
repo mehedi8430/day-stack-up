@@ -16,8 +16,6 @@ export const POMODORO_ERROR = 'Invalid Pomodoro durations';
 export type DateString = z.infer<typeof schemas.dateStringSchema>;
 export type WeeklyTarget = z.infer<typeof schemas.weeklyTargetSchema>;
 
-export type HabitCreateInput = z.infer<typeof schemas.habitCreateSchema>;
-export type HabitUpdateInput = z.infer<typeof schemas.habitUpdateSchema>;
 export type HabitReorderInput = z.infer<typeof schemas.habitReorderSchema>;
 export type CompletionToggleInput = z.infer<
   typeof schemas.completionToggleSchema

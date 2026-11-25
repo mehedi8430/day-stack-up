@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { toJSONSchema } from 'zod';
 import {
   POMODORO_ERROR,
   SETTINGS_ERROR,
@@ -29,6 +30,16 @@ describe('shared API contracts', () => {
         expect(result.error.issues[0]?.message).toBe(WEEKLY_TARGET_ERROR);
       }
     }
+  });
+
+  it('converts habit request schemas to OpenAPI JSON Schema', () => {
+    const schema = toJSONSchema(habitCreateSchema, { target: 'openapi-3.0' });
+
+    expect(schema.properties?.weeklyTarget).toMatchObject({
+      type: 'integer',
+      minimum: 1,
+      maximum: 7,
+    });
   });
 
   it('accepts only YYYY-MM-DD date strings', () => {

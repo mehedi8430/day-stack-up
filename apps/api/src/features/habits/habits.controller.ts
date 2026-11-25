@@ -16,29 +16,27 @@ import type {
   CompletionSetInput,
   CompletionToggleInput,
   ErrorResult,
-  HabitCreateInput,
   HabitInitialData,
   HabitReorderInput,
-  HabitUpdateInput,
   NotesInput,
   SuccessResult,
 } from '../../common/api-contracts.js';
 import {
   completionSetSchema,
   completionToggleSchema,
-  habitCreateSchema,
   habitReorderSchema,
-  habitUpdateSchema,
   notesSchema,
 } from '../../common/zod-schemas.js';
 import { HabitsService } from './habits.service.js';
+import { type AddHabitDto, addHabitSchema } from './dto/add-habit.dto.js';
 
 @ApiTags('habits')
 @ApiBearerAuth()
 @Controller('habits')
 @UseGuards(SupabaseAuthGuard)
+
 export class HabitsController {
-  constructor(private readonly habitsService: HabitsService) {}
+  constructor(private readonly habitsService: HabitsService) { }
 
   @Get('initial-data')
   getInitialData(
@@ -50,18 +48,18 @@ export class HabitsController {
   @Post()
   addHabit(
     @CurrentUser() user: AuthenticatedUser,
-    @Body({ schema: habitCreateSchema }) body: HabitCreateInput,
+    @Body({ schema: addHabitSchema }) addHabitDto: AddHabitDto,
   ) {
-    return this.habitsService.addHabit(user, body);
+    return this.habitsService.addHabit(user, addHabitDto);
   }
 
   @Patch(':id')
   updateHabit(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Body({ schema: habitUpdateSchema }) body: HabitUpdateInput,
+    @Body({ schema: addHabitSchema }) addHabitDto: AddHabitDto,
   ) {
-    return this.habitsService.updateHabit(user, id, body);
+    return this.habitsService.updateHabit(user, id, addHabitDto);
   }
 
   @Delete(':id')

@@ -9,4 +9,5 @@ import { HabitsService } from './habits.service.js';
   providers: [HabitsService],
   exports: [HabitsService],
 })
-export class HabitsModule {}
+
+export class HabitsModule { }

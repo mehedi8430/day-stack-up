@@ -19,6 +19,7 @@ async function bootstrap() {
     .build();
   const documentFactory = () =>
     SwaggerModule.createDocument(app, swaggerConfig);
+
   SwaggerModule.setup('docs', app, documentFactory, {
     useGlobalPrefix: true,
     jsonDocumentUrl: 'docs-json',

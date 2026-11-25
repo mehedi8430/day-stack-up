@@ -9,8 +9,8 @@ import {
   WEEKLY_TARGET_ERROR,
 } from './api-contracts.js';
 
-const idSchema = z.string().min(1);
-const nonEmptyTitleSchema = z.string().trim().min(1, TITLE_ERROR);
+export const idSchema = z.string().min(1);
+export const nonEmptyTitleSchema = z.string().trim().min(1, TITLE_ERROR);
 
 const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -24,14 +24,11 @@ export const dateStringSchema = z
   .string()
   .refine(isRealDate, DATE_ERROR);
 
-export const weeklyTargetSchema = z.custom<number>(
-  (value) =>
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= 1 &&
-    value <= 7,
-  { message: WEEKLY_TARGET_ERROR },
-);
+export const weeklyTargetSchema = z
+  .number({ error: WEEKLY_TARGET_ERROR })
+  .int({ error: WEEKLY_TARGET_ERROR })
+  .min(1, { error: WEEKLY_TARGET_ERROR })
+  .max(7, { error: WEEKLY_TARGET_ERROR });
 
 const plannerTimeSchema = z
   .string()
@@ -55,15 +52,6 @@ export const milestoneStatusSchema = z.enum([
   'done',
   'skipped',
 ]);
-
-export const habitCreateSchema = z.object({
-  name: nonEmptyTitleSchema,
-  category: z.string().default('other'),
-  goal: z.string().default(''),
-  weeklyTarget: weeklyTargetSchema,
-});
-
-export const habitUpdateSchema = habitCreateSchema;
 
 export const habitReorderSchema = z.object({
   ids: z.array(idSchema),
