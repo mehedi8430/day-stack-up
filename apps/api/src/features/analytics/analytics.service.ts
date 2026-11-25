@@ -1,12 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
-import type {
-  AnalyticsOverview,
-  AnalyticsQuery,
-} from '../../common/api-contracts.js';
+import type { AnalyticsOverview } from '../../common/api-contracts.js';
 import { HabitsService } from '../habits/habits.service.js';
 import { PlannerService } from '../planner/planner.service.js';
 import { SettingsService } from '../settings/settings.service.js';
+import type { GetAnalyticsOverviewQueryDto } from './dto/get-analytics-overview-query.dto.js';
 
 @Injectable()
 export class AnalyticsService {
@@ -18,7 +16,7 @@ export class AnalyticsService {
 
   async getOverview(
     user: AuthenticatedUser,
-    query: AnalyticsQuery,
+    query: GetAnalyticsOverviewQueryDto,
   ): Promise<AnalyticsOverview> {
     const [initialData, plannerData, workGoals] = await Promise.all([
       this.habitsService.getInitialData(user),

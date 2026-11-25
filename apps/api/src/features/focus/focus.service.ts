@@ -7,9 +7,9 @@ import {
   type FocusActiveResult,
   type FocusMutationResult,
   type PlannerTaskPatch,
-  type PomodoroSettingsInput,
 } from '../../common/api-contracts.js';
 import { PrismaService } from '../../database/prisma.service.js';
+import type { StartPomodoroDto } from './dto/start-pomodoro.dto.js';
 import {
   getSessionElapsedSeconds,
   lockFocusSession,
@@ -25,8 +25,7 @@ import {
 } from './focus-timer.js';
 
 type TransactionResult =
-  | { session: FocusSessionRow; taskUpdates: PlannerTaskPatch[] }
-  | ErrorResult;
+  { session: FocusSessionRow; taskUpdates: PlannerTaskPatch[] } | ErrorResult;
 
 function toMutationResult(
   result: TransactionResult,
@@ -38,7 +37,7 @@ function toMutationResult(
   };
 }
 
-function isValidPomodoroSettings(settings: PomodoroSettingsInput): boolean {
+function isValidPomodoroSettings(settings: StartPomodoroDto): boolean {
   return (
     Number.isInteger(settings.focusMinutes) &&
     settings.focusMinutes >= 1 &&
@@ -115,9 +114,7 @@ async function completePomodoroFocus(
     phase === 'long_break'
       ? session.pomodoroLongBreakMinutes
       : session.pomodoroShortBreakMinutes;
-  const breakEndsAt = new Date(
-    focusEndedAt.getTime() + breakMinutes * 60_000,
-  );
+  const breakEndsAt = new Date(focusEndedAt.getTime() + breakMinutes * 60_000);
 
   const updated = await tx.focusSession.update({
     where: { id: session.id, userId: session.userId },
@@ -242,8 +239,8 @@ export class FocusService {
               existing.pomodoroEnabled && existing.pomodoroPhase !== null;
             const remainingSeconds =
               existing.pomodoroPhase === 'focus'
-                ? existing.pomodoroRemainingSeconds ??
-                  existing.pomodoroFocusMinutes * 60
+                ? (existing.pomodoroRemainingSeconds ??
+                  existing.pomodoroFocusMinutes * 60)
                 : existing.pomodoroFocusMinutes * 60;
             session = await tx.focusSession.update({
               where: { id: existing.id, userId: user.id },
@@ -289,7 +286,7 @@ export class FocusService {
   async startPomodoro(
     user: AuthenticatedUser,
     sessionId: string,
-    settings: PomodoroSettingsInput,
+    settings: StartPomodoroDto,
   ): Promise<FocusMutationResult | ErrorResult> {
     if (!isValidPomodoroSettings(settings)) {
       return { error: POMODORO_ERROR };
@@ -546,7 +543,11 @@ export class FocusService {
               session.pomodoroRemainingSeconds,
               now.getTime(),
             );
-            if (!skipBreak && remainingSeconds !== null && remainingSeconds > 0) {
+            if (
+              !skipBreak &&
+              remainingSeconds !== null &&
+              remainingSeconds > 0
+            ) {
               const resumedBreak = await tx.focusSession.update({
                 where: { id: session.id, userId: user.id },
                 data: {

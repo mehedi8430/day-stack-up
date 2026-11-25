@@ -3,10 +3,10 @@ import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import {
   SETTINGS_ERROR,
   type WorkGoalSettings,
-  type WorkGoalSettingsInput,
   type WorkGoalSettingsResult,
 } from '../../common/api-contracts.js';
 import { PrismaService } from '../../database/prisma.service.js';
+import type { SaveWorkGoalsDto } from './dto/save-work-goals.dto.js';
 
 export const SETTING_KEYS = {
   workGoals: 'work-goals',
@@ -64,7 +64,7 @@ export class SettingsService {
 
   async saveWorkGoals(
     user: AuthenticatedUser,
-    input: WorkGoalSettingsInput,
+    input: SaveWorkGoalsDto,
   ): Promise<WorkGoalSettingsResult> {
     const settings = parseWorkGoalSettings(input);
     if (!settings) return { error: SETTINGS_ERROR };

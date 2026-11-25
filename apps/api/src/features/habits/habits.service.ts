@@ -3,8 +3,6 @@ import { Prisma } from '@prisma/client';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import {
   WEEKLY_TARGET_ERROR,
-  type CompletionSetInput,
-  type CompletionToggleInput,
   type ErrorResult,
   type HabitInitialData,
   type SuccessResult,
@@ -17,10 +15,13 @@ import {
   toDateKey,
 } from './habits.mapper.js';
 import type { AddHabitDto } from './dto/add-habit.dto.js';
+import type { SetCompletionDto } from './dto/set-completion.dto.js';
+import type { ToggleCompletionDto } from './dto/toggle-completion.dto.js';
 import type { UpdateHabitDto } from './dto/update-habit.dto.js';
 
 type HabitResult = SuccessResult | ErrorResult;
-type HabitCreateResult = ErrorResult | { success: true; habit: ReturnType<typeof mapHabit> };
+type HabitCreateResult =
+  ErrorResult | { success: true; habit: ReturnType<typeof mapHabit> };
 
 function isValidWeeklyTarget(value: number): boolean {
   return Number.isInteger(value) && value >= 1 && value <= 7;
@@ -44,7 +45,7 @@ function getCurrentWeekStartUtcDate(date: Date): Date {
 
 @Injectable()
 export class HabitsService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async getInitialData(user: AuthenticatedUser): Promise<HabitInitialData> {
     const [habits, completions, schedules] = await Promise.all([
@@ -239,7 +240,7 @@ export class HabitsService {
 
   async toggleCompletion(
     user: AuthenticatedUser,
-    input: CompletionToggleInput,
+    input: ToggleCompletionDto,
   ): Promise<HabitResult> {
     const habit = await this.prisma.habit.findFirst({
       where: { id: input.habitId, userId: user.id },
@@ -283,7 +284,7 @@ export class HabitsService {
 
   async setCompletion(
     user: AuthenticatedUser,
-    input: CompletionSetInput,
+    input: SetCompletionDto,
   ): Promise<HabitResult> {
     const habit = await this.prisma.habit.findFirst({
       where: { id: input.habitId, userId: user.id },

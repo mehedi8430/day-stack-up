@@ -15,23 +15,32 @@ import { CurrentUser } from '../../auth/current-user.decorator.js';
 import { SupabaseAuthGuard } from '../../auth/supabase-auth.guard.js';
 import type {
   PlannerDeleteResult,
-  PlannerTaskCreateInput,
-  PlannerTaskMoveInput,
-  PlannerTaskReorderInput,
   PlannerTaskResult,
-  PlannerTasksQuery,
   PlannerTasksResult,
-  PlannerTaskUpdateInput,
   SuccessResult,
 } from '../../common/api-contracts.js';
-import {
-  plannerTaskCreateSchema,
-  plannerTaskMoveSchema,
-  plannerTaskReorderSchema,
-  plannerTasksQuerySchema,
-  plannerTaskUpdateSchema,
-} from '../../common/zod-schemas.js';
+import { idSchema } from '../../common/zod-schemas.js';
 import { PlannerService } from './planner.service.js';
+import {
+  type CreatePlannerTaskDto,
+  createPlannerTaskSchema,
+} from './dto/create-planner-task.dto.js';
+import {
+  type GetPlannerTasksQueryDto,
+  getPlannerTasksQuerySchema,
+} from './dto/get-planner-tasks-query.dto.js';
+import {
+  type MovePlannerTaskDto,
+  movePlannerTaskSchema,
+} from './dto/move-planner-task.dto.js';
+import {
+  type ReorderPlannerTasksDto,
+  reorderPlannerTasksSchema,
+} from './dto/reorder-planner-tasks.dto.js';
+import {
+  type UpdatePlannerTaskDto,
+  updatePlannerTaskSchema,
+} from './dto/update-planner-task.dto.js';
 
 @ApiTags('planner')
 @ApiBearerAuth()
@@ -43,7 +52,8 @@ export class PlannerController {
   @Get('tasks')
   getTasks(
     @CurrentUser() user: AuthenticatedUser,
-    @Query({ schema: plannerTasksQuerySchema }) query: PlannerTasksQuery,
+    @Query({ schema: getPlannerTasksQuerySchema })
+    query: GetPlannerTasksQueryDto,
   ): Promise<PlannerTasksResult> {
     return this.plannerService.getTasks(user, query);
   }
@@ -51,7 +61,7 @@ export class PlannerController {
   @Post('tasks')
   createTask(
     @CurrentUser() user: AuthenticatedUser,
-    @Body({ schema: plannerTaskCreateSchema }) body: PlannerTaskCreateInput,
+    @Body({ schema: createPlannerTaskSchema }) body: CreatePlannerTaskDto,
   ): Promise<PlannerTaskResult | { error: string }> {
     return this.plannerService.createTask(user, body);
   }
@@ -59,8 +69,8 @@ export class PlannerController {
   @Patch('tasks/:id')
   updateTask(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-    @Body({ schema: plannerTaskUpdateSchema }) body: PlannerTaskUpdateInput,
+    @Param('id', { schema: idSchema }) id: string,
+    @Body({ schema: updatePlannerTaskSchema }) body: UpdatePlannerTaskDto,
   ): Promise<PlannerTaskResult | { error: string }> {
     return this.plannerService.updateTask(user, id, body);
   }
@@ -68,7 +78,7 @@ export class PlannerController {
   @Delete('tasks/:id')
   deleteTask(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', { schema: idSchema }) id: string,
   ): Promise<PlannerDeleteResult> {
     return this.plannerService.deleteTask(user, id);
   }
@@ -76,7 +86,7 @@ export class PlannerController {
   @Post('tasks/reorder')
   reorderTasks(
     @CurrentUser() user: AuthenticatedUser,
-    @Body({ schema: plannerTaskReorderSchema }) body: PlannerTaskReorderInput,
+    @Body({ schema: reorderPlannerTasksSchema }) body: ReorderPlannerTasksDto,
   ): Promise<SuccessResult> {
     return this.plannerService.reorderTasks(user, body.ids);
   }
@@ -84,8 +94,8 @@ export class PlannerController {
   @Post('tasks/:id/move')
   moveTask(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-    @Body({ schema: plannerTaskMoveSchema }) body: PlannerTaskMoveInput,
+    @Param('id', { schema: idSchema }) id: string,
+    @Body({ schema: movePlannerTaskSchema }) body: MovePlannerTaskDto,
   ): Promise<PlannerTaskResult | { error: string }> {
     return this.plannerService.moveTask(user, id, body.date);
   }

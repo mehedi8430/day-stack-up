@@ -6,14 +6,14 @@ import {
   PLANNER_TIME_ERROR,
   type ErrorResult,
   type PlannerDeleteResult,
-  type PlannerTaskCreateInput,
   type PlannerTaskResult,
-  type PlannerTasksQuery,
   type PlannerTasksResult,
-  type PlannerTaskUpdateInput,
   type SuccessResult,
 } from '../../common/api-contracts.js';
 import { PrismaService } from '../../database/prisma.service.js';
+import type { CreatePlannerTaskDto } from './dto/create-planner-task.dto.js';
+import type { GetPlannerTasksQueryDto } from './dto/get-planner-tasks-query.dto.js';
+import type { UpdatePlannerTaskDto } from './dto/update-planner-task.dto.js';
 import { mapPlannerTask, parsePlannerTime } from './planner.mapper.js';
 
 type TaskResult = PlannerTaskResult | ErrorResult;
@@ -32,7 +32,7 @@ export class PlannerService {
 
   async getTasks(
     user: AuthenticatedUser,
-    query: PlannerTasksQuery,
+    query: GetPlannerTasksQueryDto,
   ): Promise<PlannerTasksResult> {
     const tasks = await this.prisma.dailyPlannerTask.findMany({
       where: {
@@ -50,9 +50,11 @@ export class PlannerService {
 
   async createTask(
     user: AuthenticatedUser,
-    input: PlannerTaskCreateInput,
+    input: CreatePlannerTaskDto,
   ): Promise<TaskResult> {
-    const startTime = input.startTime ? parsePlannerTime(input.startTime) : null;
+    const startTime = input.startTime
+      ? parsePlannerTime(input.startTime)
+      : null;
     if (input.startTime && !startTime) {
       return { error: PLANNER_TIME_ERROR };
     }
@@ -79,7 +81,7 @@ export class PlannerService {
   async updateTask(
     user: AuthenticatedUser,
     id: string,
-    updates: PlannerTaskUpdateInput,
+    updates: UpdatePlannerTaskDto,
   ): Promise<TaskResult> {
     if (
       updates.durationMinutes !== undefined &&
@@ -137,7 +139,10 @@ export class PlannerService {
     return {};
   }
 
-  async reorderTasks(user: AuthenticatedUser, ids: string[]): Promise<SuccessResult> {
+  async reorderTasks(
+    user: AuthenticatedUser,
+    ids: string[],
+  ): Promise<SuccessResult> {
     await Promise.all(
       ids.map((id, index) =>
         this.prisma.dailyPlannerTask.update({

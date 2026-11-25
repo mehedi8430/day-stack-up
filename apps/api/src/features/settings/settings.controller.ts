@@ -1,21 +1,17 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Put,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, Put, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import { CurrentUser } from '../../auth/current-user.decorator.js';
 import { SupabaseAuthGuard } from '../../auth/supabase-auth.guard.js';
 import type {
   WorkGoalSettings,
-  WorkGoalSettingsInput,
   WorkGoalSettingsResult,
 } from '../../common/api-contracts.js';
-import { settingsSchema } from '../../common/zod-schemas.js';
 import { SettingsService } from './settings.service.js';
+import {
+  type SaveWorkGoalsDto,
+  saveWorkGoalsSchema,
+} from './dto/save-work-goals.dto.js';
 
 @ApiTags('settings')
 @ApiBearerAuth()
@@ -34,7 +30,7 @@ export class SettingsController {
   @Put('work-goals')
   saveWorkGoals(
     @CurrentUser() user: AuthenticatedUser,
-    @Body({ schema: settingsSchema }) body: WorkGoalSettingsInput,
+    @Body({ schema: saveWorkGoalsSchema }) body: SaveWorkGoalsDto,
   ): Promise<WorkGoalSettingsResult> {
     return this.settingsService.saveWorkGoals(user, body);
   }

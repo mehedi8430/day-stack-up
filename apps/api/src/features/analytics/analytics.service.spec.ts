@@ -1,7 +1,6 @@
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import type {
   AnalyticsOverview,
-  AnalyticsQuery,
   CompletionRow,
   HabitDto,
   HabitScheduleRow,
@@ -12,9 +11,13 @@ import type { HabitsService } from '../habits/habits.service.js';
 import type { PlannerService } from '../planner/planner.service.js';
 import type { SettingsService } from '../settings/settings.service.js';
 import { AnalyticsService } from './analytics.service.js';
+import type { GetAnalyticsOverviewQueryDto } from './dto/get-analytics-overview-query.dto.js';
 
 const user: AuthenticatedUser = { id: 'user-1', email: 'user@example.com' };
-const query: AnalyticsQuery = { from: '2026-01-01', to: '2026-12-31' };
+const query: GetAnalyticsOverviewQueryDto = {
+  from: '2026-01-01',
+  to: '2026-12-31',
+};
 
 function createServices() {
   const habits = {

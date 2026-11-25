@@ -16,46 +16,9 @@ export const POMODORO_ERROR = 'Invalid Pomodoro durations';
 export type DateString = z.infer<typeof schemas.dateStringSchema>;
 export type WeeklyTarget = z.infer<typeof schemas.weeklyTargetSchema>;
 
-export type HabitReorderInput = z.infer<typeof schemas.habitReorderSchema>;
-export type CompletionToggleInput = z.infer<
-  typeof schemas.completionToggleSchema
->;
-export type CompletionSetInput = z.infer<typeof schemas.completionSetSchema>;
-export type NotesInput = z.infer<typeof schemas.notesSchema>;
-
-export type PlannerTaskCreateInput = z.infer<
-  typeof schemas.plannerTaskCreateSchema
->;
-export type PlannerTaskUpdateInput = z.infer<
-  typeof schemas.plannerTaskUpdateSchema
->;
-export type PlannerTaskReorderInput = z.infer<
-  typeof schemas.plannerTaskReorderSchema
->;
-export type PlannerTaskMoveInput = z.infer<
-  typeof schemas.plannerTaskMoveSchema
->;
-export type PlannerTasksQuery = z.infer<typeof schemas.plannerTasksQuerySchema>;
 export type PlannerPriority = z.infer<typeof schemas.plannerPrioritySchema>;
 export type PlannerStatus = z.infer<typeof schemas.plannerStatusSchema>;
-
-export type MilestoneInput = z.infer<typeof schemas.milestoneCreateSchema>;
-export type MilestoneReorderInput = z.infer<
-  typeof schemas.milestoneReorderSchema
->;
 export type MilestoneStatus = z.infer<typeof schemas.milestoneStatusSchema>;
-
-export type WorkGoalSettingsInput = z.infer<typeof schemas.settingsSchema>;
-export type PomodoroSettingsInput = z.infer<
-  typeof schemas.pomodoroSettingsSchema
->;
-export type FocusSessionStartInput = z.infer<
-  typeof schemas.focusSessionStartSchema
->;
-export type FocusFinishInput = z.infer<typeof schemas.focusFinishSchema>;
-export type FocusResumeInput = z.infer<typeof schemas.focusResumeSchema>;
-
-export type AnalyticsQuery = z.infer<typeof schemas.analyticsQuerySchema>;
 
 export interface AnalyticsOverview {
   habits: HabitDto[];
@@ -197,7 +160,8 @@ export interface MilestoneListResult {
   milestones: HabitMilestone[];
 }
 
-export type MilestoneResult = { success: true; milestone: HabitMilestone } | ErrorResult;
+export type MilestoneResult =
+  { success: true; milestone: HabitMilestone } | ErrorResult;
 
 export interface WorkGoalSettings {
   dailyTargetMinutes: number;
@@ -205,5 +169,4 @@ export interface WorkGoalSettings {
 }
 
 export type WorkGoalSettingsResult =
-  | { success: true; settings: WorkGoalSettings }
-  | ErrorResult;
+  { success: true; settings: WorkGoalSettings } | ErrorResult;

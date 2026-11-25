@@ -13,22 +13,29 @@ import { CurrentUser } from '../../auth/current-user.decorator.js';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import { SupabaseAuthGuard } from '../../auth/supabase-auth.guard.js';
 import type {
-  CompletionSetInput,
-  CompletionToggleInput,
   ErrorResult,
   HabitInitialData,
-  HabitReorderInput,
-  NotesInput,
   SuccessResult,
 } from '../../common/api-contracts.js';
-import {
-  completionSetSchema,
-  completionToggleSchema,
-  habitReorderSchema,
-  notesSchema,
-} from '../../common/zod-schemas.js';
+import { idSchema } from '../../common/zod-schemas.js';
 import { HabitsService } from './habits.service.js';
 import { type AddHabitDto, addHabitSchema } from './dto/add-habit.dto.js';
+import {
+  type ReorderHabitsDto,
+  reorderHabitsSchema,
+} from './dto/reorder-habits.dto.js';
+import {
+  type SaveHabitNotesDto,
+  saveHabitNotesSchema,
+} from './dto/save-habit-notes.dto.js';
+import {
+  type SetCompletionDto,
+  setCompletionSchema,
+} from './dto/set-completion.dto.js';
+import {
+  type ToggleCompletionDto,
+  toggleCompletionSchema,
+} from './dto/toggle-completion.dto.js';
 import {
   updateHabitSchema,
   type UpdateHabitDto,
@@ -59,7 +66,7 @@ export class HabitsController {
   @Patch(':id')
   updateHabit(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', { schema: idSchema }) id: string,
     @Body({ schema: updateHabitSchema }) updateHabitDto: UpdateHabitDto,
   ) {
     return this.habitsService.updateHabit(user, id, updateHabitDto);
@@ -68,7 +75,7 @@ export class HabitsController {
   @Delete(':id')
   deleteHabit(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
+    @Param('id', { schema: idSchema }) id: string,
   ): Promise<SuccessResult> {
     return this.habitsService.deleteHabit(user, id);
   }
@@ -76,7 +83,7 @@ export class HabitsController {
   @Post('reorder')
   reorderHabits(
     @CurrentUser() user: AuthenticatedUser,
-    @Body({ schema: habitReorderSchema }) body: HabitReorderInput,
+    @Body({ schema: reorderHabitsSchema }) body: ReorderHabitsDto,
   ): Promise<SuccessResult> {
     return this.habitsService.reorderHabits(user, body.ids);
   }
@@ -84,7 +91,7 @@ export class HabitsController {
   @Post('completions/toggle')
   toggleCompletion(
     @CurrentUser() user: AuthenticatedUser,
-    @Body({ schema: completionToggleSchema }) body: CompletionToggleInput,
+    @Body({ schema: toggleCompletionSchema }) body: ToggleCompletionDto,
   ): Promise<SuccessResult | ErrorResult> {
     return this.habitsService.toggleCompletion(user, body);
   }
@@ -92,7 +99,7 @@ export class HabitsController {
   @Post('completions/set')
   setCompletion(
     @CurrentUser() user: AuthenticatedUser,
-    @Body({ schema: completionSetSchema }) body: CompletionSetInput,
+    @Body({ schema: setCompletionSchema }) body: SetCompletionDto,
   ): Promise<SuccessResult | ErrorResult> {
     return this.habitsService.setCompletion(user, body);
   }
@@ -100,8 +107,8 @@ export class HabitsController {
   @Patch(':id/notes')
   saveNotes(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('id') id: string,
-    @Body({ schema: notesSchema }) body: NotesInput,
+    @Param('id', { schema: idSchema }) id: string,
+    @Body({ schema: saveHabitNotesSchema }) body: SaveHabitNotesDto,
   ): Promise<SuccessResult> {
     return this.habitsService.saveNotes(user, id, body.notes);
   }

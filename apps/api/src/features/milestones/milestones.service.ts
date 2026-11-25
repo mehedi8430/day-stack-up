@@ -3,13 +3,14 @@ import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import type {
   ErrorResult,
   HabitMilestone,
-  MilestoneInput,
   MilestoneListResult,
   MilestoneResult,
   MilestoneStatus,
   SuccessResult,
 } from '../../common/api-contracts.js';
 import { PrismaService } from '../../database/prisma.service.js';
+import type { CreateMilestoneDto } from './dto/create-milestone.dto.js';
+import type { UpdateMilestoneDto } from './dto/update-milestone.dto.js';
 
 type MilestoneRow = {
   id: string;
@@ -79,7 +80,7 @@ export class MilestonesService {
   async create(
     user: AuthenticatedUser,
     habitId: string,
-    input: MilestoneInput,
+    input: CreateMilestoneDto,
   ): Promise<MilestoneResult | ErrorResult> {
     const habit = await this.prisma.habit.findFirst({
       where: { id: habitId, userId: user.id },
@@ -112,7 +113,7 @@ export class MilestonesService {
   async update(
     user: AuthenticatedUser,
     milestoneId: string,
-    input: MilestoneInput,
+    input: UpdateMilestoneDto,
   ): Promise<MilestoneResult> {
     const milestone = await this.prisma.habitTopic.update({
       where: { id: milestoneId, userId: user.id },
