@@ -115,17 +115,23 @@ export class MilestonesService {
     milestoneId: string,
     input: UpdateMilestoneDto,
   ): Promise<MilestoneResult> {
+    const data = {
+      ...(input.title !== undefined && { title: input.title }),
+      ...(input.status !== undefined && { status: input.status }),
+      ...(input.startDate !== undefined && {
+        startDate: toDate(input.startDate),
+      }),
+      ...(input.targetDate !== undefined && {
+        targetDate: toDate(input.targetDate),
+      }),
+      ...(input.details !== undefined && { details: input.details }),
+      ...(input.resources !== undefined && { resources: input.resources }),
+      updatedAt: new Date(),
+    };
+
     const milestone = await this.prisma.habitTopic.update({
       where: { id: milestoneId, userId: user.id },
-      data: {
-        title: input.title,
-        status: input.status,
-        startDate: toDate(input.startDate),
-        targetDate: toDate(input.targetDate),
-        details: input.details,
-        resources: input.resources,
-        updatedAt: new Date(),
-      },
+      data,
     });
 
     return { success: true, milestone: mapMilestone(milestone) };

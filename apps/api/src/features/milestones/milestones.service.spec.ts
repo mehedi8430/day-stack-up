@@ -85,7 +85,12 @@ describe('MilestonesService', () => {
     const result = await service.getForHabit(user, 'habit-1');
 
     expect(result).toEqual({
-      habit: { id: 'habit-1', name: 'Read', goal: '20 pages', category: 'mind' },
+      habit: {
+        id: 'habit-1',
+        name: 'Read',
+        goal: '20 pages',
+        category: 'mind',
+      },
       milestones: [
         {
           id: 'milestone-1',
@@ -176,6 +181,46 @@ describe('MilestonesService', () => {
     expect(result).toEqual({
       success: true,
       milestone: expect.objectContaining({ title: 'Renamed', status: 'done' }),
+    });
+  });
+
+  it('updates only the provided fields without clearing omitted dates', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-21T10:00:00.000Z'));
+    const { prisma, mocks } = createPrisma();
+    mocks.habitTopic.update.mockResolvedValue(
+      milestoneRow({ title: 'Renamed' }),
+    );
+    const service = new MilestonesService(prisma);
+
+    await service.update(user, 'milestone-1', { title: 'Renamed' });
+
+    expect(mocks.habitTopic.update).toHaveBeenCalledWith({
+      where: { id: 'milestone-1', userId: user.id },
+      data: {
+        title: 'Renamed',
+        updatedAt: new Date('2026-11-21T10:00:00.000Z'),
+      },
+    });
+  });
+
+  it('clears a date when null is provided', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-21T10:00:00.000Z'));
+    const { prisma, mocks } = createPrisma();
+    mocks.habitTopic.update.mockResolvedValue(
+      milestoneRow({ startDate: null }),
+    );
+    const service = new MilestonesService(prisma);
+
+    await service.update(user, 'milestone-1', { startDate: null });
+
+    expect(mocks.habitTopic.update).toHaveBeenCalledWith({
+      where: { id: 'milestone-1', userId: user.id },
+      data: {
+        startDate: null,
+        updatedAt: new Date('2026-11-21T10:00:00.000Z'),
+      },
     });
   });
 
