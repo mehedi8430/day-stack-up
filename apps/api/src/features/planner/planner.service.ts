@@ -1,11 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import {
   PLANNER_DURATION_ERROR,
   PLANNER_TIME_ERROR,
-  type ErrorResult,
-  type PlannerDeleteResult,
   type PlannerTaskResult,
   type PlannerTasksResult,
   type SuccessResult,
@@ -15,8 +18,6 @@ import type { CreatePlannerTaskDto } from './dto/create-planner-task.dto.js';
 import type { GetPlannerTasksQueryDto } from './dto/get-planner-tasks-query.dto.js';
 import type { UpdatePlannerTaskDto } from './dto/update-planner-task.dto.js';
 import { mapPlannerTask, parsePlannerTime } from './planner.mapper.js';
-
-type TaskResult = PlannerTaskResult | ErrorResult;
 
 const OPEN_SESSION_SELECT = {
   focusSessions: {
@@ -51,12 +52,12 @@ export class PlannerService {
   async createTask(
     user: AuthenticatedUser,
     input: CreatePlannerTaskDto,
-  ): Promise<TaskResult> {
+  ): Promise<PlannerTaskResult> {
     const startTime = input.startTime
       ? parsePlannerTime(input.startTime)
       : null;
     if (input.startTime && !startTime) {
-      return { error: PLANNER_TIME_ERROR };
+      throw new BadRequestException(PLANNER_TIME_ERROR);
     }
 
     const date = new Date(input.date);
@@ -82,14 +83,14 @@ export class PlannerService {
     user: AuthenticatedUser,
     id: string,
     updates: UpdatePlannerTaskDto,
-  ): Promise<TaskResult> {
+  ): Promise<PlannerTaskResult> {
     if (
       updates.durationMinutes !== undefined &&
       updates.durationMinutes !== null &&
       (!Number.isInteger(updates.durationMinutes) ||
         updates.durationMinutes < 1)
     ) {
-      return { error: PLANNER_DURATION_ERROR };
+      throw new BadRequestException(PLANNER_DURATION_ERROR);
     }
 
     const values: Prisma.DailyPlannerTaskUncheckedUpdateInput = {
@@ -101,7 +102,7 @@ export class PlannerService {
         ? parsePlannerTime(updates.startTime)
         : null;
       if (updates.startTime && !startTime) {
-        return { error: PLANNER_TIME_ERROR };
+        throw new BadRequestException(PLANNER_TIME_ERROR);
       }
       values.startTime = startTime;
     }
@@ -123,20 +124,22 @@ export class PlannerService {
   async deleteTask(
     user: AuthenticatedUser,
     id: string,
-  ): Promise<PlannerDeleteResult> {
+  ): Promise<SuccessResult> {
     const task = await this.prisma.dailyPlannerTask.findFirst({
       where: { id, userId: user.id },
       select: OPEN_SESSION_SELECT,
     });
-    if (!task) return { error: 'Task not found' };
+    if (!task) throw new NotFoundException('Task not found');
     if (task.focusSessions.length > 0) {
-      return { error: 'Finish the work timer before deleting this task' };
+      throw new ConflictException(
+        'Finish the work timer before deleting this task',
+      );
     }
 
     await this.prisma.dailyPlannerTask.delete({
       where: { id, userId: user.id },
     });
-    return {};
+    return { success: true };
   }
 
   async reorderTasks(
@@ -158,7 +161,7 @@ export class PlannerService {
     user: AuthenticatedUser,
     id: string,
     date: string,
-  ): Promise<TaskResult> {
+  ): Promise<PlannerTaskResult> {
     const existingTask = await this.prisma.dailyPlannerTask.findFirst({
       where: { id, userId: user.id },
       select: {
@@ -166,14 +169,16 @@ export class PlannerService {
         ...OPEN_SESSION_SELECT,
       },
     });
-    if (!existingTask) return { error: 'Task not found' };
+    if (!existingTask) throw new NotFoundException('Task not found');
     if (existingTask.focusSessions.length > 0) {
-      return {
-        error: 'Finish the work timer before moving this task to another day',
-      };
+      throw new ConflictException(
+        'Finish the work timer before moving this task to another day',
+      );
     }
     if ((existingTask.durationMinutes ?? 0) > 0) {
-      return { error: 'Tasks with logged time cannot be moved to another day' };
+      throw new ConflictException(
+        'Tasks with logged time cannot be moved to another day',
+      );
     }
 
     const targetDate = new Date(date);

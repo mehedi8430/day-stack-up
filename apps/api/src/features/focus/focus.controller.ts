@@ -4,7 +4,6 @@ import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import { CurrentUser } from '../../auth/current-user.decorator.js';
 import { SupabaseAuthGuard } from '../../auth/supabase-auth.guard.js';
 import type {
-  ErrorResult,
   FocusActiveResult,
   FocusMutationResult,
 } from '../../common/api-contracts.js';
@@ -27,7 +26,7 @@ import {
   startPomodoroSchema,
 } from './dto/start-pomodoro.dto.js';
 
-type MutationResponse = FocusMutationResult | ErrorResult;
+type MutationResponse = FocusMutationResult;
 
 @ApiTags('focus')
 @ApiBearerAuth()

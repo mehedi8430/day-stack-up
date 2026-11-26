@@ -167,9 +167,9 @@ describeIsolation('User isolation (e2e, opt-in)', () => {
     const response = await asUser(TOKEN_A)
       .post('/api/habits/completions/toggle')
       .send({ habitId: habitBId, date: TASK_DATE })
-      .expect(201);
+      .expect(404);
 
-    expect(response.body).toEqual({ error: 'Habit not found.' });
+    expect(response.body.message).toBe('Habit not found.');
     expect(await prisma.completion.count({ where: { habitId: habitBId } })).toBe(1);
   });
 
@@ -177,9 +177,9 @@ describeIsolation('User isolation (e2e, opt-in)', () => {
     const response = await asUser(TOKEN_A)
       .post('/api/habits/completions/set')
       .send({ habitId: habitBId, date: TASK_DATE, completed: true })
-      .expect(201);
+      .expect(404);
 
-    expect(response.body).toEqual({ error: 'Habit not found.' });
+    expect(response.body.message).toBe('Habit not found.');
     expect(await prisma.completion.count({ where: { habitId: habitBId } })).toBe(1);
   });
 
@@ -220,9 +220,9 @@ describeIsolation('User isolation (e2e, opt-in)', () => {
     const finish = await asUser(TOKEN_A)
       .post(`/api/focus/sessions/${sessionBId}/finish`)
       .send({ markTaskDone: false })
-      .expect(201);
+      .expect(404);
 
-    expect(finish.body).toEqual({ error: 'Focus session not found' });
+    expect(finish.body.message).toBe('Focus session not found');
     const session = await prisma.focusSession.findUnique({
       where: { id: sessionBId },
     });

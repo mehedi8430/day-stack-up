@@ -1,3 +1,7 @@
+import {
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import { POMODORO_ERROR } from '../../common/api-contracts.js';
 import type { PrismaService } from '../../database/prisma.service.js';
@@ -109,9 +113,9 @@ describe('FocusService', () => {
     const { prisma, mocks } = createPrisma();
     const service = new FocusService(prisma);
 
-    expect(await service.startSession(user, 'task-1')).toEqual({
-      error: 'Task not found',
-    });
+    await expect(service.startSession(user, 'task-1')).rejects.toThrow(
+      new NotFoundException('Task not found'),
+    );
     expect(mocks.prisma.dailyPlannerTask.findFirst).toHaveBeenCalledWith({
       where: { id: 'task-1', userId: user.id },
       select: { id: true },
@@ -147,13 +151,13 @@ describe('FocusService', () => {
     const { prisma, mocks } = createPrisma();
     const service = new FocusService(prisma);
 
-    const result = await service.startPomodoro(user, 'session-1', {
-      focusMinutes: 0,
-      shortBreakMinutes: 5,
-      longBreakMinutes: 15,
-    });
-
-    expect(result).toEqual({ error: POMODORO_ERROR });
+    await expect(
+      service.startPomodoro(user, 'session-1', {
+        focusMinutes: 0,
+        shortBreakMinutes: 5,
+        longBreakMinutes: 15,
+      }),
+    ).rejects.toThrow(new BadRequestException(POMODORO_ERROR));
     expect(mocks.prisma.$transaction).not.toHaveBeenCalled();
   });
 

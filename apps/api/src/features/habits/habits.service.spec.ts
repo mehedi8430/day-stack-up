@@ -1,3 +1,7 @@
+import {
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import { WEEKLY_TARGET_ERROR } from '../../common/api-contracts.js';
 import type { PrismaService } from '../../database/prisma.service.js';
@@ -128,14 +132,14 @@ describe('HabitsService', () => {
     const { prisma, mocks } = createPrisma();
     const service = new HabitsService(prisma);
 
-    const result = await service.addHabit(user, {
-      name: 'Read',
-      category: 'health',
-      goal: '',
-      weeklyTarget: 8,
-    });
-
-    expect(result).toEqual({ error: WEEKLY_TARGET_ERROR });
+    await expect(
+      service.addHabit(user, {
+        name: 'Read',
+        category: 'health',
+        goal: '',
+        weeklyTarget: 8,
+      }),
+    ).rejects.toThrow(new BadRequestException(WEEKLY_TARGET_ERROR));
     expect(mocks.habit.findFirst).not.toHaveBeenCalled();
     expect(mocks.$transaction).not.toHaveBeenCalled();
   });
@@ -313,12 +317,12 @@ describe('HabitsService', () => {
     mocks.habit.findFirst.mockResolvedValue(null);
     const service = new HabitsService(prisma);
 
-    const result = await service.toggleCompletion(user, {
-      habitId: 'habit-other-user',
-      date: '2026-11-21',
-    });
-
-    expect(result).toEqual({ error: 'Habit not found.' });
+    await expect(
+      service.toggleCompletion(user, {
+        habitId: 'habit-other-user',
+        date: '2026-11-21',
+      }),
+    ).rejects.toThrow(new NotFoundException('Habit not found.'));
     expect(mocks.habit.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'habit-other-user', userId: user.id },
@@ -333,13 +337,13 @@ describe('HabitsService', () => {
     mocks.habit.findFirst.mockResolvedValue(null);
     const service = new HabitsService(prisma);
 
-    const result = await service.setCompletion(user, {
-      habitId: 'habit-other-user',
-      date: '2026-11-21',
-      completed: true,
-    });
-
-    expect(result).toEqual({ error: 'Habit not found.' });
+    await expect(
+      service.setCompletion(user, {
+        habitId: 'habit-other-user',
+        date: '2026-11-21',
+        completed: true,
+      }),
+    ).rejects.toThrow(new NotFoundException('Habit not found.'));
     expect(mocks.habit.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'habit-other-user', userId: user.id },

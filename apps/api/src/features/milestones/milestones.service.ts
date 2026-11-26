@@ -1,7 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import type {
-  ErrorResult,
   HabitMilestone,
   MilestoneListResult,
   MilestoneResult,
@@ -81,12 +80,12 @@ export class MilestonesService {
     user: AuthenticatedUser,
     habitId: string,
     input: CreateMilestoneDto,
-  ): Promise<MilestoneResult | ErrorResult> {
+  ): Promise<MilestoneResult> {
     const habit = await this.prisma.habit.findFirst({
       where: { id: habitId, userId: user.id },
       select: { id: true },
     });
-    if (!habit) return { error: 'Habit not found' };
+    if (!habit) throw new NotFoundException('Habit not found');
 
     const last = await this.prisma.habitTopic.findFirst({
       where: { habitId, userId: user.id },
@@ -151,12 +150,12 @@ export class MilestonesService {
     user: AuthenticatedUser,
     habitId: string,
     ids: string[],
-  ): Promise<SuccessResult | ErrorResult> {
+  ): Promise<SuccessResult> {
     const habit = await this.prisma.habit.findFirst({
       where: { id: habitId, userId: user.id },
       select: { id: true },
     });
-    if (!habit) return { error: 'Habit not found' };
+    if (!habit) throw new NotFoundException('Habit not found');
 
     await Promise.all(
       ids.map((id, index) =>

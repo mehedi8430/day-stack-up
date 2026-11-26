@@ -1,3 +1,7 @@
+import {
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import {
   PLANNER_DURATION_ERROR,
@@ -84,14 +88,14 @@ describe('PlannerService', () => {
     const { prisma, mocks } = createPrisma();
     const service = new PlannerService(prisma);
 
-    const result = await service.createTask(user, {
-      title: 'Write tests',
-      date: '2026-11-21',
-      startTime: '9:30',
-      priority: 'high',
-    });
-
-    expect(result).toEqual({ error: PLANNER_TIME_ERROR });
+    await expect(
+      service.createTask(user, {
+        title: 'Write tests',
+        date: '2026-11-21',
+        startTime: '9:30',
+        priority: 'high',
+      }),
+    ).rejects.toThrow(new BadRequestException(PLANNER_TIME_ERROR));
     expect(mocks.dailyPlannerTask.count).not.toHaveBeenCalled();
     expect(mocks.dailyPlannerTask.create).not.toHaveBeenCalled();
   });
@@ -138,11 +142,11 @@ describe('PlannerService', () => {
     const { prisma, mocks } = createPrisma();
     const service = new PlannerService(prisma);
 
-    const result = await service.updateTask(user, 'task-1', {
-      durationMinutes: 1.5,
-    });
-
-    expect(result).toEqual({ error: PLANNER_DURATION_ERROR });
+    await expect(
+      service.updateTask(user, 'task-1', {
+        durationMinutes: 1.5,
+      }),
+    ).rejects.toThrow(new BadRequestException(PLANNER_DURATION_ERROR));
     expect(mocks.dailyPlannerTask.update).not.toHaveBeenCalled();
   });
 
@@ -150,11 +154,11 @@ describe('PlannerService', () => {
     const { prisma, mocks } = createPrisma();
     const service = new PlannerService(prisma);
 
-    const result = await service.updateTask(user, 'task-1', {
-      startTime: '24:00',
-    });
-
-    expect(result).toEqual({ error: PLANNER_TIME_ERROR });
+    await expect(
+      service.updateTask(user, 'task-1', {
+        startTime: '24:00',
+      }),
+    ).rejects.toThrow(new BadRequestException(PLANNER_TIME_ERROR));
     expect(mocks.dailyPlannerTask.update).not.toHaveBeenCalled();
   });
 
@@ -196,11 +200,9 @@ describe('PlannerService', () => {
     });
     const service = new PlannerService(prisma);
 
-    const result = await service.deleteTask(user, 'task-1');
-
-    expect(result).toEqual({
-      error: 'Finish the work timer before deleting this task',
-    });
+    await expect(service.deleteTask(user, 'task-1')).rejects.toThrow(
+      new ConflictException('Finish the work timer before deleting this task'),
+    );
     expect(mocks.dailyPlannerTask.delete).not.toHaveBeenCalled();
   });
 
@@ -252,21 +254,21 @@ describe('PlannerService', () => {
       durationMinutes: 0,
       focusSessions: [{ id: 'session-1' }],
     });
-    expect(
-      await service.moveTask(user, 'task-1', '2026-11-22'),
-    ).toEqual({
-      error: 'Finish the work timer before moving this task to another day',
-    });
+    await expect(service.moveTask(user, 'task-1', '2026-11-22')).rejects.toThrow(
+      new ConflictException(
+        'Finish the work timer before moving this task to another day',
+      ),
+    );
 
     mocks.dailyPlannerTask.findFirst.mockResolvedValueOnce({
       durationMinutes: 15,
       focusSessions: [],
     });
-    expect(
-      await service.moveTask(user, 'task-1', '2026-11-22'),
-    ).toEqual({
-      error: 'Tasks with logged time cannot be moved to another day',
-    });
+    await expect(service.moveTask(user, 'task-1', '2026-11-22')).rejects.toThrow(
+      new ConflictException(
+        'Tasks with logged time cannot be moved to another day',
+      ),
+    );
     expect(mocks.dailyPlannerTask.update).not.toHaveBeenCalled();
   });
 

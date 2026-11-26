@@ -14,7 +14,6 @@ import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import { CurrentUser } from '../../auth/current-user.decorator.js';
 import { SupabaseAuthGuard } from '../../auth/supabase-auth.guard.js';
 import type {
-  PlannerDeleteResult,
   PlannerTaskResult,
   PlannerTasksResult,
   SuccessResult,
@@ -62,7 +61,7 @@ export class PlannerController {
   createTask(
     @CurrentUser() user: AuthenticatedUser,
     @Body({ schema: createPlannerTaskSchema }) body: CreatePlannerTaskDto,
-  ): Promise<PlannerTaskResult | { error: string }> {
+  ): Promise<PlannerTaskResult> {
     return this.plannerService.createTask(user, body);
   }
 
@@ -71,7 +70,7 @@ export class PlannerController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', { schema: idSchema }) id: string,
     @Body({ schema: updatePlannerTaskSchema }) body: UpdatePlannerTaskDto,
-  ): Promise<PlannerTaskResult | { error: string }> {
+  ): Promise<PlannerTaskResult> {
     return this.plannerService.updateTask(user, id, body);
   }
 
@@ -79,7 +78,7 @@ export class PlannerController {
   deleteTask(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', { schema: idSchema }) id: string,
-  ): Promise<PlannerDeleteResult> {
+  ): Promise<SuccessResult> {
     return this.plannerService.deleteTask(user, id);
   }
 
@@ -96,7 +95,7 @@ export class PlannerController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id', { schema: idSchema }) id: string,
     @Body({ schema: movePlannerTaskSchema }) body: MovePlannerTaskDto,
-  ): Promise<PlannerTaskResult | { error: string }> {
+  ): Promise<PlannerTaskResult> {
     return this.plannerService.moveTask(user, id, body.date);
   }
 }

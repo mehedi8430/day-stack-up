@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import type { PrismaService } from '../../database/prisma.service.js';
 import { MilestonesService } from './milestones.service.js';
@@ -112,9 +113,9 @@ describe('MilestonesService', () => {
     mocks.habit.findFirst.mockResolvedValue(null);
     const service = new MilestonesService(prisma);
 
-    const result = await service.create(user, 'habit-1', input);
-
-    expect(result).toEqual({ error: 'Habit not found' });
+    await expect(service.create(user, 'habit-1', input)).rejects.toThrow(
+      new NotFoundException('Habit not found'),
+    );
     expect(mocks.habitTopic.create).not.toHaveBeenCalled();
   });
 

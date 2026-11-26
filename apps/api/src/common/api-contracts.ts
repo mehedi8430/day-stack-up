@@ -62,10 +62,6 @@ export interface SuccessResult {
   success: true;
 }
 
-export interface ErrorResult {
-  error: string;
-}
-
 export interface PlannerTask {
   id: string;
   userId: string;
@@ -87,10 +83,6 @@ export interface PlannerTasksResult {
 
 export interface PlannerTaskResult {
   task: PlannerTask;
-}
-
-export interface PlannerDeleteResult {
-  error?: string;
 }
 
 export interface PlannerTaskPatch {
@@ -160,13 +152,14 @@ export interface MilestoneListResult {
   milestones: HabitMilestone[];
 }
 
-export type MilestoneResult =
-  { success: true; milestone: HabitMilestone } | ErrorResult;
+export type MilestoneResult = { success: true; milestone: HabitMilestone };
 
 export interface WorkGoalSettings {
   dailyTargetMinutes: number;
   workdaysPerWeek: number;
 }
 
-export type WorkGoalSettingsResult =
-  { success: true; settings: WorkGoalSettings } | ErrorResult;
+export type WorkGoalSettingsResult = {
+  success: true;
+  settings: WorkGoalSettings;
+};

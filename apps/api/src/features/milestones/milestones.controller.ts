@@ -13,7 +13,6 @@ import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import { CurrentUser } from '../../auth/current-user.decorator.js';
 import { SupabaseAuthGuard } from '../../auth/supabase-auth.guard.js';
 import type {
-  ErrorResult,
   MilestoneListResult,
   MilestoneResult,
   SuccessResult,
@@ -62,7 +61,7 @@ export class MilestonesController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('habitId', { schema: idSchema }) habitId: string,
     @Body({ schema: reorderMilestonesSchema }) body: ReorderMilestonesDto,
-  ): Promise<SuccessResult | ErrorResult> {
+  ): Promise<SuccessResult> {
     return this.milestonesService.reorder(user, habitId, body.ids);
   }
 

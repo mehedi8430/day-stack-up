@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import { SETTINGS_ERROR } from '../../common/api-contracts.js';
 import type { PrismaService } from '../../database/prisma.service.js';
@@ -69,12 +70,12 @@ describe('SettingsService', () => {
     const { prisma, mocks } = createPrisma();
     const service = new SettingsService(prisma);
 
-    const result = await service.saveWorkGoals(user, {
-      dailyTargetMinutes: 20,
-      workdaysPerWeek: 5,
-    });
-
-    expect(result).toEqual({ error: SETTINGS_ERROR });
+    await expect(
+      service.saveWorkGoals(user, {
+        dailyTargetMinutes: 20,
+        workdaysPerWeek: 5,
+      }),
+    ).rejects.toThrow(new BadRequestException(SETTINGS_ERROR));
     expect(mocks.userSetting.upsert).not.toHaveBeenCalled();
   });
 

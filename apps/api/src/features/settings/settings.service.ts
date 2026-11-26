@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import {
   SETTINGS_ERROR,
@@ -57,7 +61,9 @@ export class SettingsService {
 
     const parsed = parseWorkGoalSettings(setting.value);
     if (!parsed) {
-      throw new Error('Saved work goal settings are invalid');
+      throw new InternalServerErrorException(
+        'Saved work goal settings are invalid',
+      );
     }
     return parsed;
   }
@@ -67,7 +73,7 @@ export class SettingsService {
     input: SaveWorkGoalsDto,
   ): Promise<WorkGoalSettingsResult> {
     const settings = parseWorkGoalSettings(input);
-    if (!settings) return { error: SETTINGS_ERROR };
+    if (!settings) throw new BadRequestException(SETTINGS_ERROR);
 
     await this.prisma.userSetting.upsert({
       where: {

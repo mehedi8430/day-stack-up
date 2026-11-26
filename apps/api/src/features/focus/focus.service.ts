@@ -1,9 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { FocusSession as FocusSessionModel, Prisma } from '@prisma/client';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import {
   POMODORO_ERROR,
-  type ErrorResult,
   type FocusActiveResult,
   type FocusMutationResult,
   type PlannerTaskPatch,
@@ -24,13 +27,12 @@ import {
   getPomodoroRemainingSeconds,
 } from './focus-timer.js';
 
-type TransactionResult =
-  { session: FocusSessionRow; taskUpdates: PlannerTaskPatch[] } | ErrorResult;
+type TransactionResult = {
+  session: FocusSessionRow;
+  taskUpdates: PlannerTaskPatch[];
+};
 
-function toMutationResult(
-  result: TransactionResult,
-): FocusMutationResult | ErrorResult {
-  if ('error' in result) return result;
+function toMutationResult(result: TransactionResult): FocusMutationResult {
   return {
     session: mapFocusSession(result.session),
     taskUpdates: result.taskUpdates,
@@ -199,12 +201,12 @@ export class FocusService {
   async startSession(
     user: AuthenticatedUser,
     taskId: string,
-  ): Promise<FocusMutationResult | ErrorResult> {
+  ): Promise<FocusMutationResult> {
     const task = await this.prisma.dailyPlannerTask.findFirst({
       where: { id: taskId, userId: user.id },
       select: { id: true },
     });
-    if (!task) return { error: 'Task not found' };
+    if (!task) throw new NotFoundException('Task not found');
 
     const now = new Date();
     const result = await this.prisma.$transaction(
@@ -287,9 +289,9 @@ export class FocusService {
     user: AuthenticatedUser,
     sessionId: string,
     settings: StartPomodoroDto,
-  ): Promise<FocusMutationResult | ErrorResult> {
+  ): Promise<FocusMutationResult> {
     if (!isValidPomodoroSettings(settings)) {
-      return { error: POMODORO_ERROR };
+      throw new BadRequestException(POMODORO_ERROR);
     }
 
     const now = new Date();
@@ -297,7 +299,9 @@ export class FocusService {
       async (tx): Promise<TransactionResult> => {
         const session = await lockFocusSession(tx, sessionId, user.id);
         if (!session || session.status === 'completed' || session.endedAt) {
-          return { error: 'An active focus session is required' };
+          throw new BadRequestException(
+            'An active focus session is required',
+          );
         }
 
         if (session.pomodoroEnabled) {
@@ -344,12 +348,12 @@ export class FocusService {
   async advancePomodoro(
     user: AuthenticatedUser,
     sessionId: string,
-  ): Promise<FocusMutationResult | ErrorResult> {
+  ): Promise<FocusMutationResult> {
     const now = new Date();
     const result = await this.prisma.$transaction(
       async (tx): Promise<TransactionResult> => {
         const session = await lockFocusSession(tx, sessionId, user.id);
-        if (!session) return { error: 'Focus session not found' };
+        if (!session) throw new NotFoundException('Focus session not found');
 
         const completed = await completePomodoroFocus(tx, session, now);
         return {
@@ -365,18 +369,20 @@ export class FocusService {
   async takePomodoroBreak(
     user: AuthenticatedUser,
     sessionId: string,
-  ): Promise<FocusMutationResult | ErrorResult> {
+  ): Promise<FocusMutationResult> {
     const now = new Date();
     const result = await this.prisma.$transaction(
       async (tx): Promise<TransactionResult> => {
         const session = await lockFocusSession(tx, sessionId, user.id);
-        if (!session) return { error: 'Focus session not found' };
+        if (!session) throw new NotFoundException('Focus session not found');
         if (
           !session.pomodoroEnabled ||
           session.pomodoroPhase !== 'focus' ||
           !session.pomodoroPhaseEndsAt
         ) {
-          return { error: 'An active Pomodoro focus phase is required' };
+          throw new BadRequestException(
+            'An active Pomodoro focus phase is required',
+          );
         }
 
         const completed = await completePomodoroFocus(tx, session, now, true);
@@ -393,12 +399,12 @@ export class FocusService {
   async stopPomodoro(
     user: AuthenticatedUser,
     sessionId: string,
-  ): Promise<FocusMutationResult | ErrorResult> {
+  ): Promise<FocusMutationResult> {
     const now = new Date();
     const result = await this.prisma.$transaction(
       async (tx): Promise<TransactionResult> => {
         let session = await lockFocusSession(tx, sessionId, user.id);
-        if (!session) return { error: 'Focus session not found' };
+        if (!session) throw new NotFoundException('Focus session not found');
         if (session.status === 'completed' || !session.pomodoroEnabled) {
           return { session, taskUpdates: [] };
         }
@@ -460,12 +466,12 @@ export class FocusService {
   async pauseFocus(
     user: AuthenticatedUser,
     sessionId: string,
-  ): Promise<FocusMutationResult | ErrorResult> {
+  ): Promise<FocusMutationResult> {
     const now = new Date();
     const result = await this.prisma.$transaction(
       async (tx): Promise<TransactionResult> => {
         const session = await lockFocusSession(tx, sessionId, user.id);
-        if (!session) return { error: 'Focus session not found' };
+        if (!session) throw new NotFoundException('Focus session not found');
 
         if (
           session.pomodoroEnabled &&
@@ -523,12 +529,12 @@ export class FocusService {
     user: AuthenticatedUser,
     sessionId: string,
     skipBreak: boolean,
-  ): Promise<FocusMutationResult | ErrorResult> {
+  ): Promise<FocusMutationResult> {
     const now = new Date();
     const result = await this.prisma.$transaction(
       async (tx): Promise<TransactionResult> => {
         const session = await lockFocusSession(tx, sessionId, user.id);
-        if (!session) return { error: 'Focus session not found' };
+        if (!session) throw new NotFoundException('Focus session not found');
         if (session.status === 'completed' || session.status === 'running') {
           return { session, taskUpdates: [] };
         }
@@ -640,12 +646,12 @@ export class FocusService {
     user: AuthenticatedUser,
     sessionId: string,
     markTaskDone: boolean,
-  ): Promise<FocusMutationResult | ErrorResult> {
+  ): Promise<FocusMutationResult> {
     const now = new Date();
     const result = await this.prisma.$transaction(
       async (tx): Promise<TransactionResult> => {
         let session = await lockFocusSession(tx, sessionId, user.id);
-        if (!session) return { error: 'Focus session not found' };
+        if (!session) throw new NotFoundException('Focus session not found');
 
         if (session.status === 'completed') {
           if (!markTaskDone) {
@@ -718,12 +724,12 @@ export class FocusService {
   async heartbeat(
     user: AuthenticatedUser,
     sessionId: string,
-  ): Promise<FocusMutationResult | ErrorResult> {
+  ): Promise<FocusMutationResult> {
     const now = new Date();
     const result = await this.prisma.$transaction(
       async (tx): Promise<TransactionResult> => {
         const session = await lockFocusSession(tx, sessionId, user.id);
-        if (!session) return { error: 'Focus session not found' };
+        if (!session) throw new NotFoundException('Focus session not found');
         if (
           session.pomodoroEnabled &&
           session.pomodoroPhase === 'focus' &&

@@ -13,7 +13,6 @@ import { CurrentUser } from '../../auth/current-user.decorator.js';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import { SupabaseAuthGuard } from '../../auth/supabase-auth.guard.js';
 import type {
-  ErrorResult,
   HabitInitialData,
   SuccessResult,
 } from '../../common/api-contracts.js';
@@ -92,7 +91,7 @@ export class HabitsController {
   toggleCompletion(
     @CurrentUser() user: AuthenticatedUser,
     @Body({ schema: toggleCompletionSchema }) body: ToggleCompletionDto,
-  ): Promise<SuccessResult | ErrorResult> {
+  ): Promise<SuccessResult> {
     return this.habitsService.toggleCompletion(user, body);
   }
 
@@ -100,7 +99,7 @@ export class HabitsController {
   setCompletion(
     @CurrentUser() user: AuthenticatedUser,
     @Body({ schema: setCompletionSchema }) body: SetCompletionDto,
-  ): Promise<SuccessResult | ErrorResult> {
+  ): Promise<SuccessResult> {
     return this.habitsService.setCompletion(user, body);
   }
 

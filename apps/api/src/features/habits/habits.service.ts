@@ -1,9 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import {
   WEEKLY_TARGET_ERROR,
-  type ErrorResult,
   type HabitInitialData,
   type SuccessResult,
 } from '../../common/api-contracts.js';
@@ -19,9 +22,10 @@ import type { SetCompletionDto } from './dto/set-completion.dto.js';
 import type { ToggleCompletionDto } from './dto/toggle-completion.dto.js';
 import type { UpdateHabitDto } from './dto/update-habit.dto.js';
 
-type HabitResult = SuccessResult | ErrorResult;
-type HabitCreateResult =
-  ErrorResult | { success: true; habit: ReturnType<typeof mapHabit> };
+type HabitCreateResult = {
+  success: true;
+  habit: ReturnType<typeof mapHabit>;
+};
 
 function isValidWeeklyTarget(value: number): boolean {
   return Number.isInteger(value) && value >= 1 && value <= 7;
@@ -75,7 +79,7 @@ export class HabitsService {
     input: AddHabitDto,
   ): Promise<HabitCreateResult> {
     if (!isValidWeeklyTarget(input.weeklyTarget)) {
-      return { error: WEEKLY_TARGET_ERROR };
+      throw new BadRequestException(WEEKLY_TARGET_ERROR);
     }
 
     const lastHabit = await this.prisma.habit.findFirst({
@@ -118,12 +122,12 @@ export class HabitsService {
     user: AuthenticatedUser,
     id: string,
     input: UpdateHabitDto,
-  ): Promise<HabitResult> {
+  ): Promise<SuccessResult> {
     if (
       input.weeklyTarget !== undefined &&
       !isValidWeeklyTarget(input.weeklyTarget)
     ) {
-      return { error: WEEKLY_TARGET_ERROR };
+      throw new BadRequestException(WEEKLY_TARGET_ERROR);
     }
 
     const existing = await this.prisma.habit.findFirst({
@@ -132,7 +136,7 @@ export class HabitsService {
     });
 
     if (!existing) {
-      return { error: 'Habit not found.' };
+      throw new NotFoundException('Habit not found.');
     }
 
     const data = {
@@ -241,13 +245,13 @@ export class HabitsService {
   async toggleCompletion(
     user: AuthenticatedUser,
     input: ToggleCompletionDto,
-  ): Promise<HabitResult> {
+  ): Promise<SuccessResult> {
     const habit = await this.prisma.habit.findFirst({
       where: { id: input.habitId, userId: user.id },
       select: { id: true },
     });
     if (!habit) {
-      return { error: 'Habit not found.' };
+      throw new NotFoundException('Habit not found.');
     }
 
     const date = toUtcDate(input.date);
@@ -285,13 +289,13 @@ export class HabitsService {
   async setCompletion(
     user: AuthenticatedUser,
     input: SetCompletionDto,
-  ): Promise<HabitResult> {
+  ): Promise<SuccessResult> {
     const habit = await this.prisma.habit.findFirst({
       where: { id: input.habitId, userId: user.id },
       select: { id: true },
     });
     if (!habit) {
-      return { error: 'Habit not found.' };
+      throw new NotFoundException('Habit not found.');
     }
 
     const date = toUtcDate(input.date);
