@@ -62,7 +62,7 @@ apiTest('GET /habits/initial-data returns the client data shape', async (context
   });
   assert.equal(response.status, 200);
 
-  const body = await response.json();
+  const { data: body } = await response.json();
   assert.ok(Array.isArray(body.habits));
   assert.ok(Array.isArray(body.completions));
   assert.ok(Array.isArray(body.schedules));

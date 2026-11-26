@@ -67,11 +67,8 @@ export interface CompletionSetInput extends CompletionToggleInput {
 export interface SuccessResult {
   success: true;
 }
-export interface ErrorResult {
-  error: string;
-}
-export type HabitMutationResult = SuccessResult | ErrorResult;
-export type HabitCreateResult = ErrorResult | { success: true; habit: Habit };
+export type HabitMutationResult = SuccessResult;
+export type HabitCreateResult = { success: true; habit: Habit };
 
 export interface PlannerTaskCreateInput {
   title: string;
@@ -102,10 +99,7 @@ export interface DateRangeQuery {
 export interface PlannerTasksResult {
   tasks: PlannerTask[];
 }
-export type PlannerTaskResult = { task: PlannerTask } | ErrorResult;
-export interface PlannerDeleteResult {
-  error?: string;
-}
+export type PlannerTaskResult = { task: PlannerTask };
 
 export interface MilestoneSummary {
   id: string;
@@ -128,13 +122,12 @@ export interface MilestoneInput {
 export interface MilestoneReorderInput {
   ids: string[];
 }
-export type MilestoneResult =
-  | { success: true; milestone: HabitMilestone }
-  | ErrorResult;
+export type MilestoneResult = { success: true; milestone: HabitMilestone };
 
-export type WorkGoalSettingsResult =
-  | { success: true; settings: WorkGoalSettings }
-  | ErrorResult;
+export type WorkGoalSettingsResult = {
+  success: true;
+  settings: WorkGoalSettings;
+};
 
 export interface PomodoroSettings {
   focusMinutes: number;
@@ -144,7 +137,7 @@ export interface PomodoroSettings {
 export interface FocusActiveResult {
   session: FocusSession | null;
 }
-export type FocusMutationResponse = FocusMutationResult | ErrorResult;
+export type FocusMutationResponse = FocusMutationResult;
 
 export interface AnalyticsOverview {
   habits: Habit[];

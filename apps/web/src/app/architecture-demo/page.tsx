@@ -1,6 +1,4 @@
-type HealthResult =
-  | { available: true }
-  | { available: false; message: string };
+type HealthResult = { available: true } | { available: false; message: string };
 
 async function getApiHealth(): Promise<HealthResult> {
   const apiBaseUrl = process.env.API_BASE_URL ?? "http://localhost:3001";
@@ -18,11 +16,15 @@ async function getApiHealth(): Promise<HealthResult> {
     }
 
     const body: unknown = await response.json();
+    const health =
+      typeof body === "object" && body !== null && "data" in body
+        ? body.data
+        : undefined;
     if (
-      typeof body !== "object" ||
-      body === null ||
-      !("status" in body) ||
-      body.status !== "ok"
+      typeof health !== "object" ||
+      health === null ||
+      !("status" in health) ||
+      health.status !== "ok"
     ) {
       return {
         available: false,

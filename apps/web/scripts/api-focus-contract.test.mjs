@@ -62,7 +62,7 @@ apiTest('GET /focus/active returns the client result shape', async (context) => 
     headers: { authorization: `Bearer ${token}` },
   });
   assert.equal(response.status, 200);
-  const body = await response.json();
+  const { data: body } = await response.json();
   assert.deepEqual(Object.keys(body).sort(), ['session']);
   if (body.session !== null) {
     assert.equal(typeof body.session.id, 'string');

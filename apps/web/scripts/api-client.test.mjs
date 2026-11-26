@@ -86,10 +86,13 @@ test("createApiClient forwards the bearer token and JSON body", async () => {
     getToken: async () => "token-123",
     fetch: async (url, init) => {
       requests.push({ url, init });
-      return new Response(JSON.stringify({ success: true }), {
-        status: 200,
-        headers: { "content-type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({ success: true, data: { success: true } }),
+        {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        },
+      );
     },
   });
 
@@ -130,7 +133,7 @@ test("getAnalyticsOverview returns the flat analytics overview shape", async () 
     getToken: () => "token-123",
     fetch: async (url) => {
       requestedUrl = url;
-      return new Response(JSON.stringify(payload), {
+      return new Response(JSON.stringify({ success: true, data: payload }), {
         status: 200,
         headers: { "content-type": "application/json" },
       });
@@ -151,6 +154,33 @@ test("getAnalyticsOverview returns the flat analytics overview shape", async () 
     "workGoals",
   ]);
   assert.deepEqual(result.workGoals, payload.workGoals);
+});
+
+test("createApiClient unwraps the global success envelope", async () => {
+  const settings = { dailyTargetMinutes: 480, workdaysPerWeek: 5 };
+  const client = createApiClient({
+    baseUrl: "http://api.test/api",
+    fetch: async () =>
+      new Response(JSON.stringify({ success: true, data: settings }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+  });
+
+  assert.deepEqual(await client.getWorkGoalSettings(), settings);
+});
+
+test("createApiClient returns undefined for an enveloped empty response", async () => {
+  const client = createApiClient({
+    baseUrl: "http://api.test/api",
+    fetch: async () =>
+      new Response(JSON.stringify({ success: true }), {
+        status: 201,
+        headers: { "content-type": "application/json" },
+      }),
+  });
+
+  assert.equal(await client.localBootstrap(), undefined);
 });
 
 test("web source no longer imports server actions or Prisma", async () => {

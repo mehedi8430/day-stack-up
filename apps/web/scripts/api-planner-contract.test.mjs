@@ -22,18 +22,27 @@ test('planner page and store no longer import planner server actions', async () 
   }
 });
 
-test('planner store surfaces browser API errors unchanged', async () => {
+test('planner store rolls back optimistic updates and rethrows browser API errors', async () => {
   const source = await readFile(
     path.join(webRoot, 'src/stores/planner.store.ts'),
     'utf8',
   );
-  assert.match(source, /error instanceof Error \? error\.message/);
   assert.match(source, /browserApi\.planner\.createTask/);
   assert.match(source, /browserApi\.planner[\s\S]*\.updateTask/);
   assert.match(source, /browserApi\.planner[\s\S]*\.moveTask/);
+  assert.match(
+    source,
+    /catch \(error\)[\s\S]*?throw error/,
+    'failed mutations must be rethrown for the UI to handle',
+  );
   assert.ok(
-    source.split('.catch(toErrorResult)').length - 1 >= 5,
-    'create, update, delete, move, and reorder must map API errors',
+    source.split('catch (error)').length - 1 >= 6,
+    'create, update, delete, move, and reorder must roll back on failure',
+  );
+  assert.doesNotMatch(
+    source,
+    /"error" in result|\.catch\(toErrorResult\)/,
+    'the store must rely on thrown API errors, not error result objects',
   );
 });
 
@@ -93,7 +102,7 @@ apiTest(
 );
 
 apiTest(
-  'POST /planner/tasks/:id/move returns the exact not-found message',
+  'POST /planner/tasks/:id/move returns a 404 for a missing task',
   async (context) => {
     const token = process.env.API_TEST_ACCESS_TOKEN;
     if (!token) {
@@ -111,7 +120,8 @@ apiTest(
       body: JSON.stringify({ date: '2026-11-22' }),
     });
 
-    assert.equal(response.status, 201);
-    assert.deepEqual(await response.json(), { error: 'Task not found' });
+    assert.equal(response.status, 404);
+    const body = await response.json();
+    assert.equal(body.message, 'Task not found');
   },
 );

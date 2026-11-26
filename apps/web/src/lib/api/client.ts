@@ -4,7 +4,6 @@ import type {
   CompletionSetInput,
   CompletionToggleInput,
   DateRangeQuery,
-  ErrorResult,
   FocusActiveResult,
   FocusMutationResponse,
   HabitCreateInput,
@@ -16,7 +15,6 @@ import type {
   MilestoneListResult,
   MilestoneReorderInput,
   MilestoneResult,
-  PlannerDeleteResult,
   PlannerTaskCreateInput,
   PlannerTaskMoveInput,
   PlannerTaskResult,
@@ -59,8 +57,7 @@ export const apiPaths = {
     saveNotes: (id: string) => `/habits/${encodeURIComponent(id)}/notes`,
   },
   planner: {
-    tasks: (query: DateRangeQuery) =>
-      withQuery("/planner/tasks", query),
+    tasks: (query: DateRangeQuery) => withQuery("/planner/tasks", query),
     create: "/planner/tasks",
     update: (id: string) => `/planner/tasks/${encodeURIComponent(id)}`,
     delete: (id: string) => `/planner/tasks/${encodeURIComponent(id)}`,
@@ -104,7 +101,8 @@ export const apiPaths = {
 };
 
 type HttpMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
-type TokenSource = () => string | null | undefined | Promise<string | null | undefined>;
+type TokenSource = () =>
+  string | null | undefined | Promise<string | null | undefined>;
 
 export interface ApiClientOptions {
   baseUrl: string;
@@ -123,7 +121,9 @@ export interface ApiClient {
     update(id: string, input: HabitUpdateInput): Promise<HabitMutationResult>;
     delete(id: string): Promise<SuccessResult>;
     reorder(ids: string[]): Promise<SuccessResult>;
-    toggleCompletion(input: CompletionToggleInput): Promise<HabitMutationResult>;
+    toggleCompletion(
+      input: CompletionToggleInput,
+    ): Promise<HabitMutationResult>;
     setCompletion(input: CompletionSetInput): Promise<HabitMutationResult>;
     saveNotes(id: string, notes: string | null): Promise<SuccessResult>;
   };
@@ -134,17 +134,23 @@ export interface ApiClient {
       id: string,
       input: PlannerTaskUpdateInput,
     ): Promise<PlannerTaskResult>;
-    deleteTask(id: string): Promise<PlannerDeleteResult>;
+    deleteTask(id: string): Promise<SuccessResult>;
     reorderTasks(ids: string[]): Promise<SuccessResult>;
-    moveTask(id: string, input: PlannerTaskMoveInput): Promise<PlannerTaskResult>;
+    moveTask(
+      id: string,
+      input: PlannerTaskMoveInput,
+    ): Promise<PlannerTaskResult>;
   };
   milestones: {
     getForHabit(habitId: string): Promise<MilestoneListResult>;
     create(
       habitId: string,
       input: MilestoneInput,
-    ): Promise<MilestoneResult | ErrorResult>;
-    reorder(habitId: string, input: MilestoneReorderInput): Promise<SuccessResult | ErrorResult>;
+    ): Promise<MilestoneResult>;
+    reorder(
+      habitId: string,
+      input: MilestoneReorderInput,
+    ): Promise<SuccessResult>;
     update(id: string, input: MilestoneInput): Promise<MilestoneResult>;
     delete(id: string): Promise<SuccessResult>;
   };
@@ -183,6 +189,23 @@ export interface ApiClient {
   getWorkGoalSettings(): Promise<WorkGoalSettings>;
   getAnalyticsOverview(from: string, to: string): Promise<AnalyticsOverview>;
   localBootstrap(): Promise<void>;
+}
+
+interface SuccessEnvelope<T> {
+  success: true;
+  data?: T;
+}
+
+function unwrapSuccessEnvelope<T>(payload: unknown): T {
+  if (
+    payload !== null &&
+    typeof payload === "object" &&
+    (payload as { success?: unknown }).success === true
+  ) {
+    return (payload as SuccessEnvelope<T>).data as T;
+  }
+
+  return payload as T;
 }
 
 async function readErrorMessage(response: Response): Promise<string> {
@@ -236,7 +259,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     if (response.status === 204) return undefined as T;
 
     const text = await response.text();
-    return (text ? JSON.parse(text) : undefined) as T;
+    const payload: unknown = text ? JSON.parse(text) : undefined;
+    return unwrapSuccessEnvelope<T>(payload);
   }
 
   const getInitialData = () =>
@@ -250,7 +274,10 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const getWorkGoals = () =>
     request<WorkGoalSettings>("GET", apiPaths.settings.workGoals);
   const getAnalyticsOverview = (from: string, to: string) =>
-    request<AnalyticsOverview>("GET", apiPaths.analytics.overview({ from, to }));
+    request<AnalyticsOverview>(
+      "GET",
+      apiPaths.analytics.overview({ from, to }),
+    );
   const localBootstrap = () =>
     request<void>("POST", apiPaths.auth.localBootstrap);
 
@@ -264,17 +291,17 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       create: (input) =>
         request<HabitCreateResult>("POST", apiPaths.habits.create, input),
       update: (id, input) =>
-        request<HabitMutationResult>("PATCH", apiPaths.habits.update(id), input),
+        request<HabitMutationResult>(
+          "PATCH",
+          apiPaths.habits.update(id),
+          input,
+        ),
       delete: (id) =>
         request<SuccessResult>("DELETE", apiPaths.habits.delete(id)),
       reorder: (ids) =>
         request<SuccessResult>("POST", apiPaths.habits.reorder, { ids }),
       toggleCompletion: (input) =>
-        request<SuccessResult>(
-          "POST",
-          apiPaths.habits.toggleCompletion,
-          input,
-        ),
+        request<SuccessResult>("POST", apiPaths.habits.toggleCompletion, input),
       setCompletion: (input) =>
         request<SuccessResult>("POST", apiPaths.habits.setCompletion, input),
       saveNotes: (id, notes) =>
@@ -287,21 +314,13 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       createTask: (input) =>
         request<PlannerTaskResult>("POST", apiPaths.planner.create, input),
       updateTask: (id, input) =>
-        request<PlannerTaskResult>(
-          "PATCH",
-          apiPaths.planner.update(id),
-          input,
-        ),
+        request<PlannerTaskResult>("PATCH", apiPaths.planner.update(id), input),
       deleteTask: (id) =>
-        request<PlannerDeleteResult>("DELETE", apiPaths.planner.delete(id)),
+        request<SuccessResult>("DELETE", apiPaths.planner.delete(id)),
       reorderTasks: (ids) =>
         request<SuccessResult>("POST", apiPaths.planner.reorder, { ids }),
       moveTask: (id, input) =>
-        request<PlannerTaskResult>(
-          "POST",
-          apiPaths.planner.move(id),
-          input,
-        ),
+        request<PlannerTaskResult>("POST", apiPaths.planner.move(id), input),
     },
     milestones: {
       getForHabit: getHabitMilestones,
@@ -312,7 +331,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
           input,
         ),
       reorder: (habitId, input) =>
-        request<SuccessResult | ErrorResult>(
+        request<SuccessResult>(
           "POST",
           apiPaths.milestones.reorder(habitId),
           input,
@@ -365,13 +384,21 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       pause: (sessionId) =>
         request<FocusMutationResponse>("POST", apiPaths.focus.pause(sessionId)),
       resume: (sessionId, skipBreak = false) =>
-        request<FocusMutationResponse>("POST", apiPaths.focus.resume(sessionId), {
-          skipBreak,
-        }),
+        request<FocusMutationResponse>(
+          "POST",
+          apiPaths.focus.resume(sessionId),
+          {
+            skipBreak,
+          },
+        ),
       finish: (sessionId, markTaskDone = false) =>
-        request<FocusMutationResponse>("POST", apiPaths.focus.finish(sessionId), {
-          markTaskDone,
-        }),
+        request<FocusMutationResponse>(
+          "POST",
+          apiPaths.focus.finish(sessionId),
+          {
+            markTaskDone,
+          },
+        ),
       heartbeat: (sessionId) =>
         request<FocusMutationResponse>(
           "POST",
