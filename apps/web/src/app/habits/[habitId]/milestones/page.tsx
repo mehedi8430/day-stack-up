@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { ApiError } from "@/lib/api/client";
+import type { MilestoneListResult } from "@/lib/api/contracts";
 import { serverApi } from "@/lib/api/server";
 import { MilestoneManager } from "@/app/habits/[habitId]/milestones/_components/milestone-manager";
 
@@ -8,7 +10,19 @@ export default async function HabitMilestonesPage({
   params: Promise<{ habitId: string }>;
 }) {
   const { habitId } = await params;
-  const data = await serverApi.getHabitMilestones(habitId);
+
+  let data: MilestoneListResult;
+  try {
+    data = await serverApi.getHabitMilestones(habitId);
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      (error.status === 400 || error.status === 404)
+    ) {
+      notFound();
+    }
+    throw error;
+  }
   if (!data.habit) notFound();
 
   return (

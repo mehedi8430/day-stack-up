@@ -34,6 +34,28 @@ test('milestone mutations use browser API through TanStack Query', async () => {
   }
 });
 
+test('milestones page maps invalid habit ids to a friendly not-found page', async () => {
+  const page = await readFile(
+    path.join(webRoot, 'src/app/habits/[habitId]/milestones/page.tsx'),
+    'utf8',
+  );
+  assert.match(page, /ApiError/, 'page must recognize API errors from the data fetch');
+  assert.match(page, /catch \(error\)/, 'page must catch a failed data fetch');
+  assert.match(
+    page,
+    /status === 400|status === 404/,
+    'malformed or missing habit ids must map to not-found',
+  );
+  assert.match(page, /notFound\(\)/, 'page must render the not-found UI');
+
+  const notFoundPage = await readFile(
+    path.join(webRoot, 'src/app/habits/[habitId]/milestones/not-found.tsx'),
+    'utf8',
+  );
+  assert.match(notFoundPage, /not found/i);
+  assert.match(notFoundPage, /\/habits/, 'not-found page must link back to habits');
+});
+
 apiTest('GET /milestones/habits/:habitId requires a bearer token', async () => {
   const habitId = '00000000-0000-4000-8000-000000000000';
   const response = await fetch(`${baseUrl}/milestones/habits/${habitId}`);
