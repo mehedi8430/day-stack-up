@@ -115,10 +115,9 @@ export function MilestoneManager({
     const previous = milestones;
     setMilestones(reordered);
     try {
-      const result = await reorderMutation.mutateAsync(
+      await reorderMutation.mutateAsync(
         reordered.map((milestone) => milestone.id),
       );
-      if ("error" in result) throw new Error(result.error);
     } catch (error) {
       toast.error(toErrorMessage(error));
       setMilestones(previous);
@@ -134,11 +133,10 @@ export function MilestoneManager({
       ),
     );
     try {
-      const result = await updateStatusMutation.mutateAsync({
+      await updateStatusMutation.mutateAsync({
         milestone,
         status,
       });
-      if ("error" in result) throw new Error(result.error);
     } catch (error) {
       toast.error(toErrorMessage(error));
       setMilestones((current) =>

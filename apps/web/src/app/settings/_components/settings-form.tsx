@@ -40,14 +40,10 @@ export function SettingsForm({
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     try {
-      const result = await saveMutation.mutateAsync({
+      await saveMutation.mutateAsync({
         dailyTargetMinutes: Math.round(dailyMinutes),
         workdaysPerWeek: Number(workdaysPerWeek),
       });
-      if ("error" in result) {
-        toast.error(result.error);
-        return;
-      }
 
       toast.success("Work goals saved");
     } catch (error) {

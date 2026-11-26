@@ -62,7 +62,6 @@ export const useFocusStore = create<FocusState>()((set, get) => {
     try {
       const result = await browserApi.focus.startSession(taskId);
       if (generation !== focusRequestGeneration) return;
-      if ("error" in result) throw new Error(result.error);
 
       usePlannerStore.getState().applyTaskUpdates(result.taskUpdates);
       set({
@@ -126,7 +125,6 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       try {
         const result = await browserApi.focus.startPomodoro(active.id, settings);
         if (generation !== focusRequestGeneration) return;
-        if ("error" in result) throw new Error(result.error);
 
         usePlannerStore.getState().applyTaskUpdates(result.taskUpdates);
         set({ activeSession: result.session });
@@ -146,7 +144,6 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       try {
         const result = await browserApi.focus.advancePomodoro(active.id);
         if (generation !== focusRequestGeneration) return;
-        if ("error" in result) throw new Error(result.error);
 
         usePlannerStore.getState().applyTaskUpdates(result.taskUpdates);
         set({ activeSession: result.session });
@@ -172,7 +169,6 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       try {
         const result = await browserApi.focus.takePomodoroBreak(active.id);
         if (generation !== focusRequestGeneration) return;
-        if ("error" in result) throw new Error(result.error);
 
         usePlannerStore.getState().applyTaskUpdates(result.taskUpdates);
         set({ activeSession: result.session });
@@ -192,7 +188,6 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       try {
         const result = await browserApi.focus.stopPomodoro(active.id);
         if (generation !== focusRequestGeneration) return;
-        if ("error" in result) throw new Error(result.error);
 
         usePlannerStore.getState().applyTaskUpdates(result.taskUpdates);
         set({ activeSession: result.session });
@@ -223,7 +218,6 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       try {
         const result = await browserApi.focus.pause(active.id);
         if (generation !== focusRequestGeneration) return;
-        if ("error" in result) throw new Error(result.error);
 
         usePlannerStore.getState().applyTaskUpdates(result.taskUpdates);
         set({ activeSession: result.session });
@@ -245,7 +239,6 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       try {
         const result = await browserApi.focus.resume(active.id, skipBreak);
         if (generation !== focusRequestGeneration) return;
-        if ("error" in result) throw new Error(result.error);
 
         usePlannerStore.getState().applyTaskUpdates(result.taskUpdates);
         set({ activeSession: result.session });
@@ -274,7 +267,6 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       try {
         const result = await browserApi.focus.finish(sessionId, markTaskDone);
         if (generation !== focusRequestGeneration) return;
-        if ("error" in result) throw new Error(result.error);
 
         usePlannerStore.getState().applyTaskUpdates(result.taskUpdates);
         set({
@@ -296,7 +288,6 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       try {
         const result = await browserApi.focus.heartbeat(active.id);
         if (generation !== focusRequestGeneration) return;
-        if ("error" in result) return;
 
         usePlannerStore.getState().applyTaskUpdates(result.taskUpdates);
         if (get().activeSession?.id === result.session.id) {

@@ -6,12 +6,6 @@ import { toKey } from "../lib/date";
 import { browserApi } from "@/lib/api/browser";
 import type { CompletionRow } from "@/lib/api/contracts";
 
-function toErrorResult(error: unknown): { error: string } {
-  return {
-    error: error instanceof Error ? error.message : "Request failed.",
-  };
-}
-
 function genId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return crypto.randomUUID();
@@ -73,18 +67,19 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
       weeklyTarget: data.weeklyTarget,
     };
     set((state) => ({ habits: [...state.habits, newHabit] }));
-    const result = await browserApi.habits.create(data).catch(toErrorResult);
-    if ("error" in result) {
+    try {
+      const result = await browserApi.habits.create(data);
+      set((state) => ({
+        habits: state.habits.map((h) =>
+          h.id === tempId ? result.habit : h
+        ),
+      }));
+    } catch (error) {
       set((state) => ({
         habits: state.habits.filter((h) => h.id !== tempId),
       }));
-      throw new Error(result.error);
+      throw error;
     }
-    set((state) => ({
-      habits: state.habits.map((h) =>
-        h.id === tempId ? result.habit : h
-      ),
-    }));
   },
 
   updateHabit: async (id, data) => {
@@ -92,12 +87,11 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
     set((state) => ({
       habits: state.habits.map((h) => (h.id === id ? { ...h, ...data } : h)),
     }));
-    const result = await browserApi.habits
-      .update(id, data)
-      .catch(toErrorResult);
-    if ("error" in result && result.error) {
+    try {
+      await browserApi.habits.update(id, data);
+    } catch (error) {
       set({ habits: prev });
-      throw new Error(result.error as string);
+      throw error;
     }
   },
 
@@ -118,10 +112,11 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
         completions,
       };
     });
-    const result = await browserApi.habits.delete(id).catch(toErrorResult);
-    if ("error" in result && result.error) {
+    try {
+      await browserApi.habits.delete(id);
+    } catch (error) {
       set({ habits: prev, completions: prevCompletions });
-      throw new Error(result.error as string);
+      throw error;
     }
   },
 
@@ -132,10 +127,11 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
         .map((h) => ({ ...h, order: ids.indexOf(h.id) }))
         .sort((a, b) => a.order - b.order),
     }));
-    const result = await browserApi.habits.reorder(ids).catch(toErrorResult);
-    if ("error" in result && result.error) {
+    try {
+      await browserApi.habits.reorder(ids);
+    } catch (error) {
       set({ habits: prev });
-      throw new Error(result.error as string);
+      throw error;
     }
   },
 
@@ -148,16 +144,15 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
       return { completions };
     });
     const dateStr = toKey(date);
-    const result = await browserApi.habits
-      .toggleCompletion({ habitId, date: dateStr })
-      .catch(toErrorResult);
-    if ("error" in result && result.error) {
+    try {
+      await browserApi.habits.toggleCompletion({ habitId, date: dateStr });
+    } catch (error) {
       set((state) => {
         const completions = { ...state.completions };
         completions[key] = prev;
         return { completions };
       });
-      throw new Error(result.error as string);
+      throw error;
     }
   },
 
@@ -170,16 +165,15 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
       return { completions };
     });
     const dateStr = toKey(date);
-    const result = await browserApi.habits
-      .setCompletion({ habitId, date: dateStr, completed })
-      .catch(toErrorResult);
-    if ("error" in result && result.error) {
+    try {
+      await browserApi.habits.setCompletion({ habitId, date: dateStr, completed });
+    } catch (error) {
       set((state) => {
         const completions = { ...state.completions };
         completions[key] = prev;
         return { completions };
       });
-      throw new Error(result.error as string);
+      throw error;
     }
   },
 
@@ -194,10 +188,9 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
         h.id === habitId ? { ...h, notes } : h
       ),
     }));
-    const result = await browserApi.habits
-      .saveNotes(habitId, notes)
-      .catch(toErrorResult);
-    if ("error" in result && result.error) {
+    try {
+      await browserApi.habits.saveNotes(habitId, notes);
+    } catch (error) {
       if (prev) {
         set((state) => ({
           habits: state.habits.map((h) =>
@@ -205,7 +198,7 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
           ),
         }));
       }
-      throw new Error(result.error as string);
+      throw error;
     }
   },
 }));

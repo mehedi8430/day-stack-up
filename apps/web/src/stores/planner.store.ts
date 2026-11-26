@@ -11,12 +11,6 @@ import type {
   PlannerTaskPatch,
 } from "@/lib/planner-types";
 
-function toErrorResult(error: unknown): { error: string } {
-  return {
-    error: error instanceof Error ? error.message : "Request failed.",
-  };
-}
-
 function genId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return crypto.randomUUID();
@@ -198,8 +192,7 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
     set((state) => ({ tasks: [...state.tasks, newTask] }));
 
     try {
-      const result = await browserApi.planner.createTask(data).catch(toErrorResult);
-      if ("error" in result) throw new Error(result.error);
+      const result = await browserApi.planner.createTask(data);
       set((state) => ({
         tasks: state.tasks.map((task) =>
           task.id === tempId ? result.task : task
@@ -222,10 +215,7 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
     }));
 
     try {
-      const result = await browserApi.planner
-        .updateTask(id, updates)
-        .catch(toErrorResult);
-      if ("error" in result) throw new Error(result.error);
+      const result = await browserApi.planner.updateTask(id, updates);
       set((state) => ({
         tasks: state.tasks.map((task) =>
           task.id === id ? result.task : task
@@ -246,8 +236,7 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
     }));
 
     try {
-      const result = await browserApi.planner.deleteTask(id).catch(toErrorResult);
-      if (result.error) throw new Error(result.error);
+      await browserApi.planner.deleteTask(id);
     } catch (error) {
       set({ tasks: previous });
       throw error;
@@ -268,10 +257,7 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
     }));
 
     try {
-      const result = await browserApi.planner
-        .moveTask(id, { date })
-        .catch(toErrorResult);
-      if ("error" in result) throw new Error(result.error);
+      const result = await browserApi.planner.moveTask(id, { date });
       set((state) => ({
         tasks: state.tasks.map((task) =>
           task.id === id ? result.task : task
@@ -312,8 +298,7 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
     }));
 
     try {
-      const result = await browserApi.planner.reorderTasks(ids).catch(toErrorResult);
-      if ("error" in result) throw new Error(result.error);
+      await browserApi.planner.reorderTasks(ids);
     } catch (error) {
       set({ tasks: previous });
       throw error;

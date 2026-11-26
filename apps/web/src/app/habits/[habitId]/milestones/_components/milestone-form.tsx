@@ -58,7 +58,6 @@ export function MilestoneForm({
         details: draft.details,
         resources: draft.resources,
       });
-      if ("error" in result) throw new Error(result.error);
       onSaved(result.milestone);
       toast.success(isEditing ? "Milestone updated" : "Milestone added");
     } catch (error) {
