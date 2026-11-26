@@ -6,12 +6,11 @@ import type { AuthenticatedUser } from './auth.types.js';
 import { SupabaseAuthGuard } from './supabase-auth.guard.js';
 
 @Controller('auth')
-
 export class AuthController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
-  ) { }
+  ) {}
 
   @Get('me')
   @UseGuards(SupabaseAuthGuard)
