@@ -1,10 +1,9 @@
-import { Module, UnauthorizedException } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AuthController } from './auth.controller.js';
 import {
-  SUPABASE_AUTH_CLIENT_FACTORY,
-  SupabaseAuthClientFactory,
+  SUPABASE_AUTH_CLIENT,
   SupabaseAuthService,
 } from './supabase-auth.service.js';
 import { SupabaseAuthGuard } from './supabase-auth.guard.js';
@@ -15,30 +14,30 @@ import { SupabaseAuthGuard } from './supabase-auth.guard.js';
     SupabaseAuthService,
     SupabaseAuthGuard,
     {
-      provide: SUPABASE_AUTH_CLIENT_FACTORY,
+      provide: SUPABASE_AUTH_CLIENT,
       inject: [ConfigService],
-      useFactory:
-        (config: ConfigService): SupabaseAuthClientFactory =>
-          () => {
-            const supabaseUrl =
-              config.get<string>('SUPABASE_URL') ??
-              config.get<string>('NEXT_PUBLIC_SUPABASE_URL');
-            const supabaseAnonKey =
-              config.get<string>('SUPABASE_ANON_KEY') ??
-              config.get<string>('NEXT_PUBLIC_SUPABASE_ANON_KEY');
+      useFactory: (config: ConfigService): SupabaseClient => {
+        const supabaseUrl =
+          config.get<string>('SUPABASE_URL') ??
+          config.get<string>('NEXT_PUBLIC_SUPABASE_URL');
+        const supabaseAnonKey =
+          config.get<string>('SUPABASE_ANON_KEY') ??
+          config.get<string>('NEXT_PUBLIC_SUPABASE_ANON_KEY');
 
-            if (!supabaseUrl || !supabaseAnonKey) {
-              throw new UnauthorizedException('Supabase Auth is not configured');
-            }
+        if (!supabaseUrl || !supabaseAnonKey) {
+          throw new Error(
+            'SUPABASE_URL and SUPABASE_ANON_KEY must be configured',
+          );
+        }
 
-            return createClient(supabaseUrl.replace(/\/$/, ''), supabaseAnonKey, {
-              auth: {
-                autoRefreshToken: false,
-                detectSessionInUrl: false,
-                persistSession: false,
-              },
-            });
+        return createClient(supabaseUrl.replace(/\/$/, ''), supabaseAnonKey, {
+          auth: {
+            autoRefreshToken: false,
+            detectSessionInUrl: false,
+            persistSession: false,
           },
+        });
+      },
     },
   ],
   exports: [SupabaseAuthGuard, SupabaseAuthService],

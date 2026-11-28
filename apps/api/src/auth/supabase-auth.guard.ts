@@ -12,7 +12,7 @@ type RequestWithUser = Request & { user?: AuthenticatedUser };
 
 @Injectable()
 export class SupabaseAuthGuard implements CanActivate {
-  constructor(private readonly authService: SupabaseAuthService) {}
+  constructor(private readonly authService: SupabaseAuthService) { }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<RequestWithUser>();

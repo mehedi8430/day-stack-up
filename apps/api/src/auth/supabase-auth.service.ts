@@ -1,26 +1,36 @@
-import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AuthenticatedUser } from './auth.types.js';
 
-export const SUPABASE_AUTH_CLIENT_FACTORY = Symbol(
-  'SUPABASE_AUTH_CLIENT_FACTORY',
-);
-
-export type SupabaseAuthClientFactory = () => SupabaseClient;
+export const SUPABASE_AUTH_CLIENT = Symbol('SUPABASE_AUTH_CLIENT');
 
 @Injectable()
-
 export class SupabaseAuthService {
   constructor(
-    @Inject(SUPABASE_AUTH_CLIENT_FACTORY)
-    private readonly createClient: SupabaseAuthClientFactory,
-  ) { }
+    @Inject(SUPABASE_AUTH_CLIENT)
+    private readonly supabase: SupabaseClient,
+  ) {}
 
   async verify(token: string): Promise<AuthenticatedUser> {
     try {
-      const { data, error } = await this.createClient().auth.getUser(token);
+      const { data, error } = await this.supabase.auth.getUser(token);
 
-      if (error || !data.user) {
+      if (error) {
+        if (error.status === 400 || error.status === 401) {
+          throw new UnauthorizedException('Invalid or expired token');
+        }
+
+        throw new ServiceUnavailableException(
+          'Authentication provider unavailable',
+        );
+      }
+
+      if (!data.user) {
         throw new UnauthorizedException('Invalid or expired token');
       }
 
@@ -29,10 +39,16 @@ export class SupabaseAuthService {
         email: data.user.email ?? null,
       };
     } catch (error) {
-      if (error instanceof UnauthorizedException) {
+      if (
+        error instanceof UnauthorizedException ||
+        error instanceof ServiceUnavailableException
+      ) {
         throw error;
       }
-      throw new UnauthorizedException('Invalid or expired token');
+
+      throw new ServiceUnavailableException(
+        'Authentication provider unavailable',
+      );
     }
   }
 }
