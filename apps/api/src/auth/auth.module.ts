@@ -17,29 +17,30 @@ import { SupabaseAuthGuard } from './supabase-auth.guard.js';
     {
       provide: SUPABASE_AUTH_CLIENT_FACTORY,
       inject: [ConfigService],
-      useFactory: (config: ConfigService): SupabaseAuthClientFactory => () => {
-        const supabaseUrl =
-          config.get<string>('SUPABASE_URL') ??
-          config.get<string>('NEXT_PUBLIC_SUPABASE_URL');
-        const supabaseAnonKey =
-          config.get<string>('SUPABASE_ANON_KEY') ??
-          config.get<string>('NEXT_PUBLIC_SUPABASE_ANON_KEY');
+      useFactory:
+        (config: ConfigService): SupabaseAuthClientFactory =>
+          () => {
+            const supabaseUrl =
+              config.get<string>('SUPABASE_URL') ??
+              config.get<string>('NEXT_PUBLIC_SUPABASE_URL');
+            const supabaseAnonKey =
+              config.get<string>('SUPABASE_ANON_KEY') ??
+              config.get<string>('NEXT_PUBLIC_SUPABASE_ANON_KEY');
 
-        if (!supabaseUrl || !supabaseAnonKey) {
-          throw new UnauthorizedException('Supabase Auth is not configured');
-        }
+            if (!supabaseUrl || !supabaseAnonKey) {
+              throw new UnauthorizedException('Supabase Auth is not configured');
+            }
 
-        return createClient(supabaseUrl.replace(/\/$/, ''), supabaseAnonKey, {
-          auth: {
-            autoRefreshToken: false,
-            detectSessionInUrl: false,
-            persistSession: false,
+            return createClient(supabaseUrl.replace(/\/$/, ''), supabaseAnonKey, {
+              auth: {
+                autoRefreshToken: false,
+                detectSessionInUrl: false,
+                persistSession: false,
+              },
+            });
           },
-        });
-      },
     },
   ],
   exports: [SupabaseAuthGuard, SupabaseAuthService],
 })
-
 export class AuthModule { }
