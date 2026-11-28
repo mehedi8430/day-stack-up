@@ -1,0 +1,508 @@
+{
+  "info": {
+    "_postman_id": "d85b7266-84e8-47d2-8b5d-bd963042e910",
+    "name": "DayStackUp API",
+    "description": "Complete API collection for the DayStackUp NestJS API. Set accessToken to a Supabase access token before running protected requests. The collection automatically saves IDs after creating habits, planner tasks, milestones, and focus sessions. Destructive requests are included; use a development database and your own test account.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3001/api", "type": "string" },
+    { "key": "accessToken", "value": "", "type": "string" },
+    { "key": "habitId", "value": "", "type": "string" },
+    { "key": "taskId", "value": "", "type": "string" },
+    { "key": "milestoneId", "value": "", "type": "string" },
+    { "key": "focusSessionId", "value": "", "type": "string" },
+    { "key": "fromDate", "value": "2026-11-28", "type": "string" },
+    { "key": "toDate", "value": "2026-12-04", "type": "string" },
+    { "key": "testDate", "value": "2026-11-28", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Health and docs",
+      "item": [
+        {
+          "name": "Liveness",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "noauth" },
+            "url": "{{baseUrl}}/health",
+            "description": "Public liveness check; does not require PostgreSQL."
+          }
+        },
+        {
+          "name": "Database readiness",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "noauth" },
+            "url": "{{baseUrl}}/health/database",
+            "description": "Public read-only PostgreSQL readiness check."
+          }
+        },
+        {
+          "name": "Swagger UI",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "noauth" },
+            "url": "{{baseUrl}}/docs",
+            "description": "Open the interactive Swagger UI."
+          }
+        },
+        {
+          "name": "Swagger JSON",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "noauth" },
+            "url": "{{baseUrl}}/docs-json",
+            "description": "Download the API OpenAPI document."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get current user",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "description": "Requires accessToken."
+          }
+        },
+        {
+          "name": "Local auth bootstrap",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/local-bootstrap",
+            "description": "Requires accessToken. Only inserts the authenticated user into the local auth.users stub when LOCAL_AUTH_BOOTSTRAP=1 on the API. Otherwise this is a no-op."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Habits",
+      "item": [
+        {
+          "name": "Get initial data",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/habits/initial-data"
+          }
+        },
+        {
+          "name": "Create habit",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman test habit\",\n  \"category\": \"health\",\n  \"goal\": \"Test the API\",\n  \"weeklyTarget\": 3\n}"
+            },
+            "url": "{{baseUrl}}/habits",
+            "description": "Creates a habit and saves response data.habit.id as habitId.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                    "  const body = pm.response.json();",
+                    "  const id = body?.data?.habit?.id;",
+                    "  if (id) pm.collectionVariables.set('habitId', id);",
+                    "}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Update habit",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman test habit updated\",\n  \"weeklyTarget\": 4\n}"
+            },
+            "url": "{{baseUrl}}/habits/{{habitId}}"
+          }
+        },
+        {
+          "name": "Toggle completion",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"habitId\": \"{{habitId}}\",\n  \"date\": \"{{testDate}}\"\n}"
+            },
+            "url": "{{baseUrl}}/habits/completions/toggle"
+          }
+        },
+        {
+          "name": "Set completion",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"habitId\": \"{{habitId}}\",\n  \"date\": \"{{testDate}}\",\n  \"completed\": true\n}"
+            },
+            "url": "{{baseUrl}}/habits/completions/set"
+          }
+        },
+        {
+          "name": "Save habit notes",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Notes saved from Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/habits/{{habitId}}/notes"
+          }
+        },
+        {
+          "name": "Reorder habits",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\"{{habitId}}\"]\n}"
+            },
+            "url": "{{baseUrl}}/habits/reorder",
+            "description": "Use IDs belonging to your account. Add more IDs to reorder multiple habits."
+          }
+        },
+        {
+          "name": "Delete habit",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/habits/{{habitId}}",
+            "description": "Destructive: deletes the habit identified by habitId."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Planner",
+      "item": [
+        {
+          "name": "List tasks in date range",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/planner/tasks?from={{fromDate}}&to={{toDate}}"
+          }
+        },
+        {
+          "name": "Create task",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman test task\",\n  \"date\": \"{{testDate}}\",\n  \"startTime\": \"09:00\",\n  \"priority\": \"medium\",\n  \"notes\": \"Created from Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/planner/tasks",
+            "description": "Creates a task and saves response data.task.id as taskId.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                    "  const body = pm.response.json();",
+                    "  const id = body?.data?.task?.id;",
+                    "  if (id) pm.collectionVariables.set('taskId', id);",
+                    "}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Update task",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman test task updated\",\n  \"status\": \"in_progress\",\n  \"durationMinutes\": 30\n}"
+            },
+            "url": "{{baseUrl}}/planner/tasks/{{taskId}}"
+          }
+        },
+        {
+          "name": "Move task to date",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{toDate}}\"\n}"
+            },
+            "url": "{{baseUrl}}/planner/tasks/{{taskId}}/move"
+          }
+        },
+        {
+          "name": "Reorder tasks",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\"{{taskId}}\"]\n}"
+            },
+            "url": "{{baseUrl}}/planner/tasks/reorder",
+            "description": "Use IDs belonging to your account. Add more IDs to reorder multiple tasks."
+          }
+        },
+        {
+          "name": "Delete task",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/planner/tasks/{{taskId}}",
+            "description": "Destructive: deletes the task identified by taskId. Finish or delete linked focus sessions first."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Focus",
+      "description": "State-dependent operations: create a planner task first, then start a session. Pomodoro and session actions require a valid active session and may not be valid in every order.",
+      "item": [
+        {
+          "name": "Get active session",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/focus/active"
+          }
+        },
+        {
+          "name": "Start focus session",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taskId\": \"{{taskId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/focus/sessions",
+            "description": "Requires an existing planner task. Saves response data.session.id as focusSessionId.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                    "  const body = pm.response.json();",
+                    "  const id = body?.data?.session?.id;",
+                    "  if (id) pm.collectionVariables.set('focusSessionId', id);",
+                    "}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Start Pomodoro",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"focusMinutes\": 25,\n  \"shortBreakMinutes\": 5,\n  \"longBreakMinutes\": 15\n}"
+            },
+            "url": "{{baseUrl}}/focus/sessions/{{focusSessionId}}/pomodoro/start"
+          }
+        },
+        {
+          "name": "Advance Pomodoro",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/focus/sessions/{{focusSessionId}}/pomodoro/advance"
+          }
+        },
+        {
+          "name": "Take Pomodoro break",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/focus/sessions/{{focusSessionId}}/pomodoro/break"
+          }
+        },
+        {
+          "name": "Stop Pomodoro",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/focus/sessions/{{focusSessionId}}/pomodoro/stop"
+          }
+        },
+        {
+          "name": "Pause focus session",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/focus/sessions/{{focusSessionId}}/pause"
+          }
+        },
+        {
+          "name": "Resume focus session",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skipBreak\": false\n}"
+            },
+            "url": "{{baseUrl}}/focus/sessions/{{focusSessionId}}/resume"
+          }
+        },
+        {
+          "name": "Heartbeat",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/focus/sessions/{{focusSessionId}}/heartbeat"
+          }
+        },
+        {
+          "name": "Finish focus session",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"markTaskDone\": false\n}"
+            },
+            "url": "{{baseUrl}}/focus/sessions/{{focusSessionId}}/finish"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Milestones",
+      "item": [
+        {
+          "name": "List milestones for habit",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/milestones/habits/{{habitId}}"
+          }
+        },
+        {
+          "name": "Create milestone",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman test milestone\",\n  \"status\": \"planned\",\n  \"startDate\": \"{{testDate}}\",\n  \"targetDate\": \"{{toDate}}\",\n  \"details\": \"Created from Postman\",\n  \"resources\": \"\"\n}"
+            },
+            "url": "{{baseUrl}}/milestones/habits/{{habitId}}",
+            "description": "Requires an existing habit. Saves response data.milestone.id as milestoneId.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                    "  const body = pm.response.json();",
+                    "  const id = body?.data?.milestone?.id;",
+                    "  if (id) pm.collectionVariables.set('milestoneId', id);",
+                    "}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Update milestone",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman test milestone updated\",\n  \"status\": \"in_progress\"\n}"
+            },
+            "url": "{{baseUrl}}/milestones/{{milestoneId}}"
+          }
+        },
+        {
+          "name": "Reorder milestones",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ids\": [\"{{milestoneId}}\"]\n}"
+            },
+            "url": "{{baseUrl}}/milestones/habits/{{habitId}}/reorder"
+          }
+        },
+        {
+          "name": "Delete milestone",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/milestones/{{milestoneId}}",
+            "description": "Destructive: deletes the milestone identified by milestoneId."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Settings",
+      "item": [
+        {
+          "name": "Get work goals",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/settings/work-goals"
+          }
+        },
+        {
+          "name": "Save work goals",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dailyTargetMinutes\": 120,\n  \"workdaysPerWeek\": 5\n}"
+            },
+            "url": "{{baseUrl}}/settings/work-goals"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analytics",
+      "item": [
+        {
+          "name": "Get analytics overview",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/analytics/overview?from={{fromDate}}&to={{toDate}}"
+          }
+        }
+      ]
+    }
+  ]
+}
