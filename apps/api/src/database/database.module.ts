@@ -9,4 +9,4 @@ import { PrismaService } from './prisma.service.js';
   providers: [PrismaService, DatabaseHealthService],
   exports: [PrismaService],
 })
-export class DatabaseModule {}
+export class DatabaseModule { }

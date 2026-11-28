@@ -8,7 +8,7 @@ export type DatabaseHealth = {
 
 @Injectable()
 export class DatabaseHealthService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async check(): Promise<DatabaseHealth> {
     await this.prisma.$queryRaw<Array<{ one: number }>>`SELECT 1 AS one`;

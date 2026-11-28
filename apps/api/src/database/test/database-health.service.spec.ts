@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DatabaseHealthService } from './database-health.service.js';
-import type { PrismaService } from './prisma.service.js';
+import { DatabaseHealthService } from '../database-health.service.js';
+import type { PrismaService } from '../prisma.service.js';
 
 describe('DatabaseHealthService', () => {
   it('reports the database as up after a read-only query', async () => {

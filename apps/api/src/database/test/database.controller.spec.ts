@@ -1,7 +1,7 @@
 import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DatabaseController } from './database.controller.js';
-import type { DatabaseHealthService } from './database-health.service.js';
+import { DatabaseController } from '../database.controller.js';
+import type { DatabaseHealthService } from '../database-health.service.js';
 
 describe('DatabaseController', () => {
   afterEach(() => {

@@ -13,7 +13,7 @@ import {
 export class DatabaseController {
   private readonly logger = new Logger(DatabaseController.name);
 
-  constructor(private readonly databaseHealth: DatabaseHealthService) {}
+  constructor(private readonly databaseHealth: DatabaseHealthService) { }
 
   @Get('database')
   async checkDatabase(): Promise<DatabaseHealth> {

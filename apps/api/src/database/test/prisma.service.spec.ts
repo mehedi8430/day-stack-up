@@ -1,6 +1,7 @@
 import { ConfigService } from '@nestjs/config';
-import { describe, expect, it, vi } from 'vitest';
-import { PrismaService } from './prisma.service.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PrismaClient } from '@prisma/client';
+import { PrismaService } from '../prisma.service.js';
 
 function createConfig(
   values: Record<string, string | undefined>,
@@ -14,15 +15,18 @@ const connectionString =
   'postgresql://user:pass@localhost:5432/daystackup?schema=public';
 
 describe('PrismaService', () => {
-  it('connects on module init', async () => {
-    const service = new PrismaService(
-      createConfig({ DATABASE_URL: connectionString }),
-    );
-    const connect = vi.spyOn(service, '$connect').mockResolvedValue();
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
-    await expect(service.onModuleInit()).resolves.toBeUndefined();
+  it('does not connect to the database during construction', () => {
+    const connect = vi
+      .spyOn(PrismaClient.prototype, '$connect')
+      .mockResolvedValue();
 
-    expect(connect).toHaveBeenCalledOnce();
+    new PrismaService(createConfig({ DATABASE_URL: connectionString }));
+
+    expect(connect).not.toHaveBeenCalled();
   });
 
   it('disconnects on module destroy', async () => {
