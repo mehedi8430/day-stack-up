@@ -1,13 +1,25 @@
-FROM node:24-alpine
+FROM node:24-alpine AS base
 
-WORKDIR /app
+WORKDIR /workspace
 
-COPY package*.json ./
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/package.json
+COPY apps/web/package.json apps/web/package.json
+COPY prisma ./prisma
+COPY prisma.config.ts ./
 
-RUN npm install
+RUN npm ci
+RUN npx prisma generate
 
 COPY . .
 
+FROM base AS web
+WORKDIR /workspace
 EXPOSE 3000
+CMD ["npm", "run", "dev:web"]
 
-CMD ["sh", "-c", "npx prisma generate && npm run dev"]
+FROM base AS api
+WORKDIR /workspace
+USER node
+EXPOSE 3001
+CMD ["npm", "run", "dev:api"]
