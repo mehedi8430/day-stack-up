@@ -18,7 +18,7 @@ This repository is an npm-workspaces monorepo. `apps/web` is a Next.js 16 daily 
 
 ## Repository map
 - `apps/web/src/app/` — Next.js pages, auth routes, and API-backed UI
-- `apps/web/src/lib/api/` — centralized server/browser API clients and shared contracts
+- `apps/web/src/lib/api/` — shared request handling and endpoint paths, resource clients in `modules/`, and server/browser adapters
 - `apps/web/src/components/` — shared UI like header, back button, and UI primitives
 - `apps/web/src/lib/` — shared types, date helpers, and Supabase auth helpers
 - `apps/web/src/stores/` — Zustand state for optimistic updates and rollback
