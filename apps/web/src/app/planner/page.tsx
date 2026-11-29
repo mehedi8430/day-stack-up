@@ -29,7 +29,7 @@ export default async function PlannerPage({
   const start = format(week.start, "yyyy-MM-dd");
   const end = format(week.end, "yyyy-MM-dd");
 
-  const { tasks } = await serverApi.getPlannerTasks(start, end);
+  const { tasks } = await serverApi.planner.getTasks(start, end);
 
   return (
     <PlannerManagement

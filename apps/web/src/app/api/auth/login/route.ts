@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     }
 
     if (data.user) {
-      await serverApi.localBootstrap();
+      await serverApi.auth.localBootstrap();
     }
 
     return NextResponse.json({ user: data.user });

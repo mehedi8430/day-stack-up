@@ -96,13 +96,13 @@ test("createApiClient forwards the bearer token and JSON body", async () => {
     },
   });
 
-  assert.equal(typeof client.getInitialData, "function");
-  assert.equal(typeof client.getActiveFocusSession, "function");
-  assert.equal(typeof client.getPlannerTasks, "function");
-  assert.equal(typeof client.getHabitMilestones, "function");
-  assert.equal(typeof client.getWorkGoalSettings, "function");
-  assert.equal(typeof client.getAnalyticsOverview, "function");
-  assert.equal(typeof client.localBootstrap, "function");
+  assert.equal(typeof client.habits.getInitialData, "function");
+  assert.equal(typeof client.focus.getActive, "function");
+  assert.equal(typeof client.planner.getTasks, "function");
+  assert.equal(typeof client.milestones.getForHabit, "function");
+  assert.equal(typeof client.settings.getWorkGoals, "function");
+  assert.equal(typeof client.analytics.getOverview, "function");
+  assert.equal(typeof client.auth.localBootstrap, "function");
 
   const input = { habitId: "habit-1", date: "2026-11-21" };
   const result = await client.habits.toggleCompletion(input);
@@ -119,7 +119,7 @@ test("createApiClient forwards the bearer token and JSON body", async () => {
   assert.equal(requests[0].init.body, JSON.stringify(input));
 });
 
-test("getAnalyticsOverview returns the flat analytics overview shape", async () => {
+test("analytics API returns the flat overview shape", async () => {
   const payload = {
     habits: [],
     completions: [],
@@ -140,7 +140,10 @@ test("getAnalyticsOverview returns the flat analytics overview shape", async () 
     },
   });
 
-  const result = await client.getAnalyticsOverview("2026-01-01", "2026-12-31");
+  const result = await client.analytics.getOverview(
+    "2026-01-01",
+    "2026-12-31",
+  );
 
   assert.equal(
     requestedUrl,
@@ -167,7 +170,7 @@ test("createApiClient unwraps the global success envelope", async () => {
       }),
   });
 
-  assert.deepEqual(await client.getWorkGoalSettings(), settings);
+  assert.deepEqual(await client.settings.getWorkGoals(), settings);
 });
 
 test("createApiClient returns undefined for an enveloped empty response", async () => {
@@ -180,7 +183,7 @@ test("createApiClient returns undefined for an enveloped empty response", async 
       }),
   });
 
-  assert.equal(await client.localBootstrap(), undefined);
+  assert.equal(await client.auth.localBootstrap(), undefined);
 });
 
 test("web source no longer imports server actions or Prisma", async () => {
@@ -211,7 +214,7 @@ test("auth routes bootstrap through the API instead of the removed local helper"
       /ensureLocalAuthUser/,
       `${file} still imports the removed helper`,
     );
-    assert.match(source, /serverApi\.localBootstrap\(\)/);
+    assert.match(source, /serverApi\.auth\.localBootstrap\(\)/);
   }
 });
 

@@ -13,7 +13,7 @@ export default async function HabitsPage() {
 
   if (!user) redirect("/login");
 
-  const data = await serverApi.getInitialData();
+  const data = await serverApi.habits.getInitialData();
   if (!data.user) notFound();
   const { habits } = data;
 

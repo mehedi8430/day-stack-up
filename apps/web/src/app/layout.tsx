@@ -29,7 +29,7 @@ export default async function RootLayout({
     data: { user },
   } = await supabase.auth.getUser();
   const { session: initialFocusSession } = user
-    ? await serverApi.getActiveFocusSession()
+    ? await serverApi.focus.getActive()
     : { session: null };
 
   return (

@@ -3,7 +3,7 @@ import { serverApi } from "@/lib/api/server";
 
 export default async function AnalyticsPage() {
   const year = new Date().getFullYear();
-  const overview = await serverApi.getAnalyticsOverview(
+  const overview = await serverApi.analytics.getOverview(
     `${year}-01-01`,
     `${year}-12-31`,
   );

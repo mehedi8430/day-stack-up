@@ -13,7 +13,7 @@ export default async function HabitMilestonesPage({
 
   let data: MilestoneListResult;
   try {
-    data = await serverApi.getHabitMilestones(habitId);
+    data = await serverApi.milestones.getForHabit(habitId);
   } catch (error) {
     if (
       error instanceof ApiError &&

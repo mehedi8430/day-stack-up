@@ -2,7 +2,7 @@ import { serverApi } from "@/lib/api/server";
 import { SettingsForm } from "./_components/settings-form";
 
 export default async function SettingsPage() {
-  const workGoals = await serverApi.getWorkGoalSettings();
+  const workGoals = await serverApi.settings.getWorkGoals();
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-4 sm:p-8">
