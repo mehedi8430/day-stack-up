@@ -121,6 +121,18 @@ docker compose up --build
 
 The Docker setup retains the `daystackup_pgdata` volume.
 
+## Keep the Render API warm
+
+The [scheduled GitHub Actions workflow](.github/workflows/ping-render-api.yml)
+requests `https://day-stack-up.onrender.com/api/health` every five minutes.
+You can also run it manually from the Actions tab with **Keep Render API warm**.
+The request retries transient errors and allows time for a sleeping service to
+wake up.
+
+This is a best effort workaround. GitHub may delay scheduled workflows, so it
+cannot guarantee that Render will always be warm. An always on Render plan is
+the reliable way to prevent spin down.
+
 ## Project Structure
 
 ```text
