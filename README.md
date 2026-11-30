@@ -1,134 +1,166 @@
 # DayStackUp
 
-A personal productivity system built with **Next.js**, **Prisma**, and **Supabase**. Build consistent habits, track daily progress, plan tasks, use focused work timers, manage milestones, and explore analytics — with multi-user support out of the box.
+A full-stack personal productivity system for building habits, planning focused work, tracking milestones, and reviewing progress. The UI is a Next.js app backed by a NestJS API, Supabase Auth, Prisma, and PostgreSQL.
 
-[![Live Demo](https://daystackup.vercel.app/)](https://daystackup.vercel.app/)
+[Live Demo](https://daystackup.vercel.app/) · [API docs](https://day-stack-up.onrender.com/api/docs) (local)
+
 [![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org)
 [![React](https://img.shields.io/badge/React-19-61dafb)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6)](https://www.typescriptlang.org)
+[![NestJS](https://img.shields.io/badge/NestJS-12-ea2845)](https://nestjs.com)
 [![Prisma](https://img.shields.io/badge/Prisma-7-2D3748)](https://www.prisma.io)
-[![Supabase](https://img.shields.io/badge/Supabase-Postgres_&_Auth-3fcf8e)](https://supabase.com)
+[![Supabase](https://img.shields.io/badge/Supabase-Auth%20%2B%20Postgres-3fcf8e)](https://supabase.com)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-38bdf8)](https://tailwindcss.com)
 
 ## Features
 
-- **Email & password authentication** — sign up, log in, and log out, with protected routes that redirect unauthenticated visitors to the login page.
-- **Multi-user by design** — every query is scoped to the signed-in user, and Postgres Row Level Security is enabled on all tables as defense-in-depth.
-- **Home progress dashboard** — weekly progress, daily check-ins, per-habit progress, and quick links to Calendar, Milestones, Planner, and Analytics.
-- **Habit calendar** — week, month, and rolling 15-day grid views with one-click completion toggles and per-range done counters; habits appear from their creation date, and earlier dates cannot be checked.
-- **Habit categories & goals** — tag each habit with a color-coded category (Health, Mind, Work, Fitness, Other) and a written goal, plus a **weekly target** (every day or N days per week, e.g. "exercise 5 days a week"); target changes take effect from the start of the current Saturday–Friday week, while earlier weeks retain their historical target.
-- **Drag-and-drop ordering** — rearrange habits into the order that works for you.
-- **Habit notes** — click any habit's name to attach free-form notes.
-- **Milestones** — break each habit into tracked milestones with start/target dates, details, resources, and progress statuses.
-- **Daily planner** — plan each day with time-blocked tasks (start time, duration, priority, notes, and a planned → in-progress → done → skipped workflow), plus a month-anchored week strip for a whole-week overview.
-- **Analytics dashboard** — completion rates, per-habit and daily-score charts, time worked from planner tasks, current and best streaks, and a GitHub-style yearly heatmap.
-- **Target-aware progress** — weekly and monthly calculations respect each habit's weekly target, proportional targets, overachievement (>100%), and effective-dated target changes; progress appears on the Home dashboard, Calendar, and Analytics rather than a separate Progress page.
-- **Dark & light mode** — switch themes from the header.
+- Email/password signup, login, logout, protected routes, and per-user data isolation.
+- Home dashboard with target-aware weekly progress and daily habit check-ins.
+- Habit creation and editing with categories, goals, notes, drag-and-drop ordering, and 1–7 day weekly targets.
+- Effective-dated weekly-target history: target changes begin at the current Saturday–Friday week without rewriting earlier progress.
+- Week, month, and rolling 15-day calendar views with creation-date eligibility and range progress counters.
+- Milestone hubs and per-habit milestone management with status, dates, details, resources, and ordering.
+- Daily planner with time blocks, priorities, status workflows, summaries, and a Saturday–Friday weekly strip.
+- Cross-page focus timer with count-up and Pomodoro modes, pause/resume, drag positioning, task links, and persisted session state.
+- Analytics with completion charts, streaks, work-time summaries, habit stability, and a target-aware yearly heatmap.
+- Work-goal settings, dark/light themes, optimistic updates, toasts, responsive navigation, and onboarding UI.
+
+## Architecture
+
+```text
+Browser / Server Components
+           |
+           | Supabase access token
+           v
+Next.js 16 web app (/backend same-origin rewrite)
+           |
+           v
+NestJS API (:3001)
+           |
+           | @prisma/client + @prisma/adapter-pg
+           v
+PostgreSQL (Supabase or local Docker)
+```
+
+- Supabase owns authentication and sessions.
+- The NestJS API owns product data access and verifies Supabase bearer tokens.
+- Every private endpoint uses `SupabaseAuthGuard`; every Prisma product query filters by the authenticated `userId`.
+- RLS policies remain enabled in the migrations as defense-in-depth.
+- `serverApi` is used by server components and `browserApi` by client mutations. Both forward the access token.
+- The API exposes liveness and database-readiness endpoints plus Swagger at `/api/docs`.
+
+For the complete behavior specification, see [docs/all_features.md](docs/all_features.md) and [docs/analytics-progress.md](docs/analytics-progress.md).
 
 ## Tech Stack
 
-| Layer           | Technology                         |
-| --------------- | ---------------------------------- |
-| Framework       | Next.js 16 (App Router) · React 19 · NestJS 12 |
-| Language        | TypeScript                         |
-| Database & Auth | Supabase (Postgres + Auth)         |
-| Data access     | Prisma Client + `@prisma/adapter-pg` (NestJS API only) |
-| Schema & migrations | Prisma (`prisma/schema.prisma`) |
-| Client state    | Zustand                            |
-| Styling         | Tailwind CSS v4                    |
-| UI components   | shadcn/ui (Radix primitives)       |
-| Charts          | Recharts                           |
-| Drag & drop     | dnd-kit                            |
-| Dates           | date-fns                           |
+| Layer | Technology |
+| --- | --- |
+| Web | Next.js 16, React 19, TypeScript |
+| API | NestJS 12, Zod, Swagger |
+| Auth | Supabase Auth |
+| Database | PostgreSQL, Prisma 7 |
+| Data access | `@prisma/client` + `@prisma/adapter-pg` in the NestJS API |
+| State | Zustand, TanStack Query |
+| Styling | Tailwind CSS v4, shadcn/ui, Radix primitives |
+| Charts and interaction | Recharts, dnd-kit, date-fns |
 
 ## Getting Started
 
 ### Prerequisites
 
 - Node.js 20.19+ or 22.12+
-- A free [Supabase](https://supabase.com) account
+- npm
+- Docker and Docker Compose for the local database, or a Supabase project
 
-### 1. Set Up Supabase
+### 1. Configure Supabase
 
-1. Create a new project at [supabase.com](https://supabase.com).
-2. Set up the database schema: the schema and RLS migrations live in `prisma/migrations/`. Put the Supabase Postgres connection string in `SUPABASE_DATABASE_URL` in `.env`, then apply the migrations with `npm run db:deploy`. The Prisma CLI reads `.env` via `dotenv/config` (it does **not** read `.env.local`). Prisma uses `DATABASE_URL` when set and falls back to `SUPABASE_DATABASE_URL`; locally, `DATABASE_URL` points at Docker Postgres. For production, configure `SUPABASE_DATABASE_URL` as a deployment secret and set `LOCAL_AUTH_BOOTSTRAP=0` (or leave it unset).
-   - Use the **Session Pooler** connection string (Supabase → **Connect → Session pooler**, host `aws-0-[region].pooler.supabase.com`). Supabase's direct host (`db.[project-ref].supabase.co`) is **IPv6-only**, so it fails with `P1001: Can't reach database server` on IPv4-only networks.
-   - If the database **already has these tables** (e.g. migrated from the old `supabase/migrations`), do not re-run the create migrations. Baseline the existing history once instead, then deploy:
-     ```bash
-     for m in 20261013090000_auth_bootstrap 20261013100000_init 20261013110000_constraints 20261013120000_rls; do
-       npx prisma migrate resolve --applied "$m"
-     done
-     npm run db:deploy
-     ```
-     This only records the migrations as applied; it does not run their SQL or touch existing data.
-3. Under **Authentication → Providers**, enable **Email/Password**.
-4. From **Project Settings → API**, copy your project URL and anon key. The API verifies each user's Supabase access token; no service role key is required.
+1. Create a project at [supabase.com](https://supabase.com).
+2. Enable Email/Password under **Authentication → Providers**.
+3. Copy the project URL and anonymous key from **Project Settings → API**.
+4. For production, use a Supabase session-pooler connection string for `SUPABASE_DATABASE_URL`. Supabase direct database hosts may be IPv6-only.
 
-### 2. Configure Environment Variables
+### 2. Configure environment variables
 
-Copy `.env.example` to `.env` and fill in your Supabase credentials:
+Copy the example file:
 
 ```bash
 cp -n .env.example .env
 ```
 
-| Variable                        | Description                                                                          |
-| ------------------------------- | ------------------------------------------------------------------------------------ |
-| `NEXT_PUBLIC_SUPABASE_URL`      | Your Supabase project URL                                                            |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public anonymous key                                                                 |
-| `DATABASE_URL`                  | Postgres connection string; takes precedence when set (local Docker Postgres in dev) |
-| `SUPABASE_DATABASE_URL`         | Supabase Postgres string (prefer the Session Pooler IPv4 host); used when `DATABASE_URL` is not set |
-| `LOCAL_AUTH_BOOTSTRAP`          | Set to `1` only for local Docker Postgres; read by the API bootstrap endpoint. Set to `0` or leave unset in production. |
-| `API_BASE_URL`                  | Origin of the NestJS API (`http://localhost:3001` locally; overridden in Docker). The web client appends `/api`; set it before `next build` because the `/backend` rewrite is resolved at build time. |
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous/public key |
+| `DATABASE_URL` | Prisma database URL; takes precedence and is used by local Docker |
+| `SUPABASE_DATABASE_URL` | Supabase/Postgres URL used when `DATABASE_URL` is unset |
+| `API_BASE_URL` | NestJS origin, for example `http://localhost:3001`; the web client appends `/api` |
+| `LOCAL_AUTH_BOOTSTRAP` | Set to `1` only for local Docker; leave unset or `0` with real Supabase data |
+| `API_PORT` | Optional API listen port, default `3001` |
 
-### 3. Install and Run
+The Prisma CLI reads `.env`, not `.env.local`. `prisma.config.ts` also tolerates missing database variables during build-time client generation.
 
-Supabase Auth owns sessions, the Next.js app renders the UI, and the NestJS API owns product data access through the shared Prisma schema. The API exposes liveness, a read-only database readiness check, authenticated feature endpoints, and Swagger docs at `/api/docs`. Start local Postgres (Docker), generate Prisma Client, and apply the existing migrations:
+### 3. Run locally
 
 ```bash
 npm install
-docker compose up -d db   # local Postgres 16 on :5432
-npm run prisma:generate   # build the Prisma Client used by the API
-npm run db:deploy         # apply migrations to the local database
+docker compose up -d db
+npm run prisma:generate
+npm run db:deploy
+npm run dev
 ```
 
-Run `npm run dev` to start the Next.js app and NestJS API together. Next.js uses port 3000 (or the next available port); the API uses port 3001. Set `API_PORT` to use another API port if needed. Stop any Docker web/API containers first if they already occupy those ports. Open [http://localhost:3000](http://localhost:3000) — you'll be redirected to `/login`. Create an account via **Sign up**, then track habits from Home or open the calendar at `/calendar`. Visit [http://localhost:3000/architecture-demo](http://localhost:3000/architecture-demo) to see Next.js call `GET http://localhost:3001/api/health`. For local auth to work against the Docker database, keep `LOCAL_AUTH_BOOTSTRAP=1` in `.env`: the API reads it when the login route calls `POST /api/auth/local-bootstrap`, mirroring the signed-in Supabase user into the local `auth.users` stub required by the `user_id` foreign keys.
+Open [http://localhost:3000](http://localhost:3000). The Next.js app uses port 3000 and the API uses port 3001. Create an account with `/signup`, then use Home or `/calendar`.
 
-To run the web app, NestJS API, and Postgres together in Docker, use `docker compose up --build`. The existing `daystackup_pgdata` database volume is retained.
+For local Docker auth, `LOCAL_AUTH_BOOTSTRAP=1` allows the guarded API bootstrap route to mirror a Supabase-authenticated user into the local `auth.users` stub. Do not enable this when pointing at real Supabase data.
+
+To run the web app, API, and database entirely with Docker:
+
+```bash
+docker compose up --build
+```
+
+The Docker setup retains the `daystackup_pgdata` volume.
 
 ## Project Structure
 
-```
+```text
 apps/
 ├── web/
-│   ├── src/              # Next.js UI, API clients, and shared code
-│   ├── public/           # Static assets
-│   └── scripts/          # Existing tests and root-env-aware Next.js runner
+│   └── src/
+│       ├── app/             # Pages and auth routes
+│       ├── components/      # Shared UI
+│       ├── lib/api/         # API contracts and clients
+│       └── stores/          # Zustand client state
 └── api/
-    └── src/              # NestJS API (auth, feature endpoints, and shared Prisma access)
+    └── src/
+        ├── auth/            # Supabase verification and guard
+        ├── common/          # Shared schemas and contracts
+        ├── database/        # Shared Prisma service
+        └── features/        # Habits, planner, focus, milestones, settings, analytics
 prisma/
-├── schema.prisma        # Schema source of truth
-└── migrations/          # Migration history (tables, constraints, RLS)
+├── schema.prisma            # Database schema source of truth
+└── migrations/              # PostgreSQL, RLS, and constraint migrations
+docs/                        # Feature and progress-calculation documentation
 ```
 
 ## Available Scripts
 
-| Command               | Description                                                  |
-| --------------------- | ------------------------------------------------------------ |
-| `npm run dev`         | Generate Prisma Client and start Next.js (:3000) and NestJS (:3001) together |
-| `npm run dev:api`     | Start NestJS in watch mode on port 3001 (run `prisma:generate` after schema changes) |
-| `npm run build`       | Generate Prisma Client and build both workspaces             |
-| `npm start`           | Serve the Next.js production build                           |
-| `npm run start:api`   | Serve the NestJS production build                            |
-| `npm run lint`        | Lint both workspaces                                         |
-| `npm run db:migrate`  | Create/apply a migration in local dev (`prisma migrate dev`); requires `DATABASE_URL` |
-| `npm run db:deploy`   | Apply pending migrations (`prisma migrate deploy`)           |
-| `npm run db:status`   | Show migration status (`prisma migrate status`)              |
-| `npm run db:studio`   | Open Prisma Studio (`prisma studio`)                         |
-| `npm run db:validate` | Validate `prisma/schema.prisma`                              |
-| `npm run test`        | Run web calculation tests and NestJS unit tests              |
-| `npm run test:e2e:api`| Run NestJS liveness, readiness, and auth-boundary HTTP tests   |
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the Next.js app and NestJS API together |
+| `npm run dev:web` | Generate Prisma Client and start only Next.js |
+| `npm run dev:api` | Start the NestJS API in watch mode |
+| `npm run build` | Generate Prisma Client and build both workspaces |
+| `npm start` | Serve the Next.js production build |
+| `npm run start:api` | Serve the NestJS production build |
+| `npm run lint` | Lint both workspaces |
+| `npm run test` | Run web calculation tests and NestJS unit tests |
+| `npm run test:e2e:api` | Run API liveness, readiness, and auth-boundary tests |
+| `npm run prisma:generate` | Generate Prisma Client |
+| `npm run db:migrate` | Create/apply a migration with `prisma migrate dev` |
+| `npm run db:deploy` | Apply pending migrations |
+| `npm run db:status` | Show migration status |
+| `npm run db:studio` | Open Prisma Studio |
+| `npm run db:validate` | Validate `prisma/schema.prisma` |
 
-`prisma migrate dev` uses `DATABASE_URL`, falling back to `SUPABASE_DATABASE_URL` when it is unset. Keep `DATABASE_URL` pointed at the local Docker database when creating migrations — do not run `db:migrate` against Supabase. Use `npm run db:deploy` for the Supabase database.
-
-The production build runs `prisma generate` first, so the generated client exists on a fresh install before the API compiles. The NestJS API reads `DATABASE_URL` or `SUPABASE_DATABASE_URL` through `@nestjs/config`, connects with `@prisma/adapter-pg`, verifies Supabase bearer tokens, scopes every product query by the authenticated `userId`, and exposes `GET /api/health/database` for a read-only `SELECT 1` check. No migration is needed for this integration.
+Use `DATABASE_URL` for local migrations. Keep migration development pointed at Docker/Postgres locally, and use `npm run db:deploy` for the Supabase database. Never run migrations from the API workspace.
