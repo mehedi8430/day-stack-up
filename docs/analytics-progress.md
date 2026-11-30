@@ -1,8 +1,9 @@
 # Home & Analytics Progress
 
 This note explains how the Home progress card and `/analytics` metrics are
-derived. The shared calculations live in `src/lib/habit-progress.ts`; date and
-streak helpers live in `src/lib/date.ts`.
+derived. The shared calculations live in
+`apps/web/src/lib/habit-progress.ts`; date and streak helpers live in
+`apps/web/src/lib/date.ts`.
 
 ## Shared progress rules
 
@@ -19,7 +20,7 @@ streak helpers live in `src/lib/date.ts`.
   across habits, then calculate `completed / target × 100`. This weights habits
   by their goals and can exceed 100% when goals are exceeded.
 - A missing or zero target produces `N/A` in analytics. Achievement levels use
-  the shared thresholds in `src/lib/date.ts`.
+  the shared thresholds in `apps/web/src/lib/date.ts`.
 
 ## Home dashboard
 
@@ -55,15 +56,16 @@ The Week, Month, and Year selector controls the main completion KPI and charts:
 | Habit Stability | Weekly completion counts for up to 12 completed Saturday–Friday weeks. The current week and the habit's creation week are excluded. Stability describes variation in counts, not goal attainment: fewer than four weeks is Building, zero average is Inactive; otherwise standard deviation ≤1.25 is High, ≤2.25 is Moderate, and higher is Low. |
 | Time Worked | Sum of planner task `durationMinutes`: minutes entered manually in the task editor plus whole minutes persisted by focus sessions; task status does not affect the total. Focus time is synced incrementally — each pause, finish, switch, or 60-second heartbeat adds newly completed whole minutes, and sub-minute remainders carry forward to the next sync, so repeated pauses cannot double-count. User-configurable work goals (default: 8 hours/day and 5 qualifying days/week) are stored in the extensible user-settings table. A qualifying day reaches the saved daily target; the weekly hours target is daily target × qualifying days. Weeks run Saturday–Friday. Month view summarizes logged hours, qualifying days, and average time per day with logged time; the chart can group by day or Saturday–Friday weeks. Year view groups logged time by month. Daily charts show the configured target line. Tasks with recorded time cannot be moved to another day, and tasks with an unfinished focus session cannot be moved or deleted, preserving the date associated with the work. |
 
-The analytics page receives user-scoped habits, completions, schedules, and
-planner tasks and work goals from server actions. It uses shared progress
+The analytics page receives user-scoped habits, completions, schedules, planner
+tasks, and work goals from the authenticated API overview endpoint. It uses shared progress
 helpers for rates; charts format those results rather than defining separate
 progress rules.
 
 ## Settings
 
 `user_settings` stores user-owned JSON values by key. Add new settings by
-registering a stable key and a typed parser/default in `src/lib/settings.ts`,
-then read and update that key through authenticated server actions. This keeps
+registering a stable key and a typed parser/default in
+`apps/web/src/lib/settings.ts`,
+then read and update that key through the authenticated settings API. This keeps
 future preferences out of feature-specific table columns while retaining
 per-user query scoping and RLS.
