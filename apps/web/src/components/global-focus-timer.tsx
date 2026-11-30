@@ -1,18 +1,13 @@
 "use client";
 
 import * as React from "react";
-import type { FocusSession } from "@/lib/api/contracts";
 import { browserApi } from "@/lib/api/browser";
 import { useFocusStore } from "@/stores/focus.store";
 import { FinishFocusDialog } from "@/app/planner/_components/focus-dialogs";
 import { PlannerTimerBar } from "@/app/planner/_components/planner-timer-bar";
 import { FocusPomodoroDialog } from "@/app/planner/_components/focus-pomodoro-dialog";
 
-export function GlobalFocusTimer({
-  initialFocusSession,
-}: {
-  initialFocusSession: FocusSession | null;
-}) {
+export function GlobalFocusTimer() {
   const initializeFocus = useFocusStore((state) => state.initialize);
   const resetFocus = useFocusStore((state) => state.reset);
   const activeFocusStatus = useFocusStore(
@@ -21,24 +16,28 @@ export function GlobalFocusTimer({
 
   React.useEffect(() => {
     let active = true;
-    initializeFocus(initialFocusSession);
+    initializeFocus(null);
 
     void browserApi.focus
       .getActive()
       .then(({ session }) => {
         if (!active) return;
         const current = useFocusStore.getState().activeSession;
-        if (current?.id === initialFocusSession?.id) {
+        if (current === null) {
           initializeFocus(session);
         }
       })
-      .catch(() => {});
+      .catch((error: unknown) => {
+        if (active) {
+          console.error("Could not load the active focus session", error);
+        }
+      });
 
     return () => {
       active = false;
       resetFocus();
     };
-  }, [initialFocusSession, initializeFocus, resetFocus]);
+  }, [initializeFocus, resetFocus]);
 
   React.useEffect(() => {
     if (activeFocusStatus !== "running") return;

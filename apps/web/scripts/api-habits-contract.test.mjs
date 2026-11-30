@@ -9,7 +9,7 @@ const apiTest = process.env.API_E2E === '1' && baseUrl ? it : it.skip;
 const webRoot = path.resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 
 const migratedHabitSurfaces = [
-  "src/app/page.tsx",
+  "src/app/(home)/page.tsx",
   "src/app/calendar/page.tsx",
   "src/app/habits/page.tsx",
   "src/app/analytics/page.tsx",

@@ -6,7 +6,6 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { QueryProvider } from "@/components/query-provider";
 import { AppHeader } from "@/components/app-header";
 import { GlobalFocusTimer } from "@/components/global-focus-timer";
-import { serverApi } from "@/lib/api/server";
 import { createClient } from "@/lib/supabase/server";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-geist-sans" });
@@ -28,9 +27,6 @@ export default async function RootLayout({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const { session: initialFocusSession } = user
-    ? await serverApi.focus.getActive()
-    : { session: null };
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -45,9 +41,7 @@ export default async function RootLayout({
               <main className={`container ${user ? "pb-20 lg:pb-0" : ""}`}>
                 {children}
               </main>
-              {user && (
-                <GlobalFocusTimer initialFocusSession={initialFocusSession} />
-              )}
+              {user && <GlobalFocusTimer />}
             </div>
             <Toaster position="top-center" richColors closeButton />
           </QueryProvider>
