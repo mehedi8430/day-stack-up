@@ -21,6 +21,7 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { buildTimeWorkedData, getActualWorkedMinutes } from "@/lib/time-worked";
 import { getYearDays, toKey } from "@/lib/date";
@@ -45,6 +46,34 @@ function formatDuration(mins: number): string {
   return m === 0 ? `${h}h` : `${h}h ${m}m`;
 }
 
+const skeletonBarHeights = [38, 62, 45, 76, 52, 68, 34, 58, 48, 72, 42, 56];
+
+function TimeWorkedChartSkeleton({ pointCount }: { pointCount: number }) {
+  return (
+    <div
+      className="absolute inset-0 z-10 bg-card"
+      role="status"
+      aria-live="polite"
+    >
+      <div
+        className="flex h-full items-end gap-px border-b border-muted pb-6 pl-8"
+        aria-hidden="true"
+      >
+        {Array.from({ length: pointCount }, (_, index) => (
+          <Skeleton
+            key={index}
+            className="min-w-0 flex-1 rounded-t-sm"
+            style={{
+              height: `${skeletonBarHeights[index % skeletonBarHeights.length]}%`,
+            }}
+          />
+        ))}
+      </div>
+      <span className="sr-only">Loading time worked chart…</span>
+    </div>
+  );
+}
+
 interface TimeWorkedChartProps {
   view: AnalyticsView;
   yearCursor: number;
@@ -52,6 +81,7 @@ interface TimeWorkedChartProps {
   tasks: PlannerTask[];
   today: Date;
   workGoals: WorkGoalSettings;
+  isLoading?: boolean;
 }
 
 export function TimeWorkedChart({
@@ -61,6 +91,7 @@ export function TimeWorkedChart({
   tasks,
   today,
   workGoals,
+  isLoading = false,
 }: TimeWorkedChartProps) {
   const [chartType, setChartType] = React.useState<"bar" | "line">("bar");
   const [monthGranularity, setMonthGranularity] =
@@ -341,7 +372,7 @@ export function TimeWorkedChart({
             </div>
           </div>
         )}
-        <div className="h-75 w-full">
+        <div className="relative h-75 w-full" aria-busy={isLoading}>
           <ResponsiveContainer width="100%" height="100%">
             {chartType === "bar" ? (
               <BarChart data={data} margin={{ left: -10, right: 10 }}>
@@ -454,6 +485,7 @@ export function TimeWorkedChart({
               </LineChart>
             )}
           </ResponsiveContainer>
+          {isLoading && <TimeWorkedChartSkeleton pointCount={data.length} />}
         </div>
       </CardContent>
     </Card>
