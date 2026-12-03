@@ -1,8 +1,15 @@
 import { format } from "date-fns";
-import { formatDayShort, getMonthBuckets, getWeekChunks, toKey } from "@/lib/date";
+import {
+  formatDayShort,
+  getMonthBuckets,
+  getWeekChunks,
+  getYearDays,
+  toKey,
+} from "@/lib/date";
 import type { PlannerTask } from "@/lib/planner-types";
 
 export type TimeWorkedGranularity = "day" | "week";
+export type TimeWorkedYearGranularity = "month" | "week";
 
 export interface TimeWorkedPoint {
   date?: string;
@@ -19,6 +26,7 @@ interface BuildTimeWorkedDataArgs {
   days: Date[];
   tasks: PlannerTask[];
   monthGranularity?: TimeWorkedGranularity;
+  yearGranularity?: TimeWorkedYearGranularity;
 }
 
 function workedMinutes(tasks: PlannerTask[], date: string): number {
@@ -48,8 +56,32 @@ export function buildTimeWorkedData({
   days,
   tasks,
   monthGranularity = "week",
+  yearGranularity = "month",
 }: BuildTimeWorkedDataArgs): TimeWorkedPoint[] {
   if (view === "year") {
+    if (yearGranularity === "week") {
+      // Saturday-start weeks that overlap the year. The first and last chunks
+      // hold only the year's days, so the bars still sum to the year total.
+      return getWeekChunks(getYearDays(yearCursor)).map((chunk) => {
+        const weekStart = chunk[0];
+        const weekEnd = chunk[chunk.length - 1];
+        const mins = chunk.reduce(
+          (sum, d) => sum + workedMinutes(tasks, toKey(d)),
+          0,
+        );
+        return {
+          ...point(
+            `${format(weekStart, "MMM d")}–${format(
+              weekEnd,
+              "MMM d, yyyy",
+            )} (days in this year)`,
+            mins,
+          ),
+          week: format(weekStart, "MMM d"),
+        };
+      });
+    }
+
     return getMonthBuckets(yearCursor).map((monthDays, m) => {
       const mins = monthDays.reduce(
         (sum, d) => sum + workedMinutes(tasks, toKey(d)),

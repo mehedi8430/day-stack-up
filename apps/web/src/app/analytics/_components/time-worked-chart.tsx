@@ -35,6 +35,7 @@ import {
   AnalyticsView,
   TimeWorkedGranularity,
   TimeWorkedPoint,
+  TimeWorkedYearGranularity,
 } from "./analytics-types";
 
 function formatDuration(mins: number): string {
@@ -64,7 +65,10 @@ export function TimeWorkedChart({
   const [chartType, setChartType] = React.useState<"bar" | "line">("bar");
   const [monthGranularity, setMonthGranularity] =
     React.useState<TimeWorkedGranularity>("week");
+  const [yearGranularity, setYearGranularity] =
+    React.useState<TimeWorkedYearGranularity>("month");
   const isMonthView = view === "month";
+  const isYearView = view === "year";
   const isMonthWeekView = isMonthView && monthGranularity === "week";
   const dailyTargetMinutes = workGoals.dailyTargetMinutes;
   const dailyTargetHours = dailyTargetMinutes / 60;
@@ -79,13 +83,16 @@ export function TimeWorkedChart({
         days,
         tasks,
         monthGranularity,
+        yearGranularity,
       }),
-    [view, yearCursor, days, tasks, monthGranularity],
+    [view, yearCursor, days, tasks, monthGranularity, yearGranularity],
   );
 
   const description =
     view === "year"
-      ? `Logged actual hours in each month of ${yearCursor}`
+      ? yearGranularity === "week"
+        ? `Logged actual hours per Saturday–Friday week in ${yearCursor}`
+        : `Logged actual hours in each month of ${yearCursor}`
       : view === "week"
         ? "Logged actual hours per day this Saturday–Friday week"
         : monthGranularity === "week"
@@ -93,7 +100,13 @@ export function TimeWorkedChart({
           : "Logged actual hours per day this month";
 
   const xAxisKey =
-    view === "year" ? "month" : isMonthWeekView ? "week" : "date";
+    view === "year"
+      ? yearGranularity === "week"
+        ? "week"
+        : "month"
+      : isMonthWeekView
+        ? "week"
+        : "date";
   const todayKey = toKey(today);
   const periodDays = view === "year" ? getYearDays(yearCursor) : days;
   const elapsedDays = periodDays.filter((day) => toKey(day) <= todayKey);
@@ -179,6 +192,29 @@ export function TimeWorkedChart({
             </Link>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            {isYearView && (
+              <Tabs
+                value={yearGranularity}
+                onValueChange={(v) =>
+                  setYearGranularity(v as TimeWorkedYearGranularity)
+                }
+              >
+                <TabsList className="h-8 sm:h-10">
+                  <TabsTrigger
+                    className="text-xs sm:text-sm px-2 sm:px-3"
+                    value="month"
+                  >
+                    Monthly
+                  </TabsTrigger>
+                  <TabsTrigger
+                    className="text-xs sm:text-sm px-2 sm:px-3"
+                    value="week"
+                  >
+                    Weekly
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+            )}
             {isMonthView && (
               <Tabs
                 value={monthGranularity}
