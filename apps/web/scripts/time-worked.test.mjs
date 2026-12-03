@@ -104,3 +104,31 @@ test("year view builds one point per month", () => {
   assert.equal(points[0].full, "January 2026");
   assert.equal(points[0].hours, 2);
 });
+
+test("year view can build one point per Saturday-start week", () => {
+  const points = buildTimeWorkedData({
+    view: "year",
+    yearCursor: 2026,
+    yearGranularity: "week",
+    days: [],
+    tasks: [
+      task("2026-01-01", 30),
+      task("2026-01-03", 60),
+      task("2026-01-15", 90),
+      task("2025-12-31", 120),
+    ],
+  });
+
+  // 2026 starts on a Thursday, so the first bucket holds Jan 1-2.
+  assert.equal(points.length, 53);
+  assert.ok(points.every((point) => point.week && point.month === undefined));
+  assert.equal(points[0].week, "Jan 1");
+  assert.equal(points[0].hours, 0.5);
+  assert.equal(points[1].week, "Jan 3");
+  assert.equal(points[1].hours, 1);
+  assert.equal(
+    points.reduce((sum, point) => sum + point.mins, 0),
+    180,
+    "weeks only count days inside the selected year",
+  );
+});

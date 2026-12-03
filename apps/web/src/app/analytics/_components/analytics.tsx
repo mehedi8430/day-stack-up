@@ -87,15 +87,26 @@ export function Analytics({
     return [toKey(days[0]), toKey(days[days.length - 1])];
   }, [view, yearCursor, days]);
 
+  const requestedRangeKey = `${from}|${to}`;
+  const [loadedRangeKey, setLoadedRangeKey] =
+    React.useState(requestedRangeKey);
+  const isLoadingPlannerTasks = loadedRangeKey !== requestedRangeKey;
+
   React.useEffect(() => {
     if (!from || !to) return;
     let cancelled = false;
+    const requestedKey = `${from}|${to}`;
     browserApi.planner
       .getTasks(from, to)
       .then((res) => {
-        if (!cancelled) setPlannerTasks(res.tasks);
+        if (!cancelled) {
+          setPlannerTasks(res.tasks);
+          setLoadedRangeKey(requestedKey);
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setLoadedRangeKey(requestedKey);
+      });
     return () => {
       cancelled = true;
     };
@@ -335,6 +346,7 @@ export function Analytics({
           tasks={plannerTasks}
           today={today}
           workGoals={workGoals}
+          isLoading={isLoadingPlannerTasks}
         />
       </div>
     );
@@ -383,6 +395,7 @@ export function Analytics({
         tasks={plannerTasks}
         today={today}
         workGoals={workGoals}
+        isLoading={isLoadingPlannerTasks}
       />
 
       {view === "year" && <MonthlyCompletionChart data={monthlyChartData} />}

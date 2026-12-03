@@ -1,7 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 import { describe, expect, it, vi } from 'vitest';
-import type { PrismaService } from '../database/prisma.service.js';
-import { AuthController } from './auth.controller.js';
+import type { PrismaService } from '../../database/prisma.service.js';
+import { AuthController } from '../auth.controller.js';
 
 describe('AuthController', () => {
   it('returns the current authenticated user', () => {

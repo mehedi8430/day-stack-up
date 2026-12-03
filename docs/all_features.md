@@ -93,7 +93,7 @@ The planner timer is a task-linked work timer. Start it from the play control on
   - Achievement level badge for the selected period's completion rate
   - **30-day consistency** compared with the previous 30 days
   - Active habit count
-  - **Time Worked** — user-configurable daily hours and weekly qualifying-day goals (default 8 hours and 5 days); monthly logged hours, qualifying workdays, and average time per logged day; charts group by day, Saturday–Friday week, or month and support Bar/Line toggles
+  - **Time Worked** — user-configurable daily hours and weekly qualifying-day goals (default 8 hours and 5 days); monthly logged hours, qualifying workdays, and average time per logged day; charts group by day, Saturday–Friday week, or month and support Bar/Line toggles; year view can switch between weekly and monthly bars
   - **Monthly Completion chart** (year view) — monthly completion against each month's eligible target
   - **Per-Habit Completion bar chart** — color-coded by category, compared with each habit's eligible target
   - **Daily Score chart** — daily completions compared with eligible target shares; switch between Bar and Line views

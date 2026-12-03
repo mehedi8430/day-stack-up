@@ -1,8 +1,8 @@
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import type { AuthenticatedUser } from './auth.types.js';
-import { SupabaseAuthGuard } from './supabase-auth.guard.js';
-import type { SupabaseAuthService } from './supabase-auth.service.js';
+import type { AuthenticatedUser } from '../auth.types.js';
+import { SupabaseAuthGuard } from '../supabase-auth.guard.js';
+import type { SupabaseAuthService } from '../supabase-auth.service.js';
 
 const user: AuthenticatedUser = { id: 'user-1', email: 'user@example.com' };
 
