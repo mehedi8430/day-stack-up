@@ -17,11 +17,10 @@ export function WeeklyProgressCard({
   weeklyRate,
   habitCount,
 }: WeeklyProgressCardProps) {
-  const level =
-    now && weeklyRate.target > 0 ? getLevel(percentage) : null;
+  const level = now && weeklyRate.target > 0 ? getLevel(percentage) : null;
 
   return (
-    <section className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-violet-100 via-card to-amber-100 p-5 text-foreground shadow-lg shadow-violet-900/15 dark:from-violet-500/30 dark:via-card dark:to-amber-500/20 dark:text-white sm:rounded-3xl sm:p-7">
+    <section className="relative isolate -mx-4 overflow-hidden rounded-none bg-gradient-to-br from-violet-100 via-card to-amber-100 p-5 text-foreground shadow-lg shadow-violet-900/15 dark:from-violet-500/30 dark:via-card dark:to-amber-500/20 dark:text-white sm:mx-0 sm:rounded-3xl sm:p-7">
       <div
         className="pointer-events-none absolute -right-10 -top-12 -z-10 size-44 rounded-full bg-white/50 blur-2xl dark:bg-white/10 sm:size-60"
         aria-hidden="true"
