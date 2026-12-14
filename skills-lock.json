@@ -42,6 +42,13 @@
       "source": "jsmastery-pro/skills",
       "sourceType": "github"
     },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
     "scope": {
       "commit": "43b69e44c9ca905fe3a3418ccdf4102255e20d40",
       "computedHash": "384dbf12c45824c6a4f676b954ce2fd9b9746fa714f781a25c567ef32400298e",
