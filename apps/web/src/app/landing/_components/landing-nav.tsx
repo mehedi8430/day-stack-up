@@ -12,7 +12,7 @@ export function LandingNav({ isAuthed }: { isAuthed: boolean }) {
       }}
     >
       <div className="mx-auto flex h-16 w-full max-w-[80rem] items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
-        <Link href="/landing" className="flex shrink-0 items-center gap-2">
+        <Link href="/" className="flex shrink-0 items-center gap-2">
           <Image
             src="/logo.svg"
             alt=""
