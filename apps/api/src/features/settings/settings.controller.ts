@@ -4,10 +4,16 @@ import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import { CurrentUser } from '../../auth/current-user.decorator.js';
 import { SupabaseAuthGuard } from '../../auth/supabase-auth.guard.js';
 import type {
+  ProfileSettings,
+  ProfileSettingsResult,
   WorkGoalSettings,
   WorkGoalSettingsResult,
 } from '../../common/api-contracts.js';
 import { SettingsService } from './settings.service.js';
+import {
+  type SaveProfileDto,
+  saveProfileSchema,
+} from './dto/save-profile.dto.js';
 import {
   type SaveWorkGoalsDto,
   saveWorkGoalsSchema,
@@ -33,5 +39,20 @@ export class SettingsController {
     @Body({ schema: saveWorkGoalsSchema }) body: SaveWorkGoalsDto,
   ): Promise<WorkGoalSettingsResult> {
     return this.settingsService.saveWorkGoals(user, body);
+  }
+
+  @Get('profile')
+  getProfile(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ProfileSettings> {
+    return this.settingsService.getProfile(user);
+  }
+
+  @Put('profile')
+  saveProfile(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body({ schema: saveProfileSchema }) body: SaveProfileDto,
+  ): Promise<ProfileSettingsResult> {
+    return this.settingsService.saveProfile(user, body);
   }
 }
