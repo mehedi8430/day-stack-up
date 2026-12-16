@@ -20,7 +20,6 @@ export default async function HabitsPage() {
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-8">
       <div>
-        {/* <BackButton fallbackHref="/">Go back</BackButton> */}
         <h1 className="text-2xl font-bold tracking-tight">Milestones</h1>
         <p className="text-sm text-muted-foreground">
           Select a habit to manage its milestones and track progress.
@@ -32,7 +31,7 @@ export default async function HabitsPage() {
           <p className="text-sm text-muted-foreground">
             No habits yet.{" "}
             <Link
-              href="/"
+              href="/calendar"
               className="font-medium text-foreground underline underline-offset-4"
             >
               Create your first habit
