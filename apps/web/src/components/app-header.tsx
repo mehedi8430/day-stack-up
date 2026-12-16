@@ -69,7 +69,7 @@ export function AppHeader({
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
-  if (pathname === "/landing") {
+  if (pathname === "/" && !isAuthorized) {
     return null;
   }
 
