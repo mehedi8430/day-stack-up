@@ -10,7 +10,7 @@ import type {
   PlannerTask,
   PlannerTaskPatch,
 } from "@/lib/planner-types";
-import type { WorkGoalSettings } from "@/lib/settings";
+import type { ProfileSettings, WorkGoalSettings } from "@/lib/settings";
 import type { FocusMutationResult, FocusSession } from "@/lib/focus-types";
 
 export type {
@@ -22,6 +22,7 @@ export type {
   PlannerStatus,
   PlannerTask,
   PlannerTaskPatch,
+  ProfileSettings,
   WorkGoalSettings,
   FocusMutationResult,
   FocusSession,
@@ -127,6 +128,11 @@ export type MilestoneResult = { success: true; milestone: HabitMilestone };
 export type WorkGoalSettingsResult = {
   success: true;
   settings: WorkGoalSettings;
+};
+
+export type ProfileSettingsResult = {
+  success: true;
+  profile: ProfileSettings;
 };
 
 export interface PomodoroSettings {
