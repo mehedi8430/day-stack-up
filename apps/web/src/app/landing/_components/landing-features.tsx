@@ -1,51 +1,29 @@
 import {
   CalendarDays,
   ListTodo,
-  ClipboardList,
   BarChart3,
-  Check,
-  Target,
-  Timer,
 } from "lucide-react";
 
 const FEATURES = [
   {
     icon: CalendarDays,
-    title: "Monthly habit calendar",
-    body: "Track every habit on one calendar. Tick a day with a single click, tag habits with color-coded categories and goals, and watch the month fill in as your done counter climbs.",
+    title: "See your habits take shape",
+    body: "Check off a habit in one click, set a weekly target, and see your consistency build across the calendar. Notes and milestones keep the reason behind each habit close by.",
     visual: "calendar",
   },
   {
     icon: ListTodo,
-    title: "Daily planner",
-    body: "Time-block each day with tasks that move through planned, in progress and done. A week strip anchored to the month keeps the whole week in view.",
+    title: "Give the day a workable shape",
+    body: "Keep planned tasks in a simple daily list. Start a timer from any task, then use a count-up session or a 25/5 or 50/10 Pomodoro cycle.",
     visual: "planner",
   },
   {
-    icon: Timer,
-    title: "Focus timer & Pomodoro",
-    body: "Start a count-up timer on any planner task, or switch to a 25/5 or 50/10 Pomodoro cycle when you want structure. Only real focus time is logged.",
-    visual: "focus",
-  },
-  {
-    icon: ClipboardList,
-    title: "Milestones",
-    body: "Break any habit into milestones with start and target dates, status tracking and details — so big goals always have a next step.",
-    visual: "milestones",
-  },
-  {
     icon: BarChart3,
-    title: "Analytics",
-    body: "Completion rates, daily scores, current and best streaks, time worked, and a GitHub-style yearly heatmap. Progress you can actually see.",
+    title: "Know what is working",
+    body: "Review completion, streaks, focus time, and your year at a glance. Personal targets and dated milestones help turn that picture into a next step.",
     visual: "analytics",
   },
-  {
-    icon: Target,
-    title: "Settings & personal goals",
-    body: "Set a daily focus target and minimum qualifying days per week, all in one place for personalizing DayStackUp. More preferences are on the way.",
-    visual: "goals",
-  },
-];
+] as const;
 
 const STEPS = [
   { n: "01", title: "Add your habits", body: "Pick small daily actions, tag them by category, set a goal." },
@@ -55,19 +33,32 @@ const STEPS = [
 
 const BAR_HEIGHTS = ["32%", "46%", "38%", "58%", "50%", "72%", "64%", "84%"];
 
-function FeatureVisual({ kind }: { kind: string }) {
+function FeatureVisual({
+  kind,
+}: {
+  kind: "calendar" | "planner" | "analytics";
+}) {
   if (kind === "calendar") {
+    const activity = [
+      0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0,
+      1, 0, 1, 1, 0, 1,
+    ];
+
     return (
-      <div aria-hidden className="grid size-full grid-cols-14 gap-1.5 place-content-center">
-        {Array.from({ length: 14 }, (_, i) => {
-          const filled = [1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1][i];
-          return (
-            <span
-              key={i}
-              className={`size-4 rounded-[4px] ${filled ? "bg-primary" : "bg-muted"}`}
-            />
-          );
-        })}
+      <div
+        aria-hidden
+        className="grid size-full grid-cols-7 grid-rows-4 place-content-center gap-2 px-5 sm:gap-2.5"
+      >
+        {activity.map((filled, i) => (
+          <span
+            key={i}
+            className={`aspect-square w-full max-w-7 rounded-[5px] ${
+              filled
+                ? "bg-[#246b58] dark:bg-[#5aab87]"
+                : "bg-[#e2eae6] dark:bg-[#30443c]"
+            }`}
+          />
+        ))}
       </div>
     );
   }
@@ -76,63 +67,12 @@ function FeatureVisual({ kind }: { kind: string }) {
       <div aria-hidden className="flex h-full items-center justify-center px-4">
         <div className="flex w-full max-w-56 items-center justify-between rounded-md border bg-background px-2.5 py-1.5 text-xs">
           <span className="flex items-center gap-1.5 text-foreground">
-            <span className="inline-block size-2 rounded-[3px] bg-blue-500" />
+            <span className="inline-block size-2 rounded-[3px] bg-[#246b58]" />
             Deep work
           </span>
-          <span className="rounded-full bg-emerald-500 px-2 py-0.5 font-medium text-white">
+          <span className="rounded-full bg-[#246b58] px-2 py-0.5 font-medium text-white">
             Done
           </span>
-        </div>
-      </div>
-    );
-  }
-  if (kind === "focus") {
-    return (
-      <div aria-hidden className="flex h-full items-center justify-center gap-2 px-4">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-semibold tabular-nums text-amber-700 dark:text-amber-300">
-          <Timer className="size-3.5" />
-          25/5
-        </span>
-        <span className="inline-flex items-center rounded-full bg-muted px-3 py-1 text-xs font-semibold tabular-nums text-muted-foreground">
-          50/10
-        </span>
-      </div>
-    );
-  }
-  if (kind === "goals") {
-    return (
-      <div aria-hidden className="flex h-full flex-col justify-center gap-2 px-5">
-        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-          <span>Daily target</span>
-          <span className="tabular-nums">6h / 8h</span>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-muted">
-          <div className="h-full w-3/4 rounded-full bg-primary" />
-        </div>
-        <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-          <span>Qualifying days</span>
-          <span className="tabular-nums">4 / 5</span>
-        </div>
-      </div>
-    );
-  }
-  if (kind === "milestones") {
-    return (
-      <div aria-hidden className="flex h-full flex-col justify-center gap-2 px-4">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="inline-flex size-4 items-center justify-center rounded-[4px] bg-emerald-500 text-white">
-            <Check className="size-3" />
-          </span>
-          Weekly runs
-        </div>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="inline-flex size-4 items-center justify-center rounded-[4px] bg-emerald-500 text-white">
-            <Check className="size-3" />
-          </span>
-          15K week
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-muted">
-          <div className="h-full w-[62%] rounded-full bg-primary" />
         </div>
       </div>
     );
@@ -145,7 +85,7 @@ function FeatureVisual({ kind }: { kind: string }) {
       {BAR_HEIGHTS.map((h, i) => (
         <span
           key={i}
-          className="w-3 rounded-t-[3px] bg-primary"
+          className="w-3 rounded-t-[3px] bg-[#246b58] dark:bg-[#5aab87]"
           style={{ height: h }}
         />
       ))}
@@ -155,55 +95,65 @@ function FeatureVisual({ kind }: { kind: string }) {
 
 export function LandingFeatures() {
   return (
-    <section id="features" className="scroll-mt-16 py-12 sm:py-16">
-      <div className="text-center">
-        <p className="text-sm font-medium uppercase tracking-widest text-muted-foreground">
-          Features
+    <section id="features" className="scroll-mt-20 py-14 sm:py-20">
+      <div className="max-w-2xl">
+        <p className="text-sm font-semibold text-[#246b58] dark:text-[#83c4a8]">
+          Built around real days
         </p>
-        <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-          Everything you need to keep the streak alive
+        <h2 className="mt-3 text-3xl font-semibold leading-tight tracking-[-0.035em] sm:text-4xl">
+          A simple loop: show up, focus, reflect.
         </h2>
-        <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
-          One app for habits, daily planning, long-running goals and the
-          numbers behind them — all scoped to you, all in one place.
+        <p className="mt-4 max-w-xl leading-7 text-[#52645d] dark:text-[#b6c8c0]">
+          Keep the small commitments and the bigger picture together, without
+          turning your day into another project to manage.
         </p>
       </div>
 
-      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map((f) => {
-          const Icon = f.icon;
+      <div className="mt-10 grid gap-4 lg:grid-cols-3">
+        {FEATURES.map((feature) => {
+          const Icon = feature.icon;
           return (
-            <div
-              key={f.title}
-              className="rounded-2xl border bg-card p-6 transition-shadow hover:shadow-md"
+            <article
+              key={feature.title}
+              className="flex min-h-[22rem] flex-col border-t-2 border-[#b8cec3] pt-5 dark:border-[#456555]"
             >
-              <div className="flex items-center gap-3">
-                <span className="inline-flex size-10 items-center justify-center rounded-lg bg-primary/10">
-                  <Icon className="size-5" />
-                </span>
-                <h3 className="font-semibold tracking-tight">{f.title}</h3>
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                {f.body}
+              <span className="inline-flex size-10 items-center justify-center rounded-full bg-[#e2eee8] text-[#246b58] dark:bg-[#263a32] dark:text-[#83c4a8]">
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
+              <h3 className="mt-5 text-xl font-semibold tracking-tight">
+                {feature.title}
+              </h3>
+              <p className="mt-2 max-w-sm text-sm leading-6 text-[#52645d] dark:text-[#b6c8c0]">
+                {feature.body}
               </p>
-              <div className="mt-4 h-20 rounded-lg bg-muted/50">
-                <FeatureVisual kind={f.visual} />
+              <div className="mt-auto flex h-28 items-center justify-center pt-5">
+                <FeatureVisual kind={feature.visual} />
               </div>
-            </div>
+            </article>
           );
         })}
       </div>
 
-      <div className="mt-12 grid gap-6 rounded-2xl border bg-muted/40 p-6 sm:grid-cols-3 sm:p-8">
-        {STEPS.map((s) => (
-          <div key={s.n}>
-            <span className="text-sm font-semibold tabular-nums text-muted-foreground">
-              {s.n}
-            </span>
-            <h3 className="mt-1 font-semibold tracking-tight">{s.title}</h3>
-            <p className="mt-1.5 text-sm text-muted-foreground">{s.body}</p>
-          </div>
-        ))}
+      <div
+        id="how-it-works"
+        className="mt-16 scroll-mt-20 border-t border-[#dce6e1] pt-8 dark:border-[#2b3d38] sm:mt-20"
+      >
+        <h3 className="text-xl font-semibold tracking-tight">
+          Start with one good day
+        </h3>
+        <div className="mt-6 grid gap-7 sm:grid-cols-3">
+          {STEPS.map((step) => (
+            <div key={step.n}>
+              <span className="text-sm font-semibold tabular-nums text-[#246b58] dark:text-[#83c4a8]">
+                {step.n}
+              </span>
+              <h4 className="mt-2 font-semibold tracking-tight">{step.title}</h4>
+              <p className="mt-2 text-sm leading-6 text-[#52645d] dark:text-[#b6c8c0]">
+                {step.body}
+              </p>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

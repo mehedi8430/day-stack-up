@@ -1,58 +1,57 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Sparkles } from "lucide-react";
 import { LandingPromoVideo } from "./landing-promo-video";
 
 export function LandingHero({ isAuthed }: { isAuthed: boolean }) {
   return (
-    <section className="py-12 sm:py-16 lg:py-20">
-      <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+    <section className="py-14 sm:py-20 lg:py-24">
+      <div className="grid items-center gap-12 lg:grid-cols-[0.88fr_1.12fr] lg:gap-14">
         <div className="min-w-0">
-          <span className="inline-flex items-center gap-2 rounded-full border bg-muted/50 px-3 py-1 text-xs font-medium text-muted-foreground">
-            <Sparkles className="h-3.5 w-3.5" />
-            Free to start — your streak begins today
-          </span>
-          <h1 className="mt-5 text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-            Stack your day.
+          <p className="text-sm font-semibold text-[#246b58] dark:text-[#83c4a8]">
+            A steadier way to show up
+          </p>
+          <h1 className="mt-4 max-w-xl text-[2.65rem] font-semibold leading-[1.08] tracking-[-0.045em] sm:text-6xl lg:text-[4.25rem]">
+            Small habits,
             <br />
-            <span className="bg-gradient-to-r from-foreground to-muted-foreground bg-clip-text text-transparent">
-              Keep moving up.
-            </span>
+            made visible.
           </h1>
-          <p className="mt-5 max-w-lg text-lg text-muted-foreground">
-            DayStackUp is a personal productivity system that turns your goals
-            into visible daily progress: build habits on a calendar, plan tasks,
-            focus with count-up or Pomodoro timers, and review your consistency.
+          <p className="mt-6 max-w-lg text-base leading-7 text-[#52645d] sm:text-lg sm:leading-8 dark:text-[#b6c8c0]">
+            Build a rhythm you can see. Track habits on a calendar, plan the
+            day ahead, and give your focus time a place to land.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Button asChild size="lg" className="h-11 px-6 text-base">
-              <Link href={isAuthed ? "/" : "/signup"}>
-                {isAuthed ? "Open app" : "Start stacking free"}
-              </Link>
-            </Button>
             <Button
               asChild
-              variant="outline"
               size="lg"
-              className="h-11 px-6 text-base"
+              className="h-12 bg-[#246b58] px-6 text-base text-white hover:bg-[#1d5b49] focus-visible:ring-[#246b58]"
             >
-              <a href="#features">See what it does</a>
+              <Link href={isAuthed ? "/" : "/signup"}>
+                {isAuthed ? "Open your dashboard" : "Start for free"}
+              </Link>
             </Button>
+            <a
+              href="#features"
+              className="inline-flex h-12 items-center rounded-md px-4 text-sm font-semibold text-[#20312f] transition-colors hover:bg-[#e6eeea] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#246b58] dark:text-[#e8f1ed] dark:hover:bg-[#21332e]"
+            >
+              Explore the features
+            </a>
           </div>
-          <p className="mt-4 text-sm text-muted-foreground">
-            Email &amp; password sign-up &middot; One-click habit tracking
-            &middot; Light &amp; dark mode
+          <p className="mt-5 text-sm text-[#687970] dark:text-[#9caea6]">
+            Free to use. Your progress stays yours.
           </p>
         </div>
 
-        {/* Promo video — same visual language as the scenes below it */}
         <div className="relative min-w-0">
-          <div
-            aria-hidden
-            className="absolute -inset-10 -z-10 rounded-full bg-primary/5 blur-3xl"
-          />
+          <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-[#dcebe5] sm:-inset-6 dark:bg-[#203a31]" />
           <LandingPromoVideo />
         </div>
+      </div>
+      <div className="mt-14 grid grid-cols-3 border-y border-[#dce6e1] py-5 text-center text-xs font-medium text-[#52645d] sm:mt-20 sm:text-sm dark:border-[#2b3d38] dark:text-[#b6c8c0]">
+        <span>Build steady habits</span>
+        <span className="border-x border-[#dce6e1] dark:border-[#2b3d38]">
+          Plan the day
+        </span>
+        <span>Make progress visible</span>
       </div>
     </section>
   );
