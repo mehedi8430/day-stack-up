@@ -6,15 +6,7 @@ import { toast } from "sonner";
 import { browserApi } from "@/lib/api/browser";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import {
   Select,
@@ -24,6 +16,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { MAX_PROFILE_NAME_LENGTH, type ProfileSettings } from "@/lib/settings";
+import {
+  SettingsBox,
+  SettingsField,
+  SettingsFooter,
+  SettingsRow,
+  SettingsSection,
+} from "./settings-section";
 
 const MIN_PASSWORD_LENGTH = 6;
 
@@ -211,177 +210,195 @@ export function AccountSettings({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Account</CardTitle>
-        <CardDescription>
-          Your personal details, sign-in email, and password.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-8">
-        <form onSubmit={saveProfile} className="space-y-5">
-          <div className="space-y-1">
-            <h2 className="text-sm font-semibold">Personal information</h2>
-            <p className="text-xs text-muted-foreground">
-              Used to personalize DayStackUp. Your name is optional.
-            </p>
-          </div>
+    <>
+      <SettingsSection
+        id="personal-information"
+        title="Personal information"
+        description="How you appear in DayStackUp. Your name is optional."
+      >
+        <form onSubmit={saveProfile}>
+          <SettingsBox>
+            <SettingsRow>
+              <SettingsField
+                label="Name"
+                htmlFor="profile-name"
+                hint={`Up to ${MAX_PROFILE_NAME_LENGTH} characters.`}
+              >
+                <Input
+                  id="profile-name"
+                  name="name"
+                  autoComplete="name"
+                  maxLength={MAX_PROFILE_NAME_LENGTH}
+                  placeholder="How should we address you?"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  disabled={savingProfile}
+                />
+              </SettingsField>
+            </SettingsRow>
 
-          <div className="space-y-2">
-            <Label htmlFor="profile-name">Name</Label>
-            <Input
-              id="profile-name"
-              name="name"
-              autoComplete="name"
-              maxLength={MAX_PROFILE_NAME_LENGTH}
-              placeholder="How should we address you?"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              disabled={savingProfile}
-            />
-          </div>
+            <SettingsRow>
+              <SettingsField
+                label="Timezone"
+                htmlFor="profile-timezone"
+                hint="Detected from your browser. Used for date-based progress."
+              >
+                <Select
+                  value={timezone || undefined}
+                  onValueChange={setSelectedTimeZone}
+                  disabled={savingProfile}
+                >
+                  <SelectTrigger id="profile-timezone" className="w-full">
+                    <SelectValue placeholder="Select your timezone" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {timeZones.map((zone) => (
+                      <SelectItem key={zone} value={zone}>
+                        {zone}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </SettingsField>
+            </SettingsRow>
 
-          <div className="space-y-2">
-            <Label htmlFor="profile-timezone">Timezone</Label>
-            <Select
-              value={timezone || undefined}
-              onValueChange={setSelectedTimeZone}
-              disabled={savingProfile}
-            >
-              <SelectTrigger id="profile-timezone" className="w-full">
-                <SelectValue placeholder="Select your timezone" />
-              </SelectTrigger>
-              <SelectContent>
-                {timeZones.map((zone) => (
-                  <SelectItem key={zone} value={zone}>
-                    {zone}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              Detected from your browser. Used for date-based progress.
-            </p>
-          </div>
-
-          <Button type="submit" disabled={savingProfile}>
-            {savingProfile ? "Saving..." : "Save personal info"}
-          </Button>
+            <SettingsFooter>
+              <Button type="submit" disabled={savingProfile}>
+                {savingProfile ? "Saving..." : "Save personal info"}
+              </Button>
+            </SettingsFooter>
+          </SettingsBox>
         </form>
+      </SettingsSection>
 
-        <form
-          onSubmit={changeEmail}
-          className="space-y-5 border-t pt-6"
-          aria-label="Email settings"
-        >
-          <div className="space-y-1">
-            <h2 className="text-sm font-semibold">Email</h2>
-            <p className="text-xs text-muted-foreground">
-              Changing your email requires confirming the new address.
-            </p>
-          </div>
+      <SettingsSection
+        id="email"
+        title="Email"
+        description="The address you use to sign in. Changing it requires confirming the new address."
+      >
+        <form onSubmit={changeEmail} aria-label="Email settings">
+          <SettingsBox>
+            <SettingsRow>
+              <p className="text-sm font-semibold">Current email</p>
+              <p className="mt-1 text-sm text-muted-foreground">{email}</p>
+            </SettingsRow>
 
-          <div className="space-y-2">
-            <Label htmlFor="current-email">Current email</Label>
-            <Input
-              id="current-email"
-              type="email"
-              value={email}
-              readOnly
-              className="bg-muted/40 text-muted-foreground"
-            />
-          </div>
+            <SettingsRow>
+              <SettingsField
+                label="New email"
+                htmlFor="new-email"
+                hint="We'll send a confirmation link before the change takes effect."
+              >
+                <Input
+                  id="new-email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={newEmail}
+                  onChange={(event) => setNewEmail(event.target.value)}
+                  disabled={sendingEmail}
+                />
+              </SettingsField>
+            </SettingsRow>
 
-          <div className="space-y-2">
-            <Label htmlFor="new-email">New email</Label>
-            <Input
-              id="new-email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              value={newEmail}
-              onChange={(event) => setNewEmail(event.target.value)}
-              disabled={sendingEmail}
-            />
-          </div>
+            {emailNotice && (
+              <SettingsRow>
+                <p
+                  role="status"
+                  className="rounded-md border bg-muted/40 p-3 text-sm"
+                >
+                  {emailNotice}
+                </p>
+              </SettingsRow>
+            )}
 
-          {emailNotice && (
-            <p className="rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
-              {emailNotice}
-            </p>
-          )}
-
-          <Button
-            type="submit"
-            variant="outline"
-            disabled={sendingEmail || newEmail.trim().length === 0}
-          >
-            {sendingEmail ? "Sending..." : "Change email"}
-          </Button>
+            <SettingsFooter>
+              <Button
+                type="submit"
+                disabled={sendingEmail || newEmail.trim().length === 0}
+              >
+                {sendingEmail ? "Sending..." : "Change email"}
+              </Button>
+            </SettingsFooter>
+          </SettingsBox>
         </form>
+      </SettingsSection>
 
-        <form
-          onSubmit={changePassword}
-          className="space-y-5 border-t pt-6"
-          aria-label="Password settings"
-        >
-          <div className="space-y-1">
-            <h2 className="text-sm font-semibold">Password</h2>
-            <p className="text-xs text-muted-foreground">
-              Confirm your current password to set a new one.
-            </p>
-          </div>
+      <SettingsSection
+        id="password"
+        title="Password"
+        description="Confirm your current password to choose a new one."
+      >
+        <form onSubmit={changePassword} aria-label="Password settings">
+          <SettingsBox>
+            <SettingsRow>
+              <SettingsField
+                label="Current password"
+                htmlFor="current-password"
+              >
+                <PasswordInput
+                  id="current-password"
+                  autoComplete="current-password"
+                  value={currentPassword}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                  disabled={updatingPassword}
+                  required
+                />
+              </SettingsField>
+            </SettingsRow>
 
-          <div className="space-y-2">
-            <Label htmlFor="current-password">Current password</Label>
-            <PasswordInput
-              id="current-password"
-              autoComplete="current-password"
-              value={currentPassword}
-              onChange={(event) => setCurrentPassword(event.target.value)}
-              disabled={updatingPassword}
-              required
-            />
-          </div>
+            <SettingsRow>
+              <SettingsField
+                label="New password"
+                htmlFor="new-password"
+                hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+              >
+                <PasswordInput
+                  id="new-password"
+                  autoComplete="new-password"
+                  minLength={MIN_PASSWORD_LENGTH}
+                  placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  disabled={updatingPassword}
+                  required
+                />
+              </SettingsField>
+            </SettingsRow>
 
-          <div className="space-y-2">
-            <Label htmlFor="new-password">New password</Label>
-            <PasswordInput
-              id="new-password"
-              autoComplete="new-password"
-              minLength={MIN_PASSWORD_LENGTH}
-              placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
-              value={newPassword}
-              onChange={(event) => setNewPassword(event.target.value)}
-              disabled={updatingPassword}
-              required
-            />
-          </div>
+            <SettingsRow>
+              <SettingsField
+                label="Confirm new password"
+                htmlFor="confirm-password"
+              >
+                <PasswordInput
+                  id="confirm-password"
+                  autoComplete="new-password"
+                  minLength={MIN_PASSWORD_LENGTH}
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  disabled={updatingPassword}
+                  required
+                />
+              </SettingsField>
+            </SettingsRow>
 
-          <div className="space-y-2">
-            <Label htmlFor="confirm-password">Confirm new password</Label>
-            <PasswordInput
-              id="confirm-password"
-              autoComplete="new-password"
-              minLength={MIN_PASSWORD_LENGTH}
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              disabled={updatingPassword}
-              required
-            />
-          </div>
+            {passwordError && (
+              <SettingsRow>
+                <p className="text-sm text-destructive" role="alert">
+                  {passwordError}
+                </p>
+              </SettingsRow>
+            )}
 
-          {passwordError && (
-            <p className="text-sm text-destructive" role="alert">
-              {passwordError}
-            </p>
-          )}
-
-          <Button type="submit" variant="outline" disabled={updatingPassword}>
-            {updatingPassword ? "Updating..." : "Update password"}
-          </Button>
+            <SettingsFooter>
+              <Button type="submit" disabled={updatingPassword}>
+                {updatingPassword ? "Updating..." : "Update password"}
+              </Button>
+            </SettingsFooter>
+          </SettingsBox>
         </form>
-      </CardContent>
-    </Card>
+      </SettingsSection>
+    </>
   );
 }
