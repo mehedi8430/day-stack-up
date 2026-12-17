@@ -1,10 +1,18 @@
 export const SETTING_KEYS = {
   workGoals: "work-goals",
+  profile: "profile",
 } as const;
 
 export interface WorkGoalSettings {
   dailyTargetMinutes: number;
   workdaysPerWeek: number;
+}
+
+export const MAX_PROFILE_NAME_LENGTH = 80;
+
+export interface ProfileSettings {
+  name: string;
+  timezone: string | null;
 }
 
 export const DEFAULT_WORK_GOALS: WorkGoalSettings = {

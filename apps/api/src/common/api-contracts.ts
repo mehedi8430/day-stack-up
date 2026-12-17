@@ -11,6 +11,8 @@ export const PLANNER_DURATION_ERROR =
   'Time worked must be a positive whole number of minutes';
 export const SETTINGS_ERROR =
   'Set a daily target from 15 minutes to 24 hours in 15-minute increments, and choose 1–7 workdays per week.';
+export const PROFILE_ERROR =
+  'Set a name of 80 characters or fewer and a valid IANA timezone.';
 export const POMODORO_ERROR = 'Invalid Pomodoro durations';
 
 export type DateString = z.infer<typeof schemas.dateStringSchema>;
@@ -162,4 +164,14 @@ export interface WorkGoalSettings {
 export type WorkGoalSettingsResult = {
   success: true;
   settings: WorkGoalSettings;
+};
+
+export interface ProfileSettings {
+  name: string;
+  timezone: string | null;
+}
+
+export type ProfileSettingsResult = {
+  success: true;
+  profile: ProfileSettings;
 };
