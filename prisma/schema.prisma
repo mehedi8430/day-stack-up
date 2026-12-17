@@ -115,6 +115,18 @@ model UserSetting {
   @@schema("public")
 }
 
+model ProfileAvatar {
+  userId    String   @id @map("user_id") @db.Uuid
+  mimeType  String   @map("mime_type")
+  data      Bytes
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("profile_avatars")
+  @@schema("public")
+}
+
 model HabitTopic {
   id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId     String    @map("user_id") @db.Uuid
@@ -171,6 +183,7 @@ model AuthUser {
   focusSessions     FocusSession[]
   habitTopics       HabitTopic[]
   habitSchedules    HabitSchedule[]
+  profileAvatar     ProfileAvatar?
 
   @@map("users")
   @@schema("auth")
