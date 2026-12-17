@@ -23,6 +23,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "./settings-section";
+import { ProfileAvatarUploader } from "./profile-avatar-uploader";
 
 const MIN_PASSWORD_LENGTH = 6;
 
@@ -218,6 +219,8 @@ export function AccountSettings({
       >
         <form onSubmit={saveProfile}>
           <SettingsBox>
+            <ProfileAvatarUploader name={name} email={email} />
+
             <SettingsRow>
               <SettingsField
                 label="Name"
