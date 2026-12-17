@@ -1,5 +1,7 @@
 import type { ApiRequest } from "../request";
 import type {
+  ProfileSettings,
+  ProfileSettingsResult,
   WorkGoalSettings,
   WorkGoalSettingsResult,
 } from "../contracts";
@@ -13,6 +15,14 @@ export function createSettingsApi(request: ApiRequest) {
       request<WorkGoalSettingsResult>(
         "PUT",
         apiPaths.settings.workGoals,
+        input,
+      ),
+    getProfile: () =>
+      request<ProfileSettings>("GET", apiPaths.settings.profile),
+    saveProfile: (input: ProfileSettings) =>
+      request<ProfileSettingsResult>(
+        "PUT",
+        apiPaths.settings.profile,
         input,
       ),
   };

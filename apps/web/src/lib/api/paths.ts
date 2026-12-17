@@ -40,6 +40,7 @@ export const apiPaths = {
   },
   settings: {
     workGoals: "/settings/work-goals",
+    profile: "/settings/profile",
   },
   focus: {
     getActive: "/focus/active",
