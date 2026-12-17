@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
-import { SUPABASE_AUTH_CLIENT_FACTORY } from './../src/auth/supabase-auth.service.js';
+import { SUPABASE_AUTH_CLIENT } from './../src/auth/supabase-auth.service.js';
 
 describe('Auth flow (e2e)', () => {
   let app: INestApplication<App>;
@@ -13,18 +13,15 @@ describe('Auth flow (e2e)', () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
-      .overrideProvider(SUPABASE_AUTH_CLIENT_FACTORY)
-      .useValue(
-        () =>
-          ({
-            auth: {
-              getUser: vi.fn(async () => ({
-                data: { user: null },
-                error: { message: 'Invalid JWT' },
-              })),
-            },
-          }) as unknown as SupabaseClient,
-      )
+      .overrideProvider(SUPABASE_AUTH_CLIENT)
+      .useValue({
+        auth: {
+          getUser: vi.fn(async () => ({
+            data: { user: null },
+            error: { message: 'Invalid JWT', status: 401 },
+          })),
+        },
+      } as unknown as SupabaseClient)
       .compile();
 
     app = moduleFixture.createNestApplication();
