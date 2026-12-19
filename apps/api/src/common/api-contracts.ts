@@ -13,6 +13,8 @@ export const SETTINGS_ERROR =
   'Set a daily target from 15 minutes to 24 hours in 15-minute increments, and choose 1–7 workdays per week.';
 export const PROFILE_ERROR =
   'Set a name of 80 characters or fewer and a valid IANA timezone.';
+export const AVATAR_ERROR =
+  'Upload a JPEG, PNG, WebP, or GIF image up to 2 MB.';
 export const POMODORO_ERROR = 'Invalid Pomodoro durations';
 
 export type DateString = z.infer<typeof schemas.dateStringSchema>;
@@ -174,4 +176,14 @@ export interface ProfileSettings {
 export type ProfileSettingsResult = {
   success: true;
   profile: ProfileSettings;
+};
+
+export interface ProfileAvatar {
+  mimeType: string;
+  updatedAt: string;
+}
+
+export type ProfileAvatarResult = {
+  success: true;
+  avatar: ProfileAvatar | null;
 };

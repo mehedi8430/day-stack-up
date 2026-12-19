@@ -1,5 +1,7 @@
 import type { ApiRequest } from "../request";
 import type {
+  ProfileAvatarImage,
+  ProfileAvatarResult,
   ProfileSettings,
   ProfileSettingsResult,
   WorkGoalSettings,
@@ -25,5 +27,24 @@ export function createSettingsApi(request: ApiRequest) {
         apiPaths.settings.profile,
         input,
       ),
+    getAvatar: async (): Promise<ProfileAvatarImage> => {
+      const response = await request.raw("GET", apiPaths.settings.avatar);
+      return {
+        data: await response.arrayBuffer(),
+        mimeType:
+          response.headers.get("content-type") ?? "application/octet-stream",
+      };
+    },
+    uploadAvatar: (file: File) => {
+      const formData = new FormData();
+      formData.append("avatar", file);
+      return request<ProfileAvatarResult>(
+        "PUT",
+        apiPaths.settings.avatar,
+        formData,
+      );
+    },
+    deleteAvatar: () =>
+      request<ProfileAvatarResult>("DELETE", apiPaths.settings.avatar),
   };
 }

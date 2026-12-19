@@ -9,10 +9,32 @@ export interface WorkGoalSettings {
 }
 
 export const MAX_PROFILE_NAME_LENGTH = 80;
+export const MAX_PROFILE_AVATAR_BYTES = 2 * 1024 * 1024;
+export const PROFILE_AVATAR_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+] as const;
+export const PROFILE_AVATAR_ERROR =
+  "Upload a JPEG, PNG, WebP, or GIF image up to 2 MB.";
 
 export interface ProfileSettings {
   name: string;
   timezone: string | null;
+}
+
+export function validateProfileAvatarFile(file: {
+  type: string;
+  size: number;
+}): string | null {
+  if (!PROFILE_AVATAR_TYPES.some((type) => type === file.type)) {
+    return PROFILE_AVATAR_ERROR;
+  }
+  if (file.size <= 0 || file.size > MAX_PROFILE_AVATAR_BYTES) {
+    return PROFILE_AVATAR_ERROR;
+  }
+  return null;
 }
 
 export const DEFAULT_WORK_GOALS: WorkGoalSettings = {

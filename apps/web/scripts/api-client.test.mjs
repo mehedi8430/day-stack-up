@@ -65,6 +65,7 @@ test("api-client builds the endpoint paths used by every feature", () => {
   );
   assert.equal(apiPaths.milestones.update("milestone-1"), "/milestones/milestone-1");
   assert.equal(apiPaths.settings.workGoals, "/settings/work-goals");
+  assert.equal(apiPaths.settings.avatar, "/settings/avatar");
   assert.equal(apiPaths.focus.getActive, "/focus/active");
   assert.equal(
     apiPaths.focus.finish("session-1"),
@@ -261,4 +262,107 @@ test("createApiClient throws ApiError with the server message", async () => {
       return true;
     },
   );
+});
+
+test("settings avatar upload sends multipart FormData without forcing JSON", async () => {
+  const requests = [];
+  const uploaded = {
+    success: true,
+    avatar: { mimeType: "image/png", updatedAt: "2026-12-17T10:00:00.000Z" },
+  };
+  const client = createApiClient({
+    baseUrl: "http://api.test/api",
+    getToken: async () => "token-123",
+    fetch: async (url, init) => {
+      requests.push({ url, init });
+      return new Response(JSON.stringify({ success: true, data: uploaded }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    },
+  });
+  const file = new File(
+    [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])],
+    "avatar.png",
+    { type: "image/png" },
+  );
+
+  const result = await client.settings.uploadAvatar(file);
+
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, "http://api.test/api/settings/avatar");
+  assert.equal(requests[0].init.method, "PUT");
+  assert.equal(requests[0].init.headers.authorization, "Bearer token-123");
+  assert.equal(requests[0].init.headers["content-type"], undefined);
+  assert.ok(requests[0].init.body instanceof FormData);
+  const formFile = requests[0].init.body.get("avatar");
+  assert.equal(formFile.name, "avatar.png");
+  assert.equal(formFile.type, "image/png");
+  assert.deepEqual(
+    new Uint8Array(await formFile.arrayBuffer()),
+    new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+  );
+  assert.deepEqual(result, uploaded);
+});
+
+test("settings avatar download returns raw image bytes and errors as ApiError", async () => {
+  const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+  let captured;
+  const client = createApiClient({
+    baseUrl: "http://api.test/api",
+    getToken: async () => "token-123",
+    fetch: async (url, init) => {
+      captured = { url, init };
+      return new Response(bytes, {
+        status: 200,
+        headers: { "content-type": "image/png" },
+      });
+    },
+  });
+
+  const result = await client.settings.getAvatar();
+
+  assert.equal(captured.url, "http://api.test/api/settings/avatar");
+  assert.equal(captured.init.method, "GET");
+  assert.equal(captured.init.headers.authorization, "Bearer token-123");
+  assert.equal(result.mimeType, "image/png");
+  assert.deepEqual(new Uint8Array(result.data), bytes);
+
+  const missingClient = createApiClient({
+    baseUrl: "http://api.test/api",
+    fetch: async () =>
+      new Response(JSON.stringify({ message: "Profile picture not found" }), {
+        status: 404,
+        headers: { "content-type": "application/json" },
+      }),
+  });
+  await assert.rejects(
+    () => missingClient.settings.getAvatar(),
+    (error) =>
+      error instanceof ApiError &&
+      error.status === 404 &&
+      error.message === "Profile picture not found",
+  );
+});
+
+test("settings avatar removal calls DELETE and unwraps the result", async () => {
+  let captured;
+  const client = createApiClient({
+    baseUrl: "http://api.test/api",
+    getToken: async () => "token-123",
+    fetch: async (url, init) => {
+      captured = { url, init };
+      return new Response(
+        JSON.stringify({ success: true, data: { success: true, avatar: null } }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    },
+  });
+
+  const result = await client.settings.deleteAvatar();
+
+  assert.equal(captured.url, "http://api.test/api/settings/avatar");
+  assert.equal(captured.init.method, "DELETE");
+  assert.equal(captured.init.headers.authorization, "Bearer token-123");
+  assert.deepEqual(result, { success: true, avatar: null });
 });
