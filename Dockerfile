@@ -10,6 +10,7 @@ COPY prisma.config.ts ./
 
 RUN npm ci
 RUN npx prisma generate
+RUN chown -R node:node /workspace/node_modules/.prisma
 
 COPY . .
 

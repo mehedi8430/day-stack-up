@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:web": "npm run prisma:generate && npm run dev --workspace @daystackup/web",
-    "dev:api": "npm run start:dev --workspace @daystackup/api",
+    "dev:api": "npm run prisma:generate && npm run start:dev --workspace @daystackup/api",
     "build": "npm run prisma:generate && npm run build --workspace @daystackup/web && npm run build --workspace @daystackup/api",
     "start": "npm run start --workspace @daystackup/web",
     "start:api": "npm run start:prod --workspace @daystackup/api",
