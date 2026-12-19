@@ -135,6 +135,21 @@ export type ProfileSettingsResult = {
   profile: ProfileSettings;
 };
 
+export interface ProfileAvatar {
+  mimeType: string;
+  updatedAt: string;
+}
+
+export type ProfileAvatarResult = {
+  success: true;
+  avatar: ProfileAvatar | null;
+};
+
+export interface ProfileAvatarImage {
+  data: ArrayBuffer;
+  mimeType: string;
+}
+
 export interface PomodoroSettings {
   focusMinutes: number;
   shortBreakMinutes: number;

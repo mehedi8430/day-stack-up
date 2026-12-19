@@ -8,11 +8,10 @@ export interface ApiClientOptions {
   fetch?: typeof globalThis.fetch;
 }
 
-export type ApiRequest = <T>(
-  method: HttpMethod,
-  path: string,
-  body?: unknown,
-) => Promise<T>;
+export interface ApiRequest {
+  <T>(method: HttpMethod, path: string, body?: unknown): Promise<T>;
+  raw(method: HttpMethod, path: string): Promise<Response>;
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -68,22 +67,35 @@ export function createApiRequest(options: ApiClientOptions): ApiRequest {
   const baseUrl = options.baseUrl.replace(/\/$/, "");
   const fetchImpl = options.fetch ?? globalThis.fetch;
 
-  return async function request<T>(
+  async function buildHeaders(
+    accept: string,
+    includeJsonContentType: boolean,
+  ): Promise<Record<string, string>> {
+    const token = await options.getToken?.();
+    const headers: Record<string, string> = { accept };
+    if (includeJsonContentType) headers["content-type"] = "application/json";
+    if (token) headers.authorization = `Bearer ${token}`;
+    return headers;
+  }
+
+  const request = (async <T>(
     method: HttpMethod,
     path: string,
     body?: unknown,
-  ): Promise<T> {
-    const token = await options.getToken?.();
-    const headers: Record<string, string> = {
-      accept: "application/json",
-      "content-type": "application/json",
-    };
-    if (token) headers.authorization = `Bearer ${token}`;
+  ): Promise<T> => {
+    const formData =
+      typeof FormData !== "undefined" && body instanceof FormData ? body : null;
+    const headers = await buildHeaders(
+      "application/json",
+      body !== undefined && formData === null,
+    );
+    const requestBody =
+      body === undefined ? undefined : (formData ?? JSON.stringify(body));
 
     const response = await fetchImpl(`${baseUrl}${path}`, {
       method,
       headers,
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      ...(requestBody === undefined ? {} : { body: requestBody }),
     });
 
     if (!response.ok) {
@@ -94,5 +106,17 @@ export function createApiRequest(options: ApiClientOptions): ApiRequest {
     const text = await response.text();
     const payload: unknown = text ? JSON.parse(text) : undefined;
     return unwrapSuccessEnvelope<T>(payload);
+  }) as ApiRequest;
+
+  request.raw = async (method: HttpMethod, path: string) => {
+    const headers = await buildHeaders("*/*", false);
+    const response = await fetchImpl(`${baseUrl}${path}`, { method, headers });
+
+    if (!response.ok) {
+      throw new ApiError(response.status, await readErrorMessage(response));
+    }
+    return response;
   };
+
+  return request;
 }

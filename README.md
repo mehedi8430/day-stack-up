@@ -121,6 +121,14 @@ docker compose up --build
 
 The Docker setup retains the `daystackup_pgdata` volume.
 
+## Production database migrations
+
+The [production migration workflow](.github/workflows/production-database-migrations.yml)
+runs `prisma migrate deploy` after each push to `main`, including merges. Add a
+GitHub environment named `production` and set its `SUPABASE_DATABASE_URL` secret
+to the production Supabase session-pooler connection string. You can require
+environment reviewers in GitHub settings if migrations should wait for approval.
+
 ## Keep the Render API warm
 
 The [scheduled GitHub Actions workflow](.github/workflows/ping-render-api.yml)

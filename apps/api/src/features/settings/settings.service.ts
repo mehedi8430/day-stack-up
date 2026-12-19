@@ -5,8 +5,10 @@ import {
 } from '@nestjs/common';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import {
+  AVATAR_ERROR,
   PROFILE_ERROR,
   SETTINGS_ERROR,
+  type ProfileAvatarResult,
   type ProfileSettings,
   type ProfileSettingsResult,
   type WorkGoalSettings,
@@ -34,6 +36,60 @@ export const DEFAULT_PROFILE: ProfileSettings = {
   name: '',
   timezone: null,
 };
+
+export const MAX_PROFILE_AVATAR_BYTES = 2 * 1024 * 1024;
+
+export interface SaveAvatarInput {
+  data: Buffer;
+  mimeType: string;
+}
+
+export interface StoredProfileAvatar {
+  data: Buffer;
+  mimeType: string;
+  updatedAt: Date;
+}
+
+const PNG_SIGNATURE = Buffer.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+]);
+
+function matchesAvatarSignature(
+  mimeType: string,
+  data: Buffer,
+): boolean {
+  switch (mimeType) {
+    case 'image/png':
+      return data.length >= PNG_SIGNATURE.length &&
+        data.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE);
+    case 'image/jpeg':
+      return data.length >= 3 &&
+        data[0] === 0xff &&
+        data[1] === 0xd8 &&
+        data[2] === 0xff;
+    case 'image/gif':
+      return data.length >= 6 &&
+        (data.subarray(0, 6).toString('ascii') === 'GIF87a' ||
+          data.subarray(0, 6).toString('ascii') === 'GIF89a');
+    case 'image/webp':
+      return data.length >= 12 &&
+        data.subarray(0, 4).toString('ascii') === 'RIFF' &&
+        data.subarray(8, 12).toString('ascii') === 'WEBP';
+    default:
+      return false;
+  }
+}
+
+function normalizeAvatarMimeType(mimeType: string): string {
+  return mimeType.trim().toLowerCase();
+}
+
+function isValidAvatar(input: SaveAvatarInput): boolean {
+  const mimeType = normalizeAvatarMimeType(input.mimeType);
+  return input.data.length > 0 &&
+    input.data.length <= MAX_PROFILE_AVATAR_BYTES &&
+    matchesAvatarSignature(mimeType, input.data);
+}
 
 export function parseProfileSettings(value: unknown): ProfileSettings | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -171,5 +227,61 @@ export class SettingsService {
     });
 
     return { success: true, profile };
+  }
+
+  async getAvatar(user: AuthenticatedUser): Promise<StoredProfileAvatar | null> {
+    const avatar = await this.prisma.profileAvatar.findUnique({
+      where: { userId: user.id },
+      select: { mimeType: true, data: true, updatedAt: true },
+    });
+
+    if (!avatar) return null;
+
+    return {
+      mimeType: avatar.mimeType,
+      data: Buffer.from(avatar.data),
+      updatedAt: avatar.updatedAt,
+    };
+  }
+
+  async saveAvatar(
+    user: AuthenticatedUser,
+    input: SaveAvatarInput,
+  ): Promise<ProfileAvatarResult> {
+    if (!isValidAvatar(input)) throw new BadRequestException(AVATAR_ERROR);
+
+    const mimeType = normalizeAvatarMimeType(input.mimeType);
+    const updatedAt = new Date();
+    const data = input.data as Uint8Array<ArrayBuffer>;
+    const avatar = await this.prisma.profileAvatar.upsert({
+      where: { userId: user.id },
+      create: {
+        userId: user.id,
+        mimeType,
+        data,
+      },
+      update: {
+        mimeType,
+        data,
+        updatedAt,
+      },
+      select: { mimeType: true, updatedAt: true },
+    });
+
+    return {
+      success: true,
+      avatar: {
+        mimeType: avatar.mimeType,
+        updatedAt: avatar.updatedAt.toISOString(),
+      },
+    };
+  }
+
+  async deleteAvatar(user: AuthenticatedUser): Promise<ProfileAvatarResult> {
+    await this.prisma.profileAvatar.deleteMany({
+      where: { userId: user.id },
+    });
+
+    return { success: true, avatar: null };
   }
 }

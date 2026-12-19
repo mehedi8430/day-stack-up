@@ -4,7 +4,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
-import { SUPABASE_AUTH_CLIENT_FACTORY } from './../src/auth/supabase-auth.service.js';
+import { SUPABASE_AUTH_CLIENT } from './../src/auth/supabase-auth.service.js';
+import { AVATAR_ERROR } from './../src/common/api-contracts.js';
 import { PrismaService } from './../src/database/prisma.service.js';
 
 const USER_A = {
@@ -18,6 +19,12 @@ const USER_B = {
 const TOKEN_A = 'user-isolation-token-a';
 const TOKEN_B = 'user-isolation-token-b';
 const TASK_DATE = '2026-11-21';
+const AVATAR_B = Buffer.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x42,
+]);
+const AVATAR_A = Buffer.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x41,
+]);
 
 /**
  * Opt-in because it seeds and removes synthetic rows in the local Docker
@@ -39,26 +46,23 @@ describeIsolation('User isolation (e2e, opt-in)', () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
-      .overrideProvider(SUPABASE_AUTH_CLIENT_FACTORY)
-      .useValue(
-        () =>
-          ({
-            auth: {
-              getUser: async (token: string) => {
-                if (token === TOKEN_A) {
-                  return { data: { user: USER_A }, error: null };
-                }
-                if (token === TOKEN_B) {
-                  return { data: { user: USER_B }, error: null };
-                }
-                return {
-                  data: { user: null },
-                  error: { message: 'Invalid JWT' },
-                };
-              },
-            },
-          }) as unknown as SupabaseClient,
-      )
+      .overrideProvider(SUPABASE_AUTH_CLIENT)
+      .useValue({
+        auth: {
+          getUser: async (token: string) => {
+            if (token === TOKEN_A) {
+              return { data: { user: USER_A }, error: null };
+            }
+            if (token === TOKEN_B) {
+              return { data: { user: USER_B }, error: null };
+            }
+            return {
+              data: { user: null },
+              error: { message: 'Invalid JWT' },
+            };
+          },
+        },
+      } as unknown as SupabaseClient)
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -114,6 +118,13 @@ describeIsolation('User isolation (e2e, opt-in)', () => {
         value: { dailyTargetMinutes: 480, workdaysPerWeek: 6 },
       },
     });
+    await prisma.profileAvatar.create({
+      data: {
+        userId: USER_B.id,
+        mimeType: 'image/png',
+        data: AVATAR_B,
+      },
+    });
 
     habitAId = habitA.id;
     habitBId = habitB.id;
@@ -144,6 +155,10 @@ describeIsolation('User isolation (e2e, opt-in)', () => {
         authorize(request(app.getHttpServer()).get(path)),
       post: (path: string) =>
         authorize(request(app.getHttpServer()).post(path)),
+      put: (path: string) =>
+        authorize(request(app.getHttpServer()).put(path)),
+      delete: (path: string) =>
+        authorize(request(app.getHttpServer()).delete(path)),
     };
   }
 
@@ -228,5 +243,73 @@ describeIsolation('User isolation (e2e, opt-in)', () => {
     });
     expect(session?.status).toBe('running');
     expect(session?.userId).toBe(USER_B.id);
+  });
+
+  it('requires a bearer token for avatar reads', async () => {
+    await request(app.getHttpServer())
+      .get('/api/settings/avatar')
+      .expect(401);
+  });
+
+  it('serves only the authenticated user\'s avatar', async () => {
+    await request(app.getHttpServer())
+      .get('/api/settings/avatar')
+      .set('Authorization', `Bearer ${TOKEN_A}`)
+      .expect(404);
+
+    const response = await asUser(TOKEN_B)
+      .get('/api/settings/avatar')
+      .expect(200);
+
+    expect(response.headers['content-type']).toMatch(/^image\/png/);
+    expect(response.headers['cache-control']).toBe('private, no-store');
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(Buffer.from(response.body)).toEqual(AVATAR_B);
+  });
+
+  it('uploads, reads, rejects invalid files, and removes only the caller\'s avatar', async () => {
+    const upload = await asUser(TOKEN_A)
+      .put('/api/settings/avatar')
+      .attach('avatar', AVATAR_A, {
+        filename: 'avatar.png',
+        contentType: 'image/png',
+      })
+      .expect(200);
+
+    expect(upload.body).toMatchObject({
+      success: true,
+      avatar: { mimeType: 'image/png' },
+    });
+    expect(typeof upload.body.avatar.updatedAt).toBe('string');
+
+    const ownAvatar = await asUser(TOKEN_A)
+      .get('/api/settings/avatar')
+      .expect(200);
+    expect(Buffer.from(ownAvatar.body)).toEqual(AVATAR_A);
+
+    const otherAvatar = await asUser(TOKEN_B)
+      .get('/api/settings/avatar')
+      .expect(200);
+    expect(Buffer.from(otherAvatar.body)).toEqual(AVATAR_B);
+
+    const invalid = await asUser(TOKEN_A)
+      .put('/api/settings/avatar')
+      .attach('avatar', Buffer.from('not an image'), {
+        filename: 'fake.png',
+        contentType: 'image/png',
+      })
+      .expect(400);
+    expect(invalid.body.message).toBe(AVATAR_ERROR);
+
+    await asUser(TOKEN_A).delete('/api/settings/avatar').expect(200).expect({
+      success: true,
+      avatar: null,
+    });
+    await asUser(TOKEN_A).get('/api/settings/avatar').expect(404);
+
+    const remaining = await asUser(TOKEN_B)
+      .get('/api/settings/avatar')
+      .expect(200);
+    expect(Buffer.from(remaining.body)).toEqual(AVATAR_B);
   });
 });

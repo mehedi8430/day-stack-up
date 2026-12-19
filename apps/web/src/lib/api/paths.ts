@@ -41,6 +41,7 @@ export const apiPaths = {
   settings: {
     workGoals: "/settings/work-goals",
     profile: "/settings/profile",
+    avatar: "/settings/avatar",
   },
   focus: {
     getActive: "/focus/active",

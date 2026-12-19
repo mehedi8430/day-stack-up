@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { FeatureGuideDialog } from "@/components/feature-guide-dialog";
 import { useTheme } from "@/components/theme-provider";
+import { AVATAR_UPDATED_EVENT } from "@/lib/avatar-events";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import {
@@ -43,6 +44,25 @@ export function AppHeader({
   const [loggingOut, setLoggingOut] = React.useState(false);
   const [logoutDialogOpen, setLogoutDialogOpen] = React.useState(false);
   const [guideOpen, setGuideOpen] = React.useState(false);
+  const [avatarRevision, setAvatarRevision] = React.useState("");
+  const [avatarErrorKey, setAvatarErrorKey] = React.useState<string | null>(
+    null,
+  );
+
+  React.useEffect(() => {
+    const handleAvatarUpdated = () => {
+      setAvatarRevision(String(Date.now()));
+    };
+    window.addEventListener(AVATAR_UPDATED_EVENT, handleAvatarUpdated);
+    return () =>
+      window.removeEventListener(AVATAR_UPDATED_EVENT, handleAvatarUpdated);
+  }, []);
+
+  const avatarKey = `${userEmail ?? ""}:${avatarRevision}`;
+  const avatarSrc = avatarRevision
+    ? `/api/avatar?v=${encodeURIComponent(avatarRevision)}`
+    : "/api/avatar";
+  const showAvatar = isAuthorized && avatarErrorKey !== avatarKey;
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -149,9 +169,21 @@ export function AppHeader({
                   >
                     <span
                       aria-hidden="true"
-                      className="flex size-8 items-center justify-center rounded-full bg-violet-200 text-sm font-semibold text-violet-800 dark:bg-violet-900 dark:text-violet-200"
+                      className="relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-200 text-sm font-semibold text-violet-800 dark:bg-violet-900 dark:text-violet-200"
                     >
                       {userEmail?.trim().charAt(0).toUpperCase() || "U"}
+                      {showAvatar && (
+                        <Image
+                          key={avatarKey}
+                          src={avatarSrc}
+                          alt=""
+                          fill
+                          sizes="32px"
+                          unoptimized
+                          className="object-cover"
+                          onError={() => setAvatarErrorKey(avatarKey)}
+                        />
+                      )}
                     </span>
                     <ChevronDown className="size-3.5 text-muted-foreground" />
                   </Button>
