@@ -14,7 +14,7 @@ A full-stack personal productivity system for building habits, planning focused 
 
 ## Features
 
-- Email/password signup, login, logout, protected routes, and per-user data isolation.
+- Email/password and Google signup and login, logout, protected routes, and per-user data isolation.
 - Home dashboard with target-aware weekly progress and daily habit check-ins.
 - Habit creation and editing with categories, goals, notes, drag-and-drop ordering, and 1–7 day weekly targets.
 - Effective-dated weekly-target history: target changes begin at the current Saturday–Friday week without rewriting earlier progress.
@@ -77,7 +77,10 @@ For the complete behavior specification, see [docs/all_features.md](docs/all_fea
 1. Create a project at [supabase.com](https://supabase.com).
 2. Enable Email/Password under **Authentication → Providers**.
 3. Copy the project URL and anonymous key from **Project Settings → API**.
-4. For production, use a Supabase session-pooler connection string for `SUPABASE_DATABASE_URL`. Supabase direct database hosts may be IPv6-only.
+4. Enable Google under **Authentication → Providers**, then add the Google OAuth client ID and secret in Supabase. Keep the secret out of application environment variables.
+5. In Google Cloud, set the authorized redirect URI to the callback URL shown in the Supabase Google provider settings.
+6. In Supabase URL Configuration, allow `http://localhost:3000/auth/callback` and `https://daystackup.vercel.app/auth/callback`. Add only the app origins you intend to use.
+7. For production, use a Supabase session-pooler connection string for `SUPABASE_DATABASE_URL`. Supabase direct database hosts may be IPv6-only.
 
 ### 2. Configure environment variables
 
