@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { getSafeReturnPath } from "@/lib/auth-redirect";
 
 export async function proxy(request: NextRequest) {
   console.log('PROXY RAN:', request.nextUrl.pathname);
@@ -40,7 +41,10 @@ export async function proxy(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/habits/");
 
   if (isProtectedPage && !user) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    const loginUrl = new URL("/login", request.url);
+    const returnPath = `${request.nextUrl.pathname}${request.nextUrl.search}`;
+    loginUrl.searchParams.set("next", getSafeReturnPath(returnPath));
+    return NextResponse.redirect(loginUrl);
   }
 
   if (isAuthPage && user) {
