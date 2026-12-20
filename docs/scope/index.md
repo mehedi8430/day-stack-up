@@ -6,4 +6,4 @@ DayStackUp helps people build consistent habits with habit tracking, daily plann
 
 | Workspace | Progress |
 |---|---|
-| [Web app](web/scope.md) | 0 of 1 features done |
+| [Web app](web/scope.md) | 1 of 1 features done |
