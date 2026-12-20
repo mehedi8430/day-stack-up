@@ -8,6 +8,7 @@ A full-stack personal productivity system. Build consistent habits, track progre
 
 ### 1. Authentication & Accounts
 - **Email/password signup, login, and logout** via Supabase Auth (`/signup`, `/login`, logout in header)
+- **Google signup and login** through Supabase Auth, with a callback that preserves safe local return paths
 - **Session endpoint** `/api/auth/session` for checking the current user
 - **Protected routes** — `apps/web/src/proxy.ts` redirects unauthenticated visitors to `/login`; pages and layouts also enforce auth server-side
 - **Auth layout redirect** — logged-in users visiting `/login` or `/signup` are sent back to `/`
