@@ -6,6 +6,7 @@ import { createMilestonesApi } from "./modules/milestones";
 import { createPlannerApi } from "./modules/planner";
 import { createApiRequest, type ApiClientOptions } from "./request";
 import { createSettingsApi } from "./modules/settings";
+import { createContentApi } from "./modules/content";
 
 export { ApiError } from "./request";
 export { apiPaths } from "./paths";
@@ -19,6 +20,7 @@ export interface ApiClient {
   settings: ReturnType<typeof createSettingsApi>;
   focus: ReturnType<typeof createFocusApi>;
   analytics: ReturnType<typeof createAnalyticsApi>;
+  content: ReturnType<typeof createContentApi>;
 }
 
 export function createApiClient(options: ApiClientOptions): ApiClient {
@@ -32,5 +34,6 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     settings: createSettingsApi(request),
     focus: createFocusApi(request),
     analytics: createAnalyticsApi(request),
+    content: createContentApi(request),
   };
 }

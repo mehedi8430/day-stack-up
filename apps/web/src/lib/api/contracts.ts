@@ -167,3 +167,245 @@ export interface AnalyticsOverview {
   plannerTasks: PlannerTask[];
   workGoals: WorkGoalSettings;
 }
+
+export type ContentVersionStatus =
+  | "selected"
+  | "draft"
+  | "review"
+  | "scheduled"
+  | "published"
+  | "reviewed";
+
+export interface ContentChecklistItem {
+  id: string;
+  label: string;
+  position: number;
+  archivedAt?: string;
+}
+
+export interface ContentWeeklyGoal {
+  effectiveWeekStart: string;
+  weeklyTarget: number;
+}
+
+export interface ContentSetupInput {
+  timeZone?: string;
+}
+
+export interface ContentSetupResult {
+  goal: ContentWeeklyGoal;
+  checklist: ContentChecklistItem[];
+}
+
+export interface ContentChannel {
+  id: string;
+  name: string;
+  profileUrl: string | null;
+  archivedAt?: string;
+}
+
+export interface ContentPillar {
+  id: string;
+  name: string;
+  description: string | null;
+  archivedAt?: string;
+}
+
+export interface ContentChannelsPage {
+  channels: ContentChannel[];
+  nextCursor: string | null;
+  pageSize: number;
+}
+
+export interface ContentPillarsPage {
+  pillars: ContentPillar[];
+  nextCursor: string | null;
+  pageSize: number;
+}
+
+export interface ContentChecklistPage {
+  checklist: ContentChecklistItem[];
+  nextCursor: string | null;
+  pageSize: number;
+}
+
+export interface ContentIdeaEvidenceLink {
+  id: string;
+  url: string;
+  label: string | null;
+}
+
+export interface ContentIdea {
+  id: string;
+  title: string;
+  brief: string | null;
+  evidenceNote: string | null;
+  pillar: { id: string; name: string } | null;
+  evidenceLinks: ContentIdeaEvidenceLink[];
+  archivedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ContentIdeasQuery {
+  cursor?: string;
+  pageSize?: number;
+  includeArchived?: boolean;
+  q?: string;
+  channelId?: string;
+  pillarId?: string;
+  status?: ContentVersionStatus;
+  from?: string;
+  to?: string;
+}
+
+export interface ContentIdeasPage {
+  ideas: ContentIdea[];
+  nextCursor: string | null;
+  pageSize: number;
+}
+
+export interface CreateContentIdeaInput {
+  title: string;
+  brief?: string;
+  pillarId?: string;
+  evidenceNote?: string;
+  evidenceLinks?: Array<{ url: string; label?: string }>;
+}
+
+export interface ContentVersionChecklist {
+  itemId: string;
+  label: string;
+  position: number;
+  checked: boolean;
+}
+
+export interface ContentVersionMetric {
+  id: string;
+  name: string;
+  value: number;
+}
+
+export interface ContentVersion {
+  id: string;
+  ideaId: string;
+  channelId: string;
+  status: ContentVersionStatus;
+  format: string | null;
+  draftText: string | null;
+  revision: number;
+  plannedDate: string | null;
+  plannedTime: string | null;
+  actualDate: string | null;
+  actualTime: string | null;
+  timeZone: string | null;
+  postUrl: string | null;
+  reviewDueDate: string | null;
+  reviewDueDateOverridden: boolean;
+  learningNote: string | null;
+  reviewedAt: string | null;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  channel: { id: string; name: string };
+  idea: ContentIdea;
+  checklist: ContentVersionChecklist[];
+  metrics: ContentVersionMetric[];
+}
+
+export interface ContentVersionsQuery {
+  cursor?: string;
+  pageSize?: number;
+  includeArchived?: boolean;
+  q?: string;
+  ideaId?: string;
+  channelId?: string;
+  pillarId?: string;
+  status?: ContentVersionStatus;
+  from?: string;
+  to?: string;
+}
+
+export interface ContentVersionsPage {
+  versions: ContentVersion[];
+  nextCursor: string | null;
+  pageSize: number;
+}
+
+export interface ContentOverview {
+  goal: ContentWeeklyGoal;
+  publishedCount: number;
+  upcoming: ContentVersion[];
+  reviewsDue: ContentVersion[];
+}
+
+export interface ContentGoalResult {
+  goal: ContentWeeklyGoal;
+}
+
+export interface ContentCalendarVersion extends ContentVersion {
+  calendarDate: string;
+}
+
+export interface ContentCalendar {
+  month: string;
+  versions: ContentCalendarVersion[];
+}
+
+export interface SaveContentChannelInput {
+  id?: string;
+  name: string;
+  profileUrl?: string | null;
+}
+
+export interface SaveContentPillarInput {
+  id?: string;
+  name: string;
+  description?: string | null;
+}
+
+export interface SaveContentChecklistInput {
+  id?: string;
+  label: string;
+  position?: number;
+}
+
+export interface CreateContentVersionsInput {
+  channelIds: string[];
+  idempotencyKey: string;
+}
+
+export interface UpdateContentVersionInput {
+  expectedRevision: number;
+  format?: string | null;
+  draftText?: string | null;
+  plannedDate?: string | null;
+  plannedTime?: string | null;
+  actualDate?: string | null;
+  actualTime?: string | null;
+  timeZone?: string;
+  postUrl?: string | null;
+  reviewDueDate?: string | null;
+  learningNote?: string | null;
+}
+
+export interface TransitionContentVersionInput {
+  status: ContentVersionStatus;
+  plannedDate?: string | null;
+  plannedTime?: string | null;
+  actualDate?: string | null;
+  actualTime?: string | null;
+  timeZone?: string;
+  postUrl?: string | null;
+  learningNote?: string | null;
+}
+
+export interface SaveContentResultsInput {
+  learningNote?: string | null;
+  metrics: Array<{ name: string; value: number }>;
+}
+
+export interface ContentGoalInput {
+  weeklyTarget: number;
+  timeZone?: string;
+}
