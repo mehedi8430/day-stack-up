@@ -171,19 +171,214 @@ model HabitSchedule {
   @@schema("public")
 }
 
+model ContentIdea {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  title           String
+  titleNormalized String    @map("title_normalized")
+  brief           String?
+  evidenceNote    String?   @map("evidence_note")
+  pillarId        String?   @map("pillar_id") @db.Uuid
+  archivedAt      DateTime? @map("archived_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user          AuthUser                @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  pillar        ContentPillar?          @relation(fields: [pillarId], references: [id], onDelete: SetNull, onUpdate: NoAction)
+  evidenceLinks ContentEvidenceLink[]
+  versions      ContentChannelVersion[]
+
+  @@unique([userId, titleNormalized], map: "content_ideas_user_title_normalized_key")
+  @@index([userId, updatedAt, id], map: "idx_content_ideas_user_updated")
+  @@index([userId, pillarId], map: "idx_content_ideas_user_pillar")
+  @@map("content_ideas")
+  @@schema("public")
+}
+
+model ContentEvidenceLink {
+  id            String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contentIdeaId String  @map("content_idea_id") @db.Uuid
+  url           String
+  label         String?
+
+  idea ContentIdea @relation(fields: [contentIdeaId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([contentIdeaId], map: "idx_content_evidence_links_idea")
+  @@map("content_evidence_links")
+  @@schema("public")
+}
+
+model ContentPillar {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  name           String
+  nameNormalized String    @map("name_normalized")
+  description    String?
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(6)
+
+  user  AuthUser      @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  ideas ContentIdea[]
+
+  @@unique([userId, nameNormalized], map: "content_pillars_user_name_normalized_key")
+  @@index([userId, archivedAt], map: "idx_content_pillars_user_archived")
+  @@map("content_pillars")
+  @@schema("public")
+}
+
+model ContentChannel {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  name           String
+  nameNormalized String    @map("name_normalized")
+  profileUrl     String?   @map("profile_url")
+  archivedAt     DateTime? @map("archived_at") @db.Timestamptz(6)
+
+  user     AuthUser                @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  versions ContentChannelVersion[]
+
+  @@unique([userId, nameNormalized], map: "content_channels_user_name_normalized_key")
+  @@index([userId, archivedAt], map: "idx_content_channels_user_archived")
+  @@map("content_channels")
+  @@schema("public")
+}
+
+model ContentChecklistItem {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  label           String
+  labelNormalized String    @map("label_normalized")
+  position        Int       @default(0)
+  archivedAt      DateTime? @map("archived_at") @db.Timestamptz(6)
+
+  user     AuthUser                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  versions ContentVersionChecklist[]
+
+  @@unique([userId, labelNormalized], map: "content_checklist_user_label_normalized_key")
+  @@index([userId, archivedAt, position], map: "idx_content_checklist_user_order")
+  @@map("content_checklist_items")
+  @@schema("public")
+}
+
+model ContentChannelVersion {
+  id                      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId                  String    @map("user_id") @db.Uuid
+  ideaId                  String    @map("idea_id") @db.Uuid
+  channelId               String    @map("channel_id") @db.Uuid
+  status                  String    @default("selected")
+  format                  String?
+  draftText               String?   @map("draft_text")
+  revision                Int       @default(1)
+  plannedDate             DateTime? @map("planned_date") @db.Date
+  plannedTime             DateTime? @map("planned_time") @db.Time(6)
+  actualDate              DateTime? @map("actual_date") @db.Date
+  actualTime              DateTime? @map("actual_time") @db.Time(6)
+  timeZone                String?   @map("time_zone")
+  postUrl                 String?   @map("post_url")
+  reviewDueDate           DateTime? @map("review_due_date") @db.Date
+  reviewDueDateOverridden Boolean   @default(false) @map("review_due_date_overridden")
+  learningNote            String?   @map("learning_note")
+  reviewedAt              DateTime? @map("reviewed_at") @db.Timestamptz(6)
+  archivedAt              DateTime? @map("archived_at") @db.Timestamptz(6)
+  createdAt               DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user      AuthUser                  @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  idea      ContentIdea               @relation(fields: [ideaId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  channel   ContentChannel            @relation(fields: [channelId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  checklist ContentVersionChecklist[]
+  metrics   ContentVersionMetric[]
+
+  @@unique([ideaId, channelId], map: "content_channel_versions_idea_channel_key")
+  @@index([userId, status, plannedDate], map: "idx_content_versions_user_status_planned")
+  @@index([userId, reviewDueDate], map: "idx_content_versions_user_review_due")
+  @@index([userId, updatedAt, id], map: "idx_content_versions_user_updated")
+  @@index([channelId], map: "idx_content_versions_channel")
+  @@map("content_channel_versions")
+  @@schema("public")
+}
+
+model ContentVersionChecklist {
+  channelVersionId String  @map("channel_version_id") @db.Uuid
+  checklistItemId  String  @map("checklist_item_id") @db.Uuid
+  label            String
+  position         Int
+  checked          Boolean @default(false)
+
+  channelVersion ContentChannelVersion @relation(fields: [channelVersionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  checklistItem  ContentChecklistItem  @relation(fields: [checklistItemId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@id([channelVersionId, checklistItemId])
+  @@index([checklistItemId], map: "idx_content_version_checklist_item")
+  @@map("content_version_checklists")
+  @@schema("public")
+}
+
+model ContentVersionMetric {
+  id               String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  channelVersionId String  @map("channel_version_id") @db.Uuid
+  name             String
+  normalizedName   String  @map("normalized_name")
+  value            Decimal @db.Decimal(14, 4)
+
+  channelVersion ContentChannelVersion @relation(fields: [channelVersionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([channelVersionId, normalizedName], map: "content_version_metrics_version_name_key")
+  @@map("content_version_metrics")
+  @@schema("public")
+}
+
+model ContentWeeklyGoal {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId             String   @map("user_id") @db.Uuid
+  effectiveWeekStart DateTime @map("effective_week_start") @db.Date
+  weeklyTarget       Int      @map("weekly_target")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([userId, effectiveWeekStart], map: "content_weekly_goals_user_week_key")
+  @@index([userId, effectiveWeekStart], map: "idx_content_weekly_goals_user_week")
+  @@map("content_weekly_goals")
+  @@schema("public")
+}
+
+model ContentBulkCreateRequest {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  idempotencyKey    String   @map("idempotency_key")
+  requestHash       String   @map("request_hash")
+  createdVersionIds String[] @map("created_version_ids") @db.Uuid
+  expiresAt         DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user AuthUser @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([userId, idempotencyKey], map: "content_bulk_create_user_key")
+  @@index([expiresAt], map: "idx_content_bulk_create_expires")
+  @@map("content_bulk_create_requests")
+  @@schema("public")
+}
+
 /// Supabase's managed auth.users table. Local Docker Postgres gets an
 /// equivalent stub from the auth_bootstrap migration. Marked as an external
 /// table in prisma.config.ts so migrations never alter or drop it.
 model AuthUser {
-  id                String             @id @db.Uuid
-  email             String?
-  habits            Habit[]
-  completions       Completion[]
-  dailyPlannerTasks DailyPlannerTask[]
-  focusSessions     FocusSession[]
-  habitTopics       HabitTopic[]
-  habitSchedules    HabitSchedule[]
-  profileAvatar     ProfileAvatar?
+  id                        String                     @id @db.Uuid
+  email                     String?
+  habits                    Habit[]
+  completions               Completion[]
+  dailyPlannerTasks         DailyPlannerTask[]
+  focusSessions             FocusSession[]
+  habitTopics               HabitTopic[]
+  habitSchedules            HabitSchedule[]
+  profileAvatar             ProfileAvatar?
+  contentIdeas              ContentIdea[]
+  contentPillars            ContentPillar[]
+  contentChannels           ContentChannel[]
+  contentChecklistItems     ContentChecklistItem[]
+  contentVersions           ContentChannelVersion[]
+  contentWeeklyGoals        ContentWeeklyGoal[]
+  contentBulkCreateRequests ContentBulkCreateRequest[]
 
   @@map("users")
   @@schema("auth")
