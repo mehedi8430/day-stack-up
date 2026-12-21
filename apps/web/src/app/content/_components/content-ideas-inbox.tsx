@@ -2,7 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Archive, Plus, RotateCcw, Search, Trash2 } from "lucide-react";
+import {
+  Archive,
+  Plus,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-react";
 import { browserApi } from "@/lib/api/browser";
 import type {
   ContentChannel,
@@ -26,6 +33,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 
 interface EvidenceDraft {
   id: number;
@@ -69,6 +83,32 @@ function parseContentStatus(value: string): ContentVersionStatus | "" {
   return "";
 }
 
+function useIsMobile() {
+  const [isMobile, setIsMobile] = React.useState(false);
+
+  React.useEffect(() => {
+    const query = window.matchMedia("(max-width: 639px)");
+    const update = () => setIsMobile(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  return isMobile;
+}
+
+function countActiveFilters(filters: ContentIdeasQuery): number {
+  return [
+    filters.q,
+    filters.channelId,
+    filters.pillarId,
+    filters.status,
+    filters.from,
+    filters.to,
+    filters.includeArchived ? "archived" : "",
+  ].filter(Boolean).length;
+}
+
 function Textarea({
   id,
   value,
@@ -106,6 +146,8 @@ export function ContentIdeasInbox() {
   const [toFilter, setToFilter] = React.useState("");
   const [activeFilters, setActiveFilters] =
     React.useState<ContentIdeasQuery>(INITIAL_FILTERS);
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const isMobile = useIsMobile();
   const [isLoading, setIsLoading] = React.useState(true);
   const [isLoadingMore, setIsLoadingMore] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string | null>(null);
@@ -132,6 +174,17 @@ export function ContentIdeasInbox() {
   const [archiveIdea, setArchiveIdea] = React.useState<ContentIdea | null>(null);
   const idempotencyRef = React.useRef<{ signature: string; key: string } | null>(
     null,
+  );
+
+  const activeFilterCount = countActiveFilters(activeFilters);
+  const hasDraftFilters = Boolean(
+    searchText.trim() ||
+      channelFilter ||
+      pillarFilter ||
+      statusFilter ||
+      fromFilter ||
+      toFilter ||
+      includeArchived,
   );
 
   const loadFirstPage = React.useCallback(
@@ -225,8 +278,35 @@ export function ContentIdeasInbox() {
     ...(toFilter ? { to: toFilter } : {}),
   });
 
+  const syncFilterInputs = React.useCallback((filters: ContentIdeasQuery) => {
+    setSearchText(filters.q ?? "");
+    setChannelFilter(filters.channelId ?? "");
+    setPillarFilter(filters.pillarId ?? "");
+    setStatusFilter(filters.status ?? "");
+    setFromFilter(filters.from ?? "");
+    setToFilter(filters.to ?? "");
+    setIncludeArchived(Boolean(filters.includeArchived));
+  }, []);
+
+  const openFilters = () => {
+    syncFilterInputs(activeFilters);
+    setFiltersOpen(true);
+  };
+
+  const handleFiltersOpenChange = (open: boolean) => {
+    if (!open) syncFilterInputs(activeFilters);
+    setFiltersOpen(open);
+  };
+
+  const clearFilters = () => {
+    syncFilterInputs(INITIAL_FILTERS);
+    setFiltersOpen(false);
+    void loadFirstPage(INITIAL_FILTERS);
+  };
+
   const applyFilters = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setFiltersOpen(false);
     void loadFirstPage(getCurrentFilters());
   };
 
@@ -282,12 +362,7 @@ export function ContentIdeasInbox() {
       setEvidenceNote("");
       setEvidenceLinks([]);
       setSuccessMessage("Your idea was saved to the inbox.");
-      setSearchText("");
-      setChannelFilter("");
-      setPillarFilter("");
-      setStatusFilter("");
-      setFromFilter("");
-      setToFilter("");
+      syncFilterInputs(INITIAL_FILTERS);
       await loadFirstPage(INITIAL_FILTERS);
     } catch (error) {
       setFormError(getErrorMessage(error));
@@ -369,6 +444,126 @@ export function ContentIdeasInbox() {
     }
   };
 
+  const filterForm = (
+    <form onSubmit={applyFilters} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="content-search">Search ideas</Label>
+        <div className="relative">
+          <Search
+            aria-hidden="true"
+            className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            id="content-search"
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+            placeholder="Search by title"
+            className="pl-9"
+          />
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="space-y-2">
+          <Label htmlFor="content-channel-filter">Channel</Label>
+          <select
+            id="content-channel-filter"
+            value={channelFilter}
+            onChange={(event) => setChannelFilter(event.target.value)}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <option value="">All channels</option>
+            {channels.map((channel) => (
+              <option key={channel.id} value={channel.id}>
+                {channel.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="content-pillar-filter">Pillar</Label>
+          <select
+            id="content-pillar-filter"
+            value={pillarFilter}
+            onChange={(event) => setPillarFilter(event.target.value)}
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <option value="">All pillars</option>
+            {pillars.map((pillar) => (
+              <option key={pillar.id} value={pillar.id}>
+                {pillar.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="content-status-filter">Version status</Label>
+          <select
+            id="content-status-filter"
+            value={statusFilter}
+            onChange={(event) =>
+              setStatusFilter(parseContentStatus(event.target.value))
+            }
+            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <option value="">All statuses</option>
+            {CONTENT_STATUS_OPTIONS.map((status) => (
+              <option key={status.value} value={status.value}>
+                {status.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="content-date-from">
+            Planned or publish date from
+          </Label>
+          <Input
+            id="content-date-from"
+            type="date"
+            value={fromFilter}
+            onChange={(event) => setFromFilter(event.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="content-date-to">Through</Label>
+          <Input
+            id="content-date-to"
+            type="date"
+            value={toFilter}
+            onChange={(event) => setToFilter(event.target.value)}
+          />
+        </div>
+      </div>
+      <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={includeArchived}
+            onChange={(event) => setIncludeArchived(event.target.checked)}
+            className="size-4 rounded border-input accent-primary focus-visible:ring-2 focus-visible:ring-ring"
+          />
+          Include archived ideas and versions
+        </label>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={clearFilters}
+            disabled={!hasDraftFilters}
+          >
+            Clear filters
+          </Button>
+          <Button type="submit" className="gap-2">
+            <Search aria-hidden="true" />
+            Apply filters
+          </Button>
+        </div>
+      </div>
+    </form>
+  );
+
   return (
     <div className="space-y-6">
       <header className="flex flex-col justify-between gap-5 rounded-2xl border bg-card p-5 shadow-sm sm:flex-row sm:items-end sm:p-7">
@@ -411,122 +606,36 @@ export function ContentIdeasInbox() {
                 Keep a useful thought here, even before you choose a channel.
               </p>
             </div>
+            <div className="flex items-center gap-2">
+              {activeFilterCount > 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearFilters}
+                >
+                  Clear filters
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-2"
+                onClick={openFilters}
+                aria-haspopup="dialog"
+                aria-expanded={filtersOpen}
+              >
+                <SlidersHorizontal aria-hidden="true" className="size-4" />
+                Filters
+                {activeFilterCount > 0 && (
+                  <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </Button>
+            </div>
           </div>
-
-          <Card>
-            <CardContent className="p-4 sm:p-5">
-              <form onSubmit={applyFilters} className="space-y-4">
-                <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem]">
-                  <div className="space-y-2">
-                    <Label htmlFor="content-search">Search ideas</Label>
-                    <div className="relative">
-                      <Search
-                        aria-hidden="true"
-                        className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                      />
-                      <Input
-                        id="content-search"
-                        value={searchText}
-                        onChange={(event) => setSearchText(event.target.value)}
-                        placeholder="Search by title"
-                        className="pl-9"
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="content-channel-filter">Channel</Label>
-                    <select
-                      id="content-channel-filter"
-                      value={channelFilter}
-                      onChange={(event) => setChannelFilter(event.target.value)}
-                      className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                    >
-                      <option value="">All channels</option>
-                      {channels.map((channel) => (
-                        <option key={channel.id} value={channel.id}>
-                          {channel.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="content-pillar-filter">Pillar</Label>
-                    <select
-                      id="content-pillar-filter"
-                      value={pillarFilter}
-                      onChange={(event) => setPillarFilter(event.target.value)}
-                      className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                    >
-                      <option value="">All pillars</option>
-                      {pillars.map((pillar) => (
-                        <option key={pillar.id} value={pillar.id}>
-                          {pillar.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="content-status-filter">Version status</Label>
-                    <select
-                      id="content-status-filter"
-                      value={statusFilter}
-                      onChange={(event) =>
-                        setStatusFilter(parseContentStatus(event.target.value))
-                      }
-                      className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-                    >
-                      <option value="">All statuses</option>
-                      {CONTENT_STATUS_OPTIONS.map((status) => (
-                        <option key={status.value} value={status.value}>
-                          {status.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                  <div className="space-y-2">
-                    <Label htmlFor="content-date-from">Planned or publish date from</Label>
-                    <Input
-                      id="content-date-from"
-                      type="date"
-                      value={fromFilter}
-                      onChange={(event) => setFromFilter(event.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="content-date-to">Through</Label>
-                    <Input
-                      id="content-date-to"
-                      type="date"
-                      value={toFilter}
-                      onChange={(event) => setToFilter(event.target.value)}
-                    />
-                  </div>
-                  <Button type="submit" variant="outline" className="gap-2">
-                    <Search aria-hidden="true" />
-                    Search
-                  </Button>
-                </div>
-                <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    checked={includeArchived}
-                    onChange={(event) => {
-                      const checked = event.target.checked;
-                      setIncludeArchived(checked);
-                      void loadFirstPage({
-                        ...getCurrentFilters(),
-                        includeArchived: checked,
-                      });
-                    }}
-                    className="size-4 rounded border-input accent-primary focus-visible:ring-2 focus-visible:ring-ring"
-                  />
-                  Include archived ideas and versions
-                </label>
-              </form>
-            </CardContent>
-          </Card>
 
           {isLoading ? (
             <div
@@ -555,63 +664,66 @@ export function ContentIdeasInbox() {
                   <Search aria-hidden="true" className="size-5 text-muted-foreground" />
                 </div>
                 <h3 className="font-semibold">
-                  {activeFilters.q ||
-                  activeFilters.channelId ||
-                  activeFilters.pillarId ||
-                  activeFilters.status ||
-                  activeFilters.from ||
-                  activeFilters.to ||
-                  activeFilters.includeArchived
+                  {activeFilterCount > 0
                     ? "No ideas match these filters"
                     : "Your inbox is ready for its first idea"}
                 </h3>
                 <p className="mx-auto max-w-md text-sm leading-6 text-muted-foreground">
-                  {activeFilters.q ||
-                  activeFilters.channelId ||
-                  activeFilters.pillarId ||
-                  activeFilters.status ||
-                  activeFilters.from ||
-                  activeFilters.to ||
-                  activeFilters.includeArchived
+                  {activeFilterCount > 0
                     ? "Try a different title or date range, or clear the filters."
                     : "Start with a real project, a lesson, or a useful moment you may want to share later."}
                 </p>
-                {(activeFilters.q ||
-                  activeFilters.status ||
-                  activeFilters.from ||
-                  activeFilters.to ||
-                  activeFilters.includeArchived) && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => {
-                      setSearchText("");
-                      setChannelFilter("");
-                      setPillarFilter("");
-                      setStatusFilter("");
-                      setFromFilter("");
-                      setToFilter("");
-                      setIncludeArchived(false);
-                      void loadFirstPage(INITIAL_FILTERS);
-                    }}
-                  >
+                {activeFilterCount > 0 && (
+                  <Button type="button" variant="ghost" onClick={clearFilters}>
                     Clear filters
                   </Button>
                 )}
               </CardContent>
             </Card>
           ) : (
-            <div className="space-y-3" aria-live="polite" aria-busy={isLoadingMore}>
-              {ideas.map((idea) => (
-                <IdeaCard
-                  key={idea.id}
-                  idea={idea}
-                  versions={versionsByIdea[idea.id] ?? []}
-                  onAddVersions={() => void openVersionDialog(idea)}
-                  onArchive={() => setArchiveIdea(idea)}
-                  onRestore={() => void setIdeaArchiveState(idea, false)}
-                />
-              ))}
+            <div className="space-y-4" aria-live="polite" aria-busy={isLoadingMore}>
+              <Card>
+                <CardContent className="p-0">
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[54rem] border-collapse text-left text-sm">
+                      <caption className="sr-only">Content ideas</caption>
+                      <thead className="bg-muted/50 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        <tr>
+                          <th scope="col" className="px-4 py-3">
+                            Idea
+                          </th>
+                          <th scope="col" className="px-4 py-3">
+                            Pillar
+                          </th>
+                          <th scope="col" className="px-4 py-3">
+                            Versions
+                          </th>
+                          <th scope="col" className="px-4 py-3">
+                            Saved
+                          </th>
+                          <th scope="col" className="px-4 py-3 text-right">
+                            Actions
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y align-top">
+                        {ideas.map((idea) => (
+                          <IdeaRow
+                            key={idea.id}
+                            idea={idea}
+                            versions={versionsByIdea[idea.id] ?? []}
+                            onAddVersions={() => void openVersionDialog(idea)}
+                            onArchive={() => setArchiveIdea(idea)}
+                            onRestore={() =>
+                              void setIdeaArchiveState(idea, false)
+                            }
+                          />
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </CardContent>
+              </Card>
               {loadMoreError && (
                 <p role="alert" className="text-sm text-destructive">
                   Could not load more ideas. {loadMoreError}
@@ -785,6 +897,35 @@ export function ContentIdeasInbox() {
         </aside>
       </div>
 
+      {isMobile ? (
+        <Sheet open={filtersOpen} onOpenChange={handleFiltersOpenChange}>
+          <SheetContent
+            side="bottom"
+            className="max-h-[85dvh] overflow-y-auto p-4 pb-6"
+          >
+            <SheetHeader className="pr-8 text-left">
+              <SheetTitle>Filter ideas</SheetTitle>
+              <SheetDescription>
+                Narrow the inbox by channel, pillar, stage, or date.
+              </SheetDescription>
+            </SheetHeader>
+            <div className="mt-4">{filterForm}</div>
+          </SheetContent>
+        </Sheet>
+      ) : (
+        <Dialog open={filtersOpen} onOpenChange={handleFiltersOpenChange}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader className="pr-8">
+              <DialogTitle>Filter ideas</DialogTitle>
+              <DialogDescription>
+                Narrow the inbox by channel, pillar, stage, or date.
+              </DialogDescription>
+            </DialogHeader>
+            {filterForm}
+          </DialogContent>
+        </Dialog>
+      )}
+
       <Dialog
         open={versionIdea !== null}
         onOpenChange={(open) => {
@@ -882,7 +1023,7 @@ export function ContentIdeasInbox() {
   );
 }
 
-function IdeaCard({
+function IdeaRow({
   idea,
   versions,
   onAddVersions,
@@ -896,17 +1037,15 @@ function IdeaCard({
   onRestore: () => void;
 }) {
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <h3 className="min-w-0 flex-1 text-base font-semibold leading-6">
+    <tr className="transition-colors hover:bg-muted/30">
+      <th
+        scope="row"
+        className="max-w-md px-4 py-4 text-left align-top font-normal"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-base font-semibold leading-6">
             {idea.title}
-          </h3>
-          {idea.pillar && (
-            <span className="rounded-full border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground">
-              {idea.pillar.name}
-            </span>
-          )}
+          </span>
           {idea.archivedAt && (
             <span className="rounded-full border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground">
               Archived
@@ -914,24 +1053,24 @@ function IdeaCard({
           )}
         </div>
         {idea.brief && (
-          <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+          <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
             {idea.brief}
           </p>
         )}
         {idea.evidenceNote && (
-          <p className="rounded-md bg-muted/40 px-3 py-2 text-sm leading-6">
+          <p className="mt-2 rounded-md bg-muted/40 px-3 py-2 text-sm leading-6">
             {idea.evidenceNote}
           </p>
         )}
         {idea.evidenceLinks.length > 0 && (
-          <ul className="flex flex-wrap gap-2">
+          <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
             {idea.evidenceLinks.map((link) => (
-              <li key={link.id}>
+              <li key={link.id} className="max-w-full">
                 <a
                   href={link.url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex max-w-full items-center rounded-full border px-3 py-1 text-xs font-medium underline-offset-4 hover:underline"
+                  className="inline-flex max-w-full items-center text-xs font-medium underline-offset-4 hover:underline"
                 >
                   <span className="truncate">{link.label || link.url}</span>
                 </a>
@@ -939,51 +1078,91 @@ function IdeaCard({
             ))}
           </ul>
         )}
-        {versions.length > 0 && (
-          <ul className="space-y-2 border-t pt-3">
+      </th>
+      <td className="px-4 py-4 align-top">
+        {idea.pillar ? (
+          <span className="inline-flex rounded-full border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground">
+            {idea.pillar.name}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )}
+      </td>
+      <td className="px-4 py-4 align-top">
+        {versions.length > 0 ? (
+          <ul className="space-y-2">
             {versions.map((version) => (
-              <li key={version.id} className="flex items-center justify-between gap-3 text-sm">
-                <span className="min-w-0 truncate">
+              <li key={version.id}>
+                <span className="block text-sm">
                   {version.channel.name}
-                  <span className="text-muted-foreground"> · {version.status}</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {version.status}
+                  </span>
                 </span>
                 {!version.archivedAt ? (
                   <Link
                     href={`/content/versions/${version.id}`}
-                    className="shrink-0 font-medium underline-offset-4 hover:underline"
+                    className="text-xs font-medium underline-offset-4 hover:underline"
                   >
                     Edit draft
                   </Link>
                 ) : (
-                  <span className="shrink-0 text-xs text-muted-foreground">Archived</span>
+                  <span className="text-xs text-muted-foreground">
+                    Archived
+                  </span>
                 )}
               </li>
             ))}
           </ul>
+        ) : (
+          <span className="text-sm text-muted-foreground">No versions yet</span>
         )}
-        <p className="text-xs text-muted-foreground">
-          Saved {new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(idea.createdAt))}
-        </p>
-        <div className="flex flex-wrap gap-2 border-t pt-3">
+      </td>
+      <td className="whitespace-nowrap px-4 py-4 align-top text-sm text-muted-foreground">
+        {new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(
+          new Date(idea.createdAt),
+        )}
+      </td>
+      <td className="px-4 py-4 align-top">
+        <div className="flex flex-col items-end gap-1.5">
           {!idea.archivedAt ? (
             <>
-              <Button type="button" size="sm" variant="outline" className="gap-2" onClick={onAddVersions}>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="gap-2 whitespace-nowrap"
+                onClick={onAddVersions}
+              >
                 <Plus aria-hidden="true" className="size-4" />
                 Add channel versions
               </Button>
-              <Button type="button" size="sm" variant="ghost" className="gap-2" onClick={onArchive}>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="gap-2"
+                onClick={onArchive}
+              >
                 <Archive aria-hidden="true" className="size-4" />
                 Archive
               </Button>
             </>
           ) : (
-            <Button type="button" size="sm" variant="outline" className="gap-2" onClick={onRestore}>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="gap-2 whitespace-nowrap"
+              onClick={onRestore}
+            >
               <RotateCcw aria-hidden="true" className="size-4" />
               Restore idea
             </Button>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </td>
+    </tr>
   );
 }
