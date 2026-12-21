@@ -18,10 +18,10 @@ export function ContentNavigation() {
   return (
     <nav
       aria-label="Content workspace"
-      className="border-b bg-background"
+      className="border-b bg-background lg:fixed lg:bottom-0 lg:left-0 lg:top-14 lg:z-30 lg:w-56 lg:overflow-y-auto lg:border-b-0 lg:border-r"
     >
-      <div className="mx-auto max-w-7xl overflow-x-auto px-4 sm:px-6 lg:px-8">
-        <ul className="flex min-w-max gap-1">
+      <div className="mx-auto overflow-x-auto px-4 sm:px-6 lg:overflow-visible lg:px-0 lg:py-6">
+        <ul className="flex min-w-max gap-1 lg:min-w-0 lg:flex-col lg:gap-0.5 lg:px-3">
           {CONTENT_TABS.map((tab) => {
             const active =
               tab.href === "/content"
@@ -34,7 +34,7 @@ export function ContentNavigation() {
                   href={tab.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "block border-b-2 px-4 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "block whitespace-nowrap border-b-2 px-4 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:border-b-0 lg:border-l-2 lg:px-3 lg:py-2",
                     active
                       ? "border-primary text-foreground"
                       : "border-transparent text-muted-foreground hover:text-foreground",
