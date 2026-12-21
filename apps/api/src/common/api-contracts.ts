@@ -16,6 +16,9 @@ export const PROFILE_ERROR =
 export const AVATAR_ERROR =
   'Upload a JPEG, PNG, WebP, or GIF image up to 2 MB.';
 export const POMODORO_ERROR = 'Invalid Pomodoro durations';
+export const CONTENT_IDEA_DUPLICATE_ERROR =
+  'An idea with this title already exists.';
+export const CONTENT_PILLAR_NOT_FOUND_ERROR = 'Pillar not found';
 
 export type DateString = z.infer<typeof schemas.dateStringSchema>;
 export type WeeklyTarget = z.infer<typeof schemas.weeklyTargetSchema>;
@@ -23,6 +26,146 @@ export type WeeklyTarget = z.infer<typeof schemas.weeklyTargetSchema>;
 export type PlannerPriority = z.infer<typeof schemas.plannerPrioritySchema>;
 export type PlannerStatus = z.infer<typeof schemas.plannerStatusSchema>;
 export type MilestoneStatus = z.infer<typeof schemas.milestoneStatusSchema>;
+export type ContentVersionStatus =
+  | 'selected'
+  | 'draft'
+  | 'review'
+  | 'scheduled'
+  | 'published'
+  | 'reviewed';
+
+export interface ContentChecklistItemDto {
+  id: string;
+  label: string;
+  position: number;
+  archivedAt?: string | null;
+}
+
+export interface ContentWeeklyGoalDto {
+  effectiveWeekStart: string;
+  weeklyTarget: number;
+}
+
+export interface ContentSetupResult {
+  goal: ContentWeeklyGoalDto;
+  checklist: ContentChecklistItemDto[];
+}
+
+export interface ContentChannelDto {
+  id: string;
+  name: string;
+  profileUrl: string | null;
+  archivedAt?: string | null;
+}
+
+export interface ContentPillarDto {
+  id: string;
+  name: string;
+  description: string | null;
+  archivedAt?: string | null;
+}
+
+export interface ContentChannelsResult {
+  channels: ContentChannelDto[];
+  nextCursor: string | null;
+  pageSize: number;
+}
+
+export interface ContentPillarsResult {
+  pillars: ContentPillarDto[];
+  nextCursor: string | null;
+  pageSize: number;
+}
+
+export interface ContentIdeaEvidenceLinkDto {
+  id: string;
+  url: string;
+  label: string | null;
+}
+
+export interface ContentIdeaDto {
+  id: string;
+  title: string;
+  brief: string | null;
+  evidenceNote: string | null;
+  pillar: { id: string; name: string } | null;
+  evidenceLinks: ContentIdeaEvidenceLinkDto[];
+  archivedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ContentIdeasResult {
+  ideas: ContentIdeaDto[];
+  nextCursor: string | null;
+  pageSize: number;
+}
+
+export interface ContentVersionChecklistDto {
+  itemId: string;
+  label: string;
+  position: number;
+  checked: boolean;
+}
+
+export interface ContentVersionMetricDto {
+  id: string;
+  name: string;
+  value: number;
+}
+
+export interface ContentVersionDto {
+  id: string;
+  ideaId: string;
+  channelId: string;
+  status: ContentVersionStatus;
+  format: string | null;
+  draftText: string | null;
+  revision: number;
+  plannedDate: string | null;
+  plannedTime: string | null;
+  actualDate: string | null;
+  actualTime: string | null;
+  timeZone: string | null;
+  postUrl: string | null;
+  reviewDueDate: string | null;
+  reviewDueDateOverridden: boolean;
+  learningNote: string | null;
+  reviewedAt: string | null;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  channel: { id: string; name: string };
+  idea: ContentIdeaDto;
+  checklist: ContentVersionChecklistDto[];
+  metrics: ContentVersionMetricDto[];
+}
+
+export interface ContentVersionsResult {
+  versions: ContentVersionDto[];
+  nextCursor: string | null;
+  pageSize: number;
+}
+
+export interface ContentOverviewResult {
+  goal: ContentWeeklyGoalDto;
+  publishedCount: number;
+  upcoming: ContentVersionDto[];
+  reviewsDue: ContentVersionDto[];
+}
+
+export interface ContentCalendarVersionDto extends ContentVersionDto {
+  calendarDate: string;
+}
+
+export interface ContentCalendarResult {
+  month: string;
+  versions: ContentCalendarVersionDto[];
+}
+
+export interface ContentGoalResult {
+  goal: ContentWeeklyGoalDto;
+}
 
 export interface AnalyticsOverview {
   habits: HabitDto[];
