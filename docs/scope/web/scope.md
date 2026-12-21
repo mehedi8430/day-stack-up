@@ -36,9 +36,9 @@ Let a signed in user capture ideas, create channel specific drafts, plan and rec
 **Done when:** users can capture ideas without a channel, manage channels and content pillars, track separate channel versions through the workflow, use the board and calendar, review results, and see weekly publication progress.
 - [x] Design it (spec): `/architect generic content tracker`
 - [ ] Build it: `/develop generic content tracker`
-  - [ ] Create the schema, migration, authenticated API, and idea capture inbox (AC-1, AC-2, AC-8, AC-12, AC-13, AC-14)
-  - [ ] Add reusable strategy settings, channel versions, archive and restore, and safe draft editing (AC-3, AC-4, AC-11, AC-12, AC-13)
-  - [ ] Add workflow stages, scheduling, review dates, board, and calendar (AC-5, AC-6, AC-7, AC-8)
-  - [ ] Add weekly goals, overview, and results tracking (AC-7, AC-9, AC-10)
+  - [x] Create the schema, migration, authenticated API, and idea capture inbox (AC-1, AC-2, AC-8, AC-12, AC-13, AC-14)
+  - [x] Add reusable strategy settings, channel versions, archive and restore, and safe draft editing (AC-3, AC-4, AC-11, AC-12, AC-13)
+  - [x] Add workflow stages, scheduling, review dates, board, and calendar (AC-5, AC-6, AC-7, AC-8)
+  - [x] Add weekly goals, overview, and results tracking (AC-7, AC-9, AC-10)
 - [ ] Verify it: `/check verify generic content tracker`
 Spec [0002](../../specs/web/0002-content-tracker/index.md) · code in `apps/web/src/` and `apps/api/src/features/`

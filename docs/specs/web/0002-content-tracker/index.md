@@ -1,7 +1,7 @@
 # 0002. Add a generic content tracker
 
 **Date**: 2026-12-20
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
@@ -37,6 +37,10 @@ The Content area gives you one place to collect ideas, prepare channel drafts, p
 **Chosen option**: Option 2, build a private relational content workflow in DayStackUp (basis: `AGENTS.md`, `apps/api/AGENTS.md`, and the account scoped relationships and queries this feature requires).
 
 Use the existing NestJS API, Prisma schema, PostgreSQL database, Supabase authentication, and Next.js web app. Treat the Notion page as strategy guidance, not as a live content data source or publishing integration.
+
+**Interface approach**: Keep Content views in a route backed workspace. Group channel, pillar, and checklist management in one settings view, and open each channel version in a dedicated editor page. Keep the idea’s context beside its draft and use the existing theme tokens and components (basis: `apps/web/design.md`, `apps/web/src/app/settings/`, and the `frontend-design` skill).
+
+**Implementation skills**: `frontend-design` (`mehedi8430/day-stack-up`, `.agents/skills/frontend-design/`)
 
 ## Feature design
 
@@ -78,15 +82,15 @@ All routes below are under `/api/content`, use the existing bearer token guard, 
 | `/ideas` | `POST` | Title, optional brief, pillar, evidence, optional channel IDs, idempotency key for supplied channel IDs | Idea and any created versions | Signed in account | Duplicate title, invalid URL or reference, duplicate channel, invalid key request |
 | `/ideas/:id` | `PATCH` | Editable idea fields | Updated idea | Signed in account | Not found or not owned; duplicate title; invalid field |
 | `/ideas/:id/archive` and `/ideas/:id/restore` | `POST` | Idea ID | Updated archive state | Signed in account | Not found or not owned |
-| `/ideas/:id/versions` | `POST` | Nonempty channel ID list, idempotency key | Created channel versions with copied checklist entries | Signed in account | All or nothing validation; repeated key with different payload; already used channel |
-| `/versions` | `GET` | `cursor`, `pageSize`, title query, channel, pillar, status, date range | Paginated versions | Signed in account | Invalid filter or cursor |
-| `/versions/:id` | `GET`, `PATCH` | Version ID; editable fields and `expectedRevision` on update | Version with draft, dates, time zone, checklist, and results | Signed in account | Not found or not owned; stale revision; invalid field |
+| `/ideas/:id/versions` | `POST` | Nonempty channel ID list, idempotency key | Created channel versions with copied checklist entries and channel summary | Signed in account | All or nothing validation; repeated key with different payload; already used channel |
+| `/versions` | `GET` | `cursor`, `pageSize`, optional `ideaId`, title query, channel, pillar, status, date range | Paginated versions with channel summary | Signed in account | Invalid filter or cursor |
+| `/versions/:id` | `GET`, `PATCH` | Version ID; editable fields and `expectedRevision` on update | Version with draft, dates, time zone, checklist, results, channel, and idea context | Signed in account | Not found or not owned; stale revision; invalid field |
 | `/versions/:id/transition` | `POST` | Target status, required publication or review fields, valid `timeZone` when setting a date | Updated version and milestone dates | Signed in account | Invalid transition; missing scheduled date, publish date, URL, or learning note |
 | `/versions/:id/results` | `PUT` | Metrics and learning note | Saved metric snapshot and learning note | Signed in account | Invalid or negative metric; duplicate metric name; not found |
 | `/versions/:id/checklist/:itemId` | `PUT` | `checked: boolean` | Saved checked state | Signed in account | Not found, not owned, or checklist item not assigned to version |
 | `/versions/:id/archive` and `/versions/:id/restore` | `POST` | Version ID | Updated archive state | Signed in account | Not found or not owned |
 | `/calendar` | `GET` | `month: YYYY-MM`, `timeZone` when profile setting is unset, optional filters | Versions for the visible month and calendar date source | Signed in account | Invalid month, time zone, or filter |
-| `/channels`, `/pillars`, `/checklist` | `GET`, `POST`, `PATCH` | Resource fields; update includes its ID | Resource or paginated resource list | Signed in account | Duplicate name; invalid URL or field; not found |
+| `/channels`, `/pillars`, `/checklist` | `GET`, `POST`, `PATCH` | Cursor and page size; `includeArchived` on list; resource fields; update includes its ID | Paginated resources with archive state | Signed in account | Duplicate name; invalid URL or field; not found |
 | `/channels/:id/archive`, `/pillars/:id/archive`, `/checklist/:id/archive` and matching `/restore` routes | `POST` | Resource ID | Updated archive state | Signed in account | Not found or not owned |
 | `/goal` | `GET`, `PUT` | `timeZone` when profile setting is unset; `weeklyTarget` on update | Current target and effective week start | Signed in account | Target outside 1 to 50; invalid time zone |
 
@@ -94,8 +98,16 @@ When a profile time zone exists, it takes precedence over a request time zone fo
 
 An idea list date range matches an idea when at least one of its non archived channel versions has a planned or actual date in the range. An archived idea is excluded from active results even if its versions are otherwise active.
 
-**Value sourcing**:
+**Screen composition**:
 
+* **Workspace navigation**: `/content` opens Overview. Route backed links lead to `/content`, `/content/ideas`, `/content/board`, `/content/calendar`, and `/content/settings`. The current view is clear to keyboard and screen reader users. On narrow screens, the links scroll horizontally. The existing app navigation continues to link to Content.
+* **Ideas and version creation**: Keep idea capture and search in Ideas. Each idea row can open an Add channel versions dialog with active channels as checkboxes. Channels already used for that idea are unavailable with a clear explanation. The user submits the selected channels as one request. The client creates the key with `crypto.randomUUID()` once for the selection, keeps it while the request outcome is unknown, and reuses it only for an identical retry. A new selection gets a new key. On success, channel version rows appear under that idea with the channel, stage, and an Edit draft link. Failed requests keep the selection and show an actionable error. If there are no active channels, the dialog links to Content settings.
+* **Content settings**: Use one page with Channels, Pillars, and Checklist sections. A sticky section index sits beside the content on wide screens and becomes a horizontal section list on narrow screens, matching the existing account settings pattern. Each section shows active items in rows, with an Add action near its heading. Add and Edit open a dialog with explicit Save. Rows show the name and any optional profile URL or description. Checklist items display their saved order. An Archived disclosure loads archived rows with `includeArchived` and offers Restore. Archive requires confirmation. Empty sections explain the next action, and failed loads offer retry.
+* **Channel version editor**: Open `/content/versions/[versionId]` as a dedicated page, not a dialog. Its heading identifies the idea, channel, and current stage, with a clear link back to Ideas. On wide screens, the main column contains the format selector and plain text draft, while a context column shows the idea brief, pillar, and evidence links. On narrow screens, the draft comes first and the context follows it. The draft preserves line breaks, enforces the 50,000 character limit, and shows a character count. Save is explicit, with visible saving, success, and error states. The editor does not autosave. Future publication and review controls stay within this page as separate sections when their build steps land.
+* **Stale draft recovery**: A stale revision response keeps the unsaved local text and fetches the latest saved revision. Show both versions with two explicit choices: load the saved draft, confirming before replacing local text, or save the local draft over the latest version using its revision. Never retry a stale write silently. A new conflict repeats this recovery flow.
+* **Shared visual language**: Use the existing semantic theme tokens, typography, spacing, and shared controls. Keep the idea context useful but secondary to the draft. Do not add a separate palette or decorative dashboard elements.
+
+**Value sourcing**:
 | Action | Value produced or displayed | Source |
 | --- | --- | --- |
 | Initialize the tracker | Initial weekly target, initial checklist, and empty channel and pillar lists | This decision: target 2; editable checklist seeds for accuracy, one clear message, evidence, and takeaway; no channels or pillars |
@@ -111,6 +123,10 @@ An idea list date range matches an idea when at least one of its non archived ch
 | Show the calendar | Version date and month position | Planned date before publication; actual date for Published and Reviewed; query month and profile or request time zone |
 | Change the weekly target | New target and current effective Saturday | Request target; current date from server clock in profile time zone or validated request time zone |
 | Filter and page lists | Matching records and next cursor | Validated query filters; account owned records; deterministic ordering by update time and ID |
+| Manage channels, pillars, and checklist items | Resource fields, active or archived state, and checklist order | Account scoped resource lists; `archivedAt` and `position` fields; `includeArchived` on management list requests |
+| Create versions from an idea | Available channels, already used channels, and created version rows | Active channel list; versions filtered by `ideaId`; selected channel IDs; `crypto.randomUUID()` creates one idempotency key, reused for an identical retry |
+| Edit a channel version | Idea title, brief, pillar, evidence links, channel name, stage, format, draft text, and revision | `GET /versions/:id` with its idea and channel relations; stored version revision and fields |
+| Resolve a stale draft | Latest saved text and revision, plus the unsaved local draft | Refetched `GET /versions/:id` response and the editor’s local state; the user’s explicit conflict choice |
 
 **Key invariants**:
 
@@ -137,7 +153,8 @@ No new environment variables, secrets, or third party credentials.
 * Calendar and overview: dates, weekly progress, upcoming versions, and due reviews use the selected local time zone and the correct planned or actual date. Verifies **AC-7**, **AC-9**.
 * Failure case: a bulk retry with the same key and payload returns the same versions; a changed payload conflicts. A stale draft revision cannot overwrite a newer draft. Verifies **AC-4**, **AC-13**.
 * Validation: invalid transitions, missing scheduled or publication fields, negative metrics, duplicate names, and non HTTP URLs return field errors without clearing the form. Verifies **AC-3**, **AC-5**, **AC-10**, **AC-13**.
-* Archive and restore: archived ideas and versions disappear from active lists and progress, while restoring them preserves prior details and results. Verifies **AC-11**.
+* Settings and draft editing: active and archived settings are distinct, restore preserves records, bulk version creation excludes channels already used by the idea, and a stale save preserves local text until the user chooses how to resolve it. Verifies **AC-3**, **AC-4**, **AC-11**, **AC-13**, **AC-14**.
+* Archive and restore: archived ideas and versions disappear from active lists and progress, while restoring ideas, versions, channels, pillars, and checklist items preserves prior details and results. Verifies **AC-11**.
 * Auth and ownership: an unauthenticated request is rejected, and one account cannot read or mutate another account’s idea, channel, version, metric, checklist, or goal. Verifies **AC-12**.
 * Empty and load errors: empty lists guide the next action; failed reads show a retry; no placeholder content appears. Verifies **AC-13**.
 * Navigation and editing: Content is available from desktop and six item mobile navigation, and explicit draft saves show their outcome. Verifies **AC-14**.
@@ -146,11 +163,11 @@ No new environment variables, secrets, or third party credentials.
 
 The web scope uses a Tracer Bullet approach. First establish the complete persistence and API foundation, then prove the capture flow through the web app, and expand that working path into channel versions, planning, and results.
 
-1. Add the confirmed Prisma models, account relations, uniqueness rules, indexes, and one new migration. Generate the client and validate migration behavior without changing historical migrations. Satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-6**, **AC-9**, **AC-10**, **AC-11**, **AC-12**, **AC-13**.
-2. Build the authenticated API module and first end to end slice for setup and idea capture. Add account scoped services, Zod DTOs, cursor pagination, duplicate validation, and the protected Ideas inbox with guided empty, loading, error, and retry states. Satisfies **AC-1**, **AC-2**, **AC-8**, **AC-12**, **AC-13**, **AC-14**.
-3. Add reusable channel, pillar, and checklist management, archive and restore, and bulk channel version creation with copied checklist entries and the 24 hour idempotency record. Add the version editor with explicit save and stale revision checks. Satisfies **AC-3**, **AC-4**, **AC-11**, **AC-12**, **AC-13**, **AC-14**.
-4. Add validated version transitions and saved time zone handling, then the workflow board and month calendar with search and filters. Include overdue scheduled indicators and planned versus actual calendar dates. Satisfies **AC-5**, **AC-6**, **AC-7**, **AC-8**, **AC-12**, **AC-13**.
-5. Add weekly goal history and the server calculated overview. Add atomic result snapshots, required learning notes, advisory checklist state, and due review indicators. Satisfies **AC-1**, **AC-6**, **AC-7**, **AC-9**, **AC-10**, **AC-12**, **AC-13**.
+1. [x] Add the confirmed Prisma models, account relations, uniqueness rules, indexes, and one new migration. Generate the client and validate migration behavior without changing historical migrations. Satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-6**, **AC-9**, **AC-10**, **AC-11**, **AC-12**, **AC-13**.
+2. [x] Build the authenticated API module and first end to end slice for setup and idea capture. Add account scoped services, Zod DTOs, cursor pagination, duplicate validation, and the protected Ideas inbox with guided empty, loading, error, and retry states. Satisfies **AC-1**, **AC-2**, **AC-8**, **AC-12**, **AC-13**, **AC-14**.
+3. [x] Add reusable channel, pillar, and checklist management, archive and restore, and bulk channel version creation with copied checklist entries and the 24 hour idempotency record. Add the version editor with explicit save and stale revision checks. Satisfies **AC-3**, **AC-4**, **AC-11**, **AC-12**, **AC-13**, **AC-14**.
+4. [x] Add validated version transitions and saved time zone handling, then the workflow board and month calendar with search and filters. Include overdue scheduled indicators and planned versus actual calendar dates. Satisfies **AC-5**, **AC-6**, **AC-7**, **AC-8**, **AC-12**, **AC-13**.
+5. [x] Add weekly goal history and the server calculated overview. Add atomic result snapshots, required learning notes, advisory checklist state, and due review indicators. Satisfies **AC-1**, **AC-6**, **AC-7**, **AC-9**, **AC-10**, **AC-12**, **AC-13**.
 6. Add the desktop and mobile Content navigation, finish cross view interactions and focused API and web tests for ownership, transitions, retries, time zones, archival, and accessible form feedback. Satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-5**, **AC-6**, **AC-7**, **AC-8**, **AC-9**, **AC-10**, **AC-11**, **AC-12**, **AC-13**, **AC-14**.
 
 ## Consequences
@@ -166,12 +183,17 @@ The web scope uses a Tracer Bullet approach. First establish the complete persis
 * Channel versions, checklist snapshots, weekly goal history, and idempotency records add more relational data and validation than a simple notes list.
 * Manual publication and results tracking requires the user to enter dates, URLs, and metrics.
 * Browser time zone fallback requires the web client to send a validated IANA zone when the profile has none.
+* A dedicated editor requires a route change. Resolving concurrent edits also asks the user to make an explicit choice instead of merging text automatically.
 
 **Neutral**:
 
 * The Notion strategy seeds the principles and starter checklist, but no Notion synchronization or LinkedIn publishing integration is included.
 * Custom channels and formats avoid platform specific assumptions, but do not enforce external platform character limits.
 * The mobile navigation contains six destinations.
+
+## Follow-up
+
+* [ ] `frontend-design` informed this interface decision but is not referenced in `apps/web/AGENTS.md`. Add a skill pointer there so future web UI work can find its guidance.
 
 ## Rationale
 
