@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { createHash } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import {
@@ -62,6 +62,7 @@ import {
   normalizeContentName,
   parseContentDate,
   parseContentTime,
+  parseContentVersionChecklist,
 } from './content.utils.js';
 import type { GetContentVersionsQueryDto } from './dto/get-content-versions-query.dto.js';
 
@@ -73,7 +74,6 @@ export const CONTENT_CHECKLIST_SEEDS = [
 ] as const;
 
 const CONTENT_IDEA_INCLUDE = {
-  evidenceLinks: true,
   pillar: { select: { id: true, name: true } },
 } as const;
 
@@ -118,10 +118,29 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
-function getRequestHash(ideaId: string, channelIds: string[]): string {
-  return createHash('sha256')
-    .update(JSON.stringify({ ideaId, channelIds }))
-    .digest('hex');
+function matchesVersionRequest(
+  versions: Array<{ ideaId: string; channelId: string }>,
+  ideaId: string,
+  channelIds: string[],
+): boolean {
+  if (versions.length !== channelIds.length) return false;
+  if (!versions.every((version) => version.ideaId === ideaId)) return false;
+  const existingChannels = new Set(
+    versions.map((version) => version.channelId),
+  );
+  return channelIds.every((channelId) => existingChannels.has(channelId));
+}
+
+function sortVersionsForChannels<T extends { channelId: string }>(
+  versions: T[],
+  channelIds: string[],
+): T[] {
+  const order = new Map(
+    channelIds.map((channelId, index) => [channelId, index]),
+  );
+  return [...versions].sort(
+    (a, b) => (order.get(a.channelId) ?? 0) - (order.get(b.channelId) ?? 0),
+  );
 }
 
 function getMetricNameError(metrics: SaveContentResultsDto['metrics']): string | null {
@@ -600,12 +619,11 @@ export class ContentService {
           brief: input.brief?.trim() || null,
           evidenceNote: input.evidenceNote?.trim() || null,
           pillarId: input.pillarId ?? null,
-          evidenceLinks: {
-            create: input.evidenceLinks.map(({ url, label }) => ({
-              url,
-              label: label?.trim() || null,
-            })),
-          },
+          evidenceLinks: input.evidenceLinks.map(({ url, label }) => ({
+            id: randomUUID(),
+            url,
+            label: label?.trim() || null,
+          })),
         },
         include: CONTENT_IDEA_INCLUDE,
       });
@@ -633,37 +651,28 @@ export class ContentService {
     }
 
     try {
-      return await this.prisma.$transaction(async (transaction) => {
-        const updated = await transaction.contentIdea.updateMany({
-          where: { id, userId: user.id, archivedAt: null },
-          data: {
-            title: input.title.trim(),
-            titleNormalized: normalizeContentName(input.title),
-            brief: input.brief?.trim() || null,
-            evidenceNote: input.evidenceNote?.trim() || null,
-            pillarId: input.pillarId ?? null,
-          },
-        });
-        if (updated.count === 0) throw new NotFoundException('Idea not found');
-        await transaction.contentEvidenceLink.deleteMany({
-          where: { contentIdeaId: id },
-        });
-        if (input.evidenceLinks.length > 0) {
-          await transaction.contentEvidenceLink.createMany({
-            data: input.evidenceLinks.map(({ url, label }) => ({
-              contentIdeaId: id,
-              url,
-              label: label?.trim() || null,
-            })),
-          });
-        }
-        const idea = await transaction.contentIdea.findFirst({
-          where: { id, userId: user.id, archivedAt: null },
-          include: CONTENT_IDEA_INCLUDE,
-        });
-        if (!idea) throw new NotFoundException('Idea not found');
-        return { idea: mapContentIdea(idea) };
+      const updated = await this.prisma.contentIdea.updateMany({
+        where: { id, userId: user.id, archivedAt: null },
+        data: {
+          title: input.title.trim(),
+          titleNormalized: normalizeContentName(input.title),
+          brief: input.brief?.trim() || null,
+          evidenceNote: input.evidenceNote?.trim() || null,
+          pillarId: input.pillarId ?? null,
+          evidenceLinks: input.evidenceLinks.map(({ url, label }) => ({
+            id: randomUUID(),
+            url,
+            label: label?.trim() || null,
+          })),
+        },
       });
+      if (updated.count === 0) throw new NotFoundException('Idea not found');
+      const idea = await this.prisma.contentIdea.findFirst({
+        where: { id, userId: user.id, archivedAt: null },
+        include: CONTENT_IDEA_INCLUDE,
+      });
+      if (!idea) throw new NotFoundException('Idea not found');
+      return { idea: mapContentIdea(idea) };
     } catch (error) {
       if (error instanceof NotFoundException) throw error;
       if (isUniqueConstraintError(error)) {
@@ -702,40 +711,44 @@ export class ContentService {
     ideaId: string,
     input: CreateContentVersionsDto,
   ): Promise<{ versions: ReturnType<typeof mapContentVersion>[] }> {
-    const requestHash = getRequestHash(ideaId, input.channelIds);
-    const now = new Date();
+    const activeSince = addContentDays(new Date(), -1);
     try {
       return await this.prisma.$transaction(
         async (transaction) => {
-          const previous = await transaction.contentBulkCreateRequest.findUnique({
+          const previous = await transaction.contentChannelVersion.findMany({
             where: {
-              userId_idempotencyKey: {
-                userId: user.id,
-                idempotencyKey: input.idempotencyKey,
-              },
+              userId: user.id,
+              creationKey: input.idempotencyKey,
             },
+            include: CONTENT_VERSION_INCLUDE,
           });
-          if (previous && previous.expiresAt > now) {
-            if (previous.requestHash !== requestHash) {
+          const activePrevious = previous.filter(
+            (version) => version.createdAt >= activeSince,
+          );
+          if (activePrevious.length < previous.length) {
+            await transaction.contentChannelVersion.updateMany({
+              where: {
+                userId: user.id,
+                creationKey: input.idempotencyKey,
+                createdAt: { lt: activeSince },
+              },
+              data: { creationKey: null },
+            });
+          }
+          if (activePrevious.length > 0) {
+            if (
+              !matchesVersionRequest(activePrevious, ideaId, input.channelIds)
+            ) {
               throw new ConflictException(
                 'This idempotency key was already used for a different request.',
               );
             }
-            const versions = await transaction.contentChannelVersion.findMany({
-              where: {
-                id: { in: previous.createdVersionIds },
-                userId: user.id,
-                idea: { is: { userId: user.id } },
-                channel: { is: { userId: user.id } },
-              },
-              include: CONTENT_VERSION_INCLUDE,
-            });
-            return { versions: versions.map(mapContentVersion) };
-          }
-          if (previous) {
-            await transaction.contentBulkCreateRequest.delete({
-              where: { id: previous.id },
-            });
+            return {
+              versions: sortVersionsForChannels(
+                activePrevious,
+                input.channelIds,
+              ).map(mapContentVersion),
+            };
           }
 
           const idea = await transaction.contentIdea.findFirst({
@@ -774,17 +787,14 @@ export class ContentService {
             where: { userId: user.id, archivedAt: null },
             orderBy: [{ position: 'asc' }, { id: 'asc' }],
           });
+          const checklistSnapshot = checklist.map((item) => ({
+            itemId: item.id,
+            label: item.label,
+            position: item.position,
+            checked: false,
+          }));
 
-          const request = await transaction.contentBulkCreateRequest.create({
-            data: {
-              userId: user.id,
-              idempotencyKey: input.idempotencyKey,
-              requestHash,
-              createdVersionIds: [],
-              expiresAt: addContentDays(now, 1),
-            },
-          });
-          const ids: string[] = [];
+          const versions = [];
           for (const channelId of input.channelIds) {
             const version = await transaction.contentChannelVersion.create({
               data: {
@@ -792,36 +802,13 @@ export class ContentService {
                 ideaId,
                 channelId,
                 status: 'selected',
+                creationKey: input.idempotencyKey,
+                checklist: checklistSnapshot,
               },
-              select: { id: true },
+              include: CONTENT_VERSION_INCLUDE,
             });
-            ids.push(version.id);
-            if (checklist.length > 0) {
-              await transaction.contentVersionChecklist.createMany({
-                data: checklist.map((item) => ({
-                  channelVersionId: version.id,
-                  checklistItemId: item.id,
-                  label: item.label,
-                  position: item.position,
-                })),
-              });
-            }
+            versions.push(version);
           }
-          await transaction.contentBulkCreateRequest.update({
-            where: { id: request.id },
-            data: { createdVersionIds: ids },
-          });
-          const versions = await transaction.contentChannelVersion.findMany({
-            where: {
-              id: { in: ids },
-              userId: user.id,
-              idea: { is: { userId: user.id } },
-              channel: { is: { userId: user.id } },
-            },
-            include: CONTENT_VERSION_INCLUDE,
-          });
-          const order = new Map(ids.map((id, index) => [id, index]));
-          versions.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
           return { versions: versions.map(mapContentVersion) };
         },
         { isolationLevel: 'Serializable' },
@@ -831,30 +818,27 @@ export class ContentService {
         throw error;
       }
       if (isUniqueConstraintError(error)) {
-        const previous = await this.prisma.contentBulkCreateRequest.findUnique({
-          where: {
-            userId_idempotencyKey: {
-              userId: user.id,
-              idempotencyKey: input.idempotencyKey,
-            },
-          },
+        const previous = await this.prisma.contentChannelVersion.findMany({
+          where: { userId: user.id, creationKey: input.idempotencyKey },
+          include: CONTENT_VERSION_INCLUDE,
         });
-        if (previous && previous.expiresAt > new Date()) {
-          if (previous.requestHash !== requestHash) {
+        const activePrevious = previous.filter(
+          (version) => version.createdAt >= activeSince,
+        );
+        if (activePrevious.length > 0) {
+          if (
+            !matchesVersionRequest(activePrevious, ideaId, input.channelIds)
+          ) {
             throw new ConflictException(
               'This idempotency key was already used for a different request.',
             );
           }
-          const versions = await this.prisma.contentChannelVersion.findMany({
-            where: {
-              id: { in: previous.createdVersionIds },
-              userId: user.id,
-              idea: { is: { userId: user.id } },
-              channel: { is: { userId: user.id } },
-            },
-            include: CONTENT_VERSION_INCLUDE,
-          });
-          return { versions: versions.map(mapContentVersion) };
+          return {
+            versions: sortVersionsForChannels(
+              activePrevious,
+              input.channelIds,
+            ).map(mapContentVersion),
+          };
         }
         throw new ConflictException(
           'A channel version already exists for this idea.',
@@ -1228,35 +1212,28 @@ export class ContentService {
       );
     }
 
-    await this.prisma.$transaction(async (transaction) => {
-      await transaction.contentVersionMetric.deleteMany({
-        where: { channelVersionId: id },
-      });
-      if (input.metrics.length > 0) {
-        await transaction.contentVersionMetric.createMany({
-          data: input.metrics.map(({ name, value }) => ({
-            channelVersionId: id,
+    const updated = await this.prisma.contentChannelVersion.updateMany({
+      where: { id, userId: user.id, revision: version.revision },
+      data: {
+        metrics: input.metrics
+          .map(({ name, value }) => ({
+            id: randomUUID(),
             name: name.trim(),
             normalizedName: normalizeContentName(name),
             value,
-          })),
-        });
-      }
-      const updated = await transaction.contentChannelVersion.updateMany({
-        where: { id, userId: user.id, revision: version.revision },
-        data: {
-          ...(input.learningNote !== undefined
-            ? { learningNote: input.learningNote?.trim() || null }
-            : {}),
-          revision: { increment: 1 },
-        },
-      });
-      if (updated.count === 0) {
-        throw new ConflictException(
-          'This version changed. Load it again before saving results.',
-        );
-      }
+          }))
+          .sort((a, b) => a.normalizedName.localeCompare(b.normalizedName)),
+        ...(input.learningNote !== undefined
+          ? { learningNote: input.learningNote?.trim() || null }
+          : {}),
+        revision: { increment: 1 },
+      },
     });
+    if (updated.count === 0) {
+      throw new ConflictException(
+        'This version changed. Load it again before saving results.',
+      );
+    }
     return this.getVersion(user, id);
   }
 
@@ -1266,35 +1243,43 @@ export class ContentService {
     itemId: string,
     checked: boolean,
   ): Promise<{ item: { itemId: string; checked: boolean } }> {
-    const assigned = await this.prisma.contentVersionChecklist.findFirst({
+    const version = await this.prisma.contentChannelVersion.findFirst({
       where: {
-        channelVersionId: id,
-        checklistItemId: itemId,
-        channelVersion: {
-          is: {
-            userId: user.id,
-            archivedAt: null,
-            idea: { is: { userId: user.id, archivedAt: null } },
-          },
-        },
-        checklistItem: { is: { userId: user.id } },
+        id,
+        userId: user.id,
+        archivedAt: null,
+        idea: { is: { userId: user.id, archivedAt: null } },
+        channel: { is: { userId: user.id } },
       },
-      select: { checklistItemId: true },
+      select: { id: true, checklist: true },
     });
-    if (!assigned) {
-      throw new NotFoundException(
-        'Version or checklist item not found.',
-      );
+    if (!version) {
+      throw new NotFoundException('Version or checklist item not found.');
     }
-    await this.prisma.contentVersionChecklist.update({
+    const checklist = parseContentVersionChecklist(version.checklist);
+    const itemIndex = checklist.findIndex((item) => item.itemId === itemId);
+    if (itemIndex === -1) {
+      throw new NotFoundException('Version or checklist item not found.');
+    }
+    const nextChecklist = checklist.map((item) => ({
+      itemId: item.itemId,
+      label: item.label,
+      position: item.position,
+      checked: item.itemId === itemId ? checked : item.checked,
+    }));
+    const updated = await this.prisma.contentChannelVersion.updateMany({
       where: {
-        channelVersionId_checklistItemId: {
-          channelVersionId: id,
-          checklistItemId: itemId,
-        },
+        id,
+        userId: user.id,
+        archivedAt: null,
+        idea: { is: { userId: user.id, archivedAt: null } },
+        channel: { is: { userId: user.id } },
       },
-      data: { checked },
+      data: { checklist: nextChecklist },
     });
+    if (updated.count === 0) {
+      throw new NotFoundException('Version or checklist item not found.');
+    }
     return { item: { itemId, checked } };
   }
 

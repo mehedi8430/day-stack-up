@@ -4,6 +4,9 @@ import {
   getDateKeyInTimeZone,
   getSaturdayWeekStart,
   normalizeContentName,
+  parseContentEvidenceLinks,
+  parseContentVersionChecklist,
+  parseContentVersionMetrics,
 } from './content.utils.js';
 
 describe('content utilities', () => {
@@ -37,5 +40,37 @@ describe('content utilities', () => {
 
     expect(decodeContentCursor(encodeContentCursor(cursor))).toEqual(cursor);
     expect(decodeContentCursor('not-a-cursor')).toBeNull();
+  });
+
+  it('parses valid JSON snapshots and ignores malformed entries', () => {
+    expect(
+      parseContentEvidenceLinks([
+        { id: 'link-1', url: 'https://example.com', label: null },
+        { id: 42, url: 'https://ignored.example.com', label: 'Ignored' },
+      ]),
+    ).toEqual([
+      { id: 'link-1', url: 'https://example.com', label: null },
+    ]);
+
+    expect(
+      parseContentVersionChecklist([
+        { itemId: 'item-1', label: 'Accuracy', position: 0, checked: true },
+        { itemId: 'item-2', label: 'Broken', position: -1, checked: 'yes' },
+      ]),
+    ).toEqual([
+      { itemId: 'item-1', label: 'Accuracy', position: 0, checked: true },
+    ]);
+
+    expect(
+      parseContentVersionMetrics([
+        { id: 'metric-1', name: 'Views', normalizedName: 'views', value: 12 },
+        { id: 'metric-2', name: 'Bad', normalizedName: 'bad', value: -1 },
+      ]),
+    ).toEqual([
+      { id: 'metric-1', name: 'Views', normalizedName: 'views', value: 12 },
+    ]);
+    expect(parseContentEvidenceLinks({})).toEqual([]);
+    expect(parseContentVersionChecklist(null)).toEqual([]);
+    expect(parseContentVersionMetrics('broken')).toEqual([]);
   });
 });

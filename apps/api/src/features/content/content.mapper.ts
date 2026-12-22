@@ -8,10 +8,14 @@ import type {
   ContentVersionDto,
   ContentWeeklyGoalDto,
 } from '../../common/api-contracts.js';
+import {
+  parseContentEvidenceLinks,
+  parseContentVersionChecklist,
+  parseContentVersionMetrics,
+} from './content.utils.js';
 
 type ContentIdeaWithRelations = Prisma.ContentIdeaGetPayload<{
   include: {
-    evidenceLinks: true;
     pillar: { select: { id: true; name: true } };
   };
 }>;
@@ -20,14 +24,9 @@ export const CONTENT_VERSION_INCLUDE = {
   channel: { select: { id: true, name: true } },
   idea: {
     include: {
-      evidenceLinks: true,
       pillar: { select: { id: true, name: true } },
     },
   },
-  checklist: {
-    orderBy: [{ position: 'asc' }, { checklistItemId: 'asc' }],
-  },
-  metrics: { orderBy: { normalizedName: 'asc' } },
 } satisfies Prisma.ContentChannelVersionInclude;
 
 type ContentVersionWithRelations = Prisma.ContentChannelVersionGetPayload<{
@@ -101,7 +100,7 @@ export function mapContentIdea(idea: ContentIdeaWithRelations): ContentIdeaDto {
     brief: idea.brief,
     evidenceNote: idea.evidenceNote,
     pillar: idea.pillar,
-    evidenceLinks: idea.evidenceLinks.map((link) => ({
+    evidenceLinks: parseContentEvidenceLinks(idea.evidenceLinks).map((link) => ({
       id: link.id,
       url: link.url,
       label: link.label,
@@ -142,16 +141,16 @@ export function mapContentVersion(
     updatedAt: version.updatedAt.toISOString(),
     channel: version.channel,
     idea: mapContentIdea(version.idea),
-    checklist: version.checklist.map((item) => ({
-      itemId: item.checklistItemId,
+    checklist: parseContentVersionChecklist(version.checklist).map((item) => ({
+      itemId: item.itemId,
       label: item.label,
       position: item.position,
       checked: item.checked,
     })),
-    metrics: version.metrics.map((metric) => ({
+    metrics: parseContentVersionMetrics(version.metrics).map((metric) => ({
       id: metric.id,
       name: metric.name,
-      value: metric.value.toNumber(),
+      value: metric.value,
     })),
   };
 }

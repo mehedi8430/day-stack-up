@@ -51,15 +51,50 @@ function ideaRow(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function versionRow(overrides: Record<string, unknown> = {}) {
+  const channelId =
+    (overrides.channelId as string | undefined) ??
+    '550e8400-e29b-41d4-a716-446655440012';
+  const ideaId = (overrides.ideaId as string | undefined) ?? 'idea-id';
+  return {
+    id: '550e8400-e29b-41d4-a716-446655440013',
+    userId: user.id,
+    ideaId,
+    channelId,
+    status: 'selected',
+    format: null,
+    draftText: null,
+    revision: 1,
+    creationKey: null,
+    plannedDate: null,
+    plannedTime: null,
+    actualDate: null,
+    actualTime: null,
+    timeZone: null,
+    postUrl: null,
+    reviewDueDate: null,
+    reviewDueDateOverridden: false,
+    learningNote: null,
+    checklist: [],
+    metrics: [],
+    reviewedAt: null,
+    archivedAt: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    channel: { id: channelId, name: 'Newsletter' },
+    idea: ideaRow({ id: ideaId }),
+    ...overrides,
+  };
+}
+
 function createService() {
   const transactionMocks = {
     contentIdea: {
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       findFirst: vi.fn().mockResolvedValue(ideaRow()),
     },
-    contentEvidenceLink: {
-      deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
-      createMany: vi.fn().mockResolvedValue({ count: 0 }),
+    contentChannel: {
+      findMany: vi.fn().mockResolvedValue([]),
     },
     contentWeeklyGoal: {
       createMany: vi.fn().mockResolvedValue({ count: 0 }),
@@ -69,14 +104,10 @@ function createService() {
       createMany: vi.fn().mockResolvedValue({ count: 0 }),
       findMany: vi.fn().mockResolvedValue(checklist),
     },
-    contentBulkCreateRequest: {
-      findUnique: vi.fn().mockResolvedValue(null),
-      delete: vi.fn(),
-      create: vi.fn(),
-      update: vi.fn(),
-    },
     contentChannelVersion: {
       findMany: vi.fn().mockResolvedValue([]),
+      create: vi.fn(),
+      updateMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
   };
   const mocks = {
@@ -93,7 +124,9 @@ function createService() {
     },
     contentIdea: {
       findMany: vi.fn(),
+      findFirst: vi.fn(),
       create: vi.fn(),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
     contentChannelVersion: {
       findFirst: vi.fn(),
@@ -383,11 +416,13 @@ describe('ContentService', () => {
           title: 'An idea',
           titleNormalized: 'an idea',
           pillarId: 'pillar-id',
-          evidenceLinks: {
-            create: [
-              { url: 'https://example.com/source', label: 'Source' },
-            ],
-          },
+          evidenceLinks: [
+            {
+              id: expect.any(String),
+              url: 'https://example.com/source',
+              label: 'Source',
+            },
+          ],
         }),
       }),
     );
@@ -420,49 +455,61 @@ describe('ContentService', () => {
     ).rejects.toThrow(ConflictException);
   });
 
-  it('updates an idea and replaces its evidence links in one transaction', async () => {
-    const { service, mocks, transactionMocks } = createService();
+  it('updates an idea and replaces its evidence links in one update', async () => {
+    const { service, mocks } = createService();
+    mocks.contentIdea.findFirst.mockResolvedValue(
+      ideaRow({
+        title: 'Updated idea',
+        evidenceLinks: [
+          {
+            id: 'link-id',
+            url: 'https://example.com/source',
+            label: 'Source',
+          },
+        ],
+      }),
+    );
 
-    await service.updateIdea(user, 'idea-id', {
-    title: '  Updated idea ',
-    evidenceLinks: [{ url: 'https://example.com/source', label: ' Source ' }],
+    const result = await service.updateIdea(user, 'idea-id', {
+      title: '  Updated idea ',
+      evidenceLinks: [{ url: 'https://example.com/source', label: ' Source ' }],
     });
 
-    expect(mocks.$transaction).toHaveBeenCalledOnce();
-    expect(transactionMocks.contentIdea.updateMany).toHaveBeenCalledWith(
-    expect.objectContaining({
+    expect(mocks.$transaction).not.toHaveBeenCalled();
+    expect(mocks.contentIdea.updateMany).toHaveBeenCalledWith({
       where: { id: 'idea-id', userId: user.id, archivedAt: null },
       data: expect.objectContaining({
         title: 'Updated idea',
         titleNormalized: 'updated idea',
+        evidenceLinks: [
+          {
+            id: expect.any(String),
+            url: 'https://example.com/source',
+            label: 'Source',
+          },
+        ],
       }),
-    }),
-    );
-    expect(transactionMocks.contentEvidenceLink.deleteMany).toHaveBeenCalledWith({
-    where: { contentIdeaId: 'idea-id' },
     });
-    expect(transactionMocks.contentEvidenceLink.createMany).toHaveBeenCalledWith({
-    data: [
-      {
-        contentIdeaId: 'idea-id',
-        url: 'https://example.com/source',
-        label: 'Source',
-      },
-    ],
+    expect(mocks.contentIdea.findFirst).toHaveBeenCalledWith({
+      where: { id: 'idea-id', userId: user.id, archivedAt: null },
+      include: { pillar: { select: { id: true, name: true } } },
     });
+    expect(result.idea.evidenceLinks).toEqual([
+      { id: 'link-id', url: 'https://example.com/source', label: 'Source' },
+    ]);
   });
 
-  it('does not replace evidence links when the idea is not owned', async () => {
-    const { service, transactionMocks } = createService();
-    transactionMocks.contentIdea.updateMany.mockResolvedValue({ count: 0 });
+  it('does not update evidence links when the idea is not owned', async () => {
+    const { service, mocks } = createService();
+    mocks.contentIdea.updateMany.mockResolvedValue({ count: 0 });
 
     await expect(
-    service.updateIdea(user, 'another-users-idea', {
-      title: 'Updated idea',
-      evidenceLinks: [],
-    }),
+      service.updateIdea(user, 'another-users-idea', {
+        title: 'Updated idea',
+        evidenceLinks: [],
+      }),
     ).rejects.toThrow(NotFoundException);
-    expect(transactionMocks.contentEvidenceLink.deleteMany).not.toHaveBeenCalled();
+    expect(mocks.contentIdea.findFirst).not.toHaveBeenCalled();
   });
 
   it('rejects a stale version revision before updating any fields', async () => {
@@ -516,24 +563,133 @@ describe('ContentService', () => {
     expect(mocks.contentChannelVersion.updateMany).not.toHaveBeenCalled();
   });
 
-  it('rejects reusing a live bulk creation key with a different payload', async () => {
+  it('rejects reusing a live creation key with a different payload', async () => {
     const { service, transactionMocks } = createService();
-    transactionMocks.contentBulkCreateRequest.findUnique.mockResolvedValue({
-      id: 'request-id',
-      userId: user.id,
-      idempotencyKey: '550e8400-e29b-41d4-a716-446655440011',
-      requestHash: 'a-different-request',
-      createdVersionIds: [],
-      expiresAt: new Date(Date.now() + 60_000),
-    });
+    const key = '550e8400-e29b-41d4-a716-446655440011';
+    transactionMocks.contentChannelVersion.findMany.mockResolvedValue([
+      versionRow({
+        creationKey: key,
+        channelId: '550e8400-e29b-41d4-a716-446655440014',
+      }),
+    ]);
 
     await expect(
       service.createVersions(user, 'idea-id', {
         channelIds: ['550e8400-e29b-41d4-a716-446655440012'],
-        idempotencyKey: '550e8400-e29b-41d4-a716-446655440011',
+        idempotencyKey: key,
       }),
     ).rejects.toThrow(ConflictException);
-    expect(transactionMocks.contentChannelVersion.findMany).not.toHaveBeenCalled();
+    expect(transactionMocks.contentChannelVersion.create).not.toHaveBeenCalled();
+  });
+
+  it('returns the original versions when retrying a live creation key', async () => {
+    const { service, transactionMocks } = createService();
+    const key = '550e8400-e29b-41d4-a716-446655440011';
+    const channelId = '550e8400-e29b-41d4-a716-446655440012';
+    const previous = versionRow({ creationKey: key, channelId });
+    transactionMocks.contentChannelVersion.findMany.mockResolvedValue([previous]);
+
+    const result = await service.createVersions(user, 'idea-id', {
+      channelIds: [channelId],
+      idempotencyKey: key,
+    });
+
+    expect(result.versions).toHaveLength(1);
+    expect(result.versions[0]?.id).toBe(previous.id);
+    expect(transactionMocks.contentChannelVersion.create).not.toHaveBeenCalled();
+    expect(transactionMocks.contentChannelVersion.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('allows reusing a creation key after its 24 hour retry window', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-22T12:00:00.000Z'));
+    const { service, transactionMocks } = createService();
+    const key = '550e8400-e29b-41d4-a716-446655440011';
+    const channelId = '550e8400-e29b-41d4-a716-446655440012';
+    const expiredVersion = versionRow({
+      creationKey: key,
+      channelId,
+      createdAt: new Date('2026-12-20T12:00:00.000Z'),
+    });
+    transactionMocks.contentChannelVersion.findMany
+      .mockResolvedValueOnce([expiredVersion])
+      .mockResolvedValueOnce([]);
+    transactionMocks.contentChannel.findMany.mockResolvedValue([
+      { id: channelId },
+    ]);
+    transactionMocks.contentChannelVersion.create.mockResolvedValue(
+      versionRow({
+        id: '550e8400-e29b-41d4-a716-446655440015',
+        creationKey: key,
+        channelId,
+      }),
+    );
+
+    const result = await service.createVersions(user, 'idea-id', {
+      channelIds: [channelId],
+      idempotencyKey: key,
+    });
+
+    expect(transactionMocks.contentChannelVersion.updateMany).toHaveBeenCalledWith({
+      where: {
+        userId: user.id,
+        creationKey: key,
+        createdAt: { lt: new Date('2026-12-21T12:00:00.000Z') },
+      },
+      data: { creationKey: null },
+    });
+    expect(transactionMocks.contentChannelVersion.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          userId: user.id,
+          ideaId: 'idea-id',
+          channelId,
+          creationKey: key,
+          checklist: [
+            {
+              itemId: checklist[0]!.id,
+              label: 'Accuracy',
+              position: 0,
+              checked: false,
+            },
+          ],
+        }),
+      }),
+    );
+    expect(result.versions[0]?.id).toBe(
+      '550e8400-e29b-41d4-a716-446655440015',
+    );
+  });
+
+  it('updates one checklist entry in the version JSON snapshot', async () => {
+    const { service, mocks } = createService();
+    mocks.contentChannelVersion.findFirst.mockResolvedValue({
+      id: 'version-id',
+      checklist: [
+        { itemId: 'item-1', label: 'Accuracy', position: 0, checked: false },
+        { itemId: 'item-2', label: 'Evidence', position: 1, checked: false },
+      ],
+    });
+    mocks.contentChannelVersion.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(
+      service.setVersionChecklist(user, 'version-id', 'item-2', true),
+    ).resolves.toEqual({ item: { itemId: 'item-2', checked: true } });
+    expect(mocks.contentChannelVersion.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'version-id',
+        userId: user.id,
+        archivedAt: null,
+        idea: { is: { userId: user.id, archivedAt: null } },
+        channel: { is: { userId: user.id } },
+      },
+      data: {
+        checklist: [
+          { itemId: 'item-1', label: 'Accuracy', position: 0, checked: false },
+          { itemId: 'item-2', label: 'Evidence', position: 1, checked: true },
+        ],
+      },
+    });
   });
 
   it('uses the profile time zone instead of an invalid request time zone', async () => {

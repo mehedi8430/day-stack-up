@@ -1,3 +1,97 @@
+export interface ContentEvidenceLinkRecord {
+  id: string;
+  url: string;
+  label: string | null;
+}
+
+export interface ContentVersionChecklistRecord {
+  itemId: string;
+  label: string;
+  position: number;
+  checked: boolean;
+}
+
+export interface ContentVersionMetricRecord {
+  id: string;
+  name: string;
+  normalizedName: string;
+  value: number;
+}
+
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function parseContentEvidenceLinks(
+  value: unknown,
+): ContentEvidenceLinkRecord[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    if (
+      !isJsonObject(entry) ||
+      typeof entry.id !== 'string' ||
+      typeof entry.url !== 'string' ||
+      (typeof entry.label !== 'string' && entry.label !== null)
+    ) {
+      return [];
+    }
+    return [{ id: entry.id, url: entry.url, label: entry.label }];
+  });
+}
+
+export function parseContentVersionChecklist(
+  value: unknown,
+): ContentVersionChecklistRecord[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    if (
+      !isJsonObject(entry) ||
+      typeof entry.itemId !== 'string' ||
+      typeof entry.label !== 'string' ||
+      typeof entry.position !== 'number' ||
+      !Number.isFinite(entry.position) ||
+      typeof entry.checked !== 'boolean'
+    ) {
+      return [];
+    }
+    return [
+      {
+        itemId: entry.itemId,
+        label: entry.label,
+        position: entry.position,
+        checked: entry.checked,
+      },
+    ];
+  });
+}
+
+export function parseContentVersionMetrics(
+  value: unknown,
+): ContentVersionMetricRecord[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    if (
+      !isJsonObject(entry) ||
+      typeof entry.id !== 'string' ||
+      typeof entry.name !== 'string' ||
+      typeof entry.normalizedName !== 'string' ||
+      typeof entry.value !== 'number' ||
+      !Number.isFinite(entry.value) ||
+      entry.value < 0
+    ) {
+      return [];
+    }
+    return [
+      {
+        id: entry.id,
+        name: entry.name,
+        normalizedName: entry.normalizedName,
+        value: entry.value,
+      },
+    ];
+  });
+}
+
 export function getDateKeyInTimeZone(now: Date, timeZone: string): string {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone,
