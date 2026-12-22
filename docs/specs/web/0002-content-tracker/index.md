@@ -77,7 +77,7 @@ All routes below are under `/api/content`, use the existing bearer token guard, 
 | `/setup` | `POST` | Valid IANA `timeZone` for the current browser when profile time zone is unset | Initial goal and starter checklist; no channels or pillars | Signed in account | Invalid time zone or storage error |
 | `/overview` | `GET` | `timeZone` when profile setting is unset | Current goal and published count, next seven days of scheduled versions, reviews due | Signed in account | Invalid time zone; database error |
 | `/ideas` | `GET` | `cursor`, `pageSize`, `q`, `channelId`, `pillarId`, `status`, date range | Paginated ideas, next cursor | Signed in account | Invalid filter or cursor |
-| `/ideas` | `POST` | Title, optional brief, pillar, evidence, optional channel IDs, idempotency key for supplied channel IDs | Idea and any created versions | Signed in account | Duplicate title, invalid URL or reference, duplicate channel, invalid key request |
+| `/ideas` | `POST` | Title, optional brief, pillar, evidence note, and evidence links | Idea | Signed in account | Duplicate title, invalid URL or reference |
 | `/ideas/:id` | `PATCH` | Editable idea fields | Updated idea | Signed in account | Not found or not owned; duplicate title; invalid field |
 | `/ideas/:id/archive` and `/ideas/:id/restore` | `POST` | Idea ID | Updated archive state | Signed in account | Not found or not owned |
 | `/ideas/:id/versions` | `POST` | Nonempty channel ID list, idempotency key | Created channel versions with copied checklist entries and channel summary | Signed in account | All or nothing validation; repeated key with different payload; already used channel |
@@ -163,7 +163,7 @@ The web scope uses a Tracer Bullet approach. First establish the complete persis
 
 1. [x] Add the confirmed Prisma models, account relations, uniqueness rules, indexes, and one new migration. Generate the client and validate migration behavior without changing historical migrations. Satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-6**, **AC-9**, **AC-10**, **AC-11**, **AC-12**, **AC-13**.
 2. [x] Build the authenticated API module and first end to end slice for setup and idea capture. Add account scoped services, Zod DTOs, cursor pagination, duplicate validation, and the protected Ideas inbox with guided empty, loading, error, and retry states. Satisfies **AC-1**, **AC-2**, **AC-8**, **AC-12**, **AC-13**, **AC-14**.
-3. [x] Add reusable channel, pillar, and checklist management, archive and restore, and bulk channel version creation with copied checklist entries and the 24 hour idempotency record. Add the version editor with explicit save and stale revision checks. Satisfies **AC-3**, **AC-4**, **AC-11**, **AC-12**, **AC-13**, **AC-14**.
+3. [x] Add reusable channel, pillar, and checklist management, archive and restore, and bulk channel version creation with copied checklist entries and idempotency creation keys for safe retries. Add the version editor with explicit save and stale revision checks. Satisfies **AC-3**, **AC-4**, **AC-11**, **AC-12**, **AC-13**, **AC-14**.
 4. [x] Add validated version transitions and saved time zone handling, then the workflow board and month calendar with search and filters. Include overdue scheduled indicators and planned versus actual calendar dates. Satisfies **AC-5**, **AC-6**, **AC-7**, **AC-8**, **AC-12**, **AC-13**.
 5. [x] Add weekly goal history and the server calculated overview. Add atomic result snapshots, required learning notes, advisory checklist state, and due review indicators. Satisfies **AC-1**, **AC-6**, **AC-7**, **AC-9**, **AC-10**, **AC-12**, **AC-13**.
 6. Add the desktop and mobile Content navigation, finish cross view interactions and focused API and web tests for ownership, transitions, retries, time zones, archival, and accessible form feedback. Satisfies **AC-1**, **AC-2**, **AC-3**, **AC-4**, **AC-5**, **AC-6**, **AC-7**, **AC-8**, **AC-9**, **AC-10**, **AC-11**, **AC-12**, **AC-13**, **AC-14**.
@@ -178,7 +178,7 @@ The web scope uses a Tracer Bullet approach. First establish the complete persis
 
 **Negative / tradeoffs**:
 
-* Channel versions, checklist snapshots, weekly goal history, and idempotency records add more relational data and validation than a simple notes list.
+* Channel versions, checklist snapshots, weekly goal history, and idempotency creation keys add more relational data and validation than a simple notes list.
 * Manual publication and results tracking requires the user to enter dates, URLs, and metrics.
 * Browser time zone fallback requires the web client to send a validated IANA zone when the profile has none.
 * A dedicated editor requires a route change. Resolving concurrent edits also asks the user to make an explicit choice instead of merging text automatically.
