@@ -3,7 +3,13 @@
 import * as React from "react";
 import { Archive, Pencil, Plus, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import {
   Dialog,
@@ -38,7 +44,9 @@ function getResourceLabel(kind: ResourceKind, item: Resource): string {
 }
 
 function getErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Something went wrong. Try again.";
+  return error instanceof Error
+    ? error.message
+    : "Something went wrong. Try again.";
 }
 
 export function ContentSettings() {
@@ -66,9 +74,15 @@ export function ContentSettings() {
   const loadResources = React.useCallback(async () => {
     try {
       const [channelPage, pillarPage, checklistPage] = await Promise.all([
-        browserApi.content.getChannels({ pageSize: 100, includeArchived: true }),
+        browserApi.content.getChannels({
+          pageSize: 100,
+          includeArchived: true,
+        }),
         browserApi.content.getPillars({ pageSize: 100, includeArchived: true }),
-        browserApi.content.getChecklist({ pageSize: 100, includeArchived: true }),
+        browserApi.content.getChecklist({
+          pageSize: 100,
+          includeArchived: true,
+        }),
       ]);
       setChannels(channelPage.channels);
       setPillars(pillarPage.pillars);
@@ -85,9 +99,18 @@ export function ContentSettings() {
     const initialize = async () => {
       try {
         const [channelPage, pillarPage, checklistPage] = await Promise.all([
-          browserApi.content.getChannels({ pageSize: 100, includeArchived: true }),
-          browserApi.content.getPillars({ pageSize: 100, includeArchived: true }),
-          browserApi.content.getChecklist({ pageSize: 100, includeArchived: true }),
+          browserApi.content.getChannels({
+            pageSize: 100,
+            includeArchived: true,
+          }),
+          browserApi.content.getPillars({
+            pageSize: 100,
+            includeArchived: true,
+          }),
+          browserApi.content.getChecklist({
+            pageSize: 100,
+            includeArchived: true,
+          }),
         ]);
         if (active) {
           setChannels(channelPage.channels);
@@ -113,12 +136,12 @@ export function ContentSettings() {
     setName(item ? getResourceLabel(resourceKind, item) : "");
     setProfileUrl(
       resourceKind === "channel" && item
-        ? (item as ContentChannel).profileUrl ?? ""
+        ? ((item as ContentChannel).profileUrl ?? "")
         : "",
     );
     setDescription(
       resourceKind === "pillar" && item
-        ? (item as ContentPillar).description ?? ""
+        ? ((item as ContentPillar).description ?? "")
         : "",
     );
     setPosition(
@@ -164,7 +187,10 @@ export function ContentSettings() {
           position: Number(position),
         };
         if (editingId) {
-          await browserApi.content.updateChecklistItem({ ...input, id: editingId });
+          await browserApi.content.updateChecklistItem({
+            ...input,
+            id: editingId,
+          });
         } else {
           await browserApi.content.createChecklistItem(input);
         }
@@ -243,11 +269,15 @@ export function ContentSettings() {
                     className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                   >
                     <div className="min-w-0">
-                      <p className="font-medium">{getResourceLabel(resourceKind, item)}</p>
+                      <p className="font-medium">
+                        {getResourceLabel(resourceKind, item)}
+                      </p>
                       {resourceKind === "channel" &&
                         (item as ContentChannel).profileUrl && (
                           <a
-                            href={(item as ContentChannel).profileUrl ?? undefined}
+                            href={
+                              (item as ContentChannel).profileUrl ?? undefined
+                            }
                             target="_blank"
                             rel="noreferrer"
                             className="text-sm text-muted-foreground underline-offset-4 hover:underline"
@@ -300,7 +330,11 @@ export function ContentSettings() {
               <div className="rounded-lg border border-dashed p-6 text-center">
                 <p className="font-medium">No {title.toLowerCase()} yet</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Add your own {resourceKind === "checklist" ? "review checks" : title.toLowerCase()} when they are useful.
+                  Add your own{" "}
+                  {resourceKind === "checklist"
+                    ? "review checks"
+                    : title.toLowerCase()}{" "}
+                  when they are useful.
                 </p>
               </div>
             )}
@@ -347,7 +381,9 @@ export function ContentSettings() {
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
           Make it yours
         </p>
-        <h1 className="text-3xl font-semibold tracking-tight">Content settings</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">
+          Content settings
+        </h1>
         <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
           Keep your channels, themes, and review checklist flexible. Nothing is
           preloaded, so start with only what you use.

@@ -26,8 +26,7 @@ export function ContentNavigation() {
             const active =
               tab.href === "/content"
                 ? pathname === "/content"
-                : pathname === tab.href ||
-                  pathname.startsWith(`${tab.href}/`);
+                : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
             return (
               <li key={tab.href}>
                 <Link

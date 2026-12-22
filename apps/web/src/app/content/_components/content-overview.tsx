@@ -2,13 +2,28 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarClock, CircleCheck, Compass, Target } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarClock,
+  CircleCheck,
+  Compass,
+  Target,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { browserApi } from "@/lib/api/browser";
-import type { ContentOverview as ContentOverviewData, ContentVersion } from "@/lib/api/contracts";
+import type {
+  ContentOverview as ContentOverviewData,
+  ContentVersion,
+} from "@/lib/api/contracts";
 
 function getTimeZone(): string | undefined {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
@@ -56,7 +71,9 @@ function VersionLink({
 }
 
 export function ContentOverview() {
-  const [overview, setOverview] = React.useState<ContentOverviewData | null>(null);
+  const [overview, setOverview] = React.useState<ContentOverviewData | null>(
+    null,
+  );
   const [weeklyTarget, setWeeklyTarget] = React.useState("2");
   const [isLoading, setIsLoading] = React.useState(true);
   const [isSavingGoal, setIsSavingGoal] = React.useState(false);
@@ -138,7 +155,9 @@ export function ContentOverview() {
   const progress = overview
     ? Math.min(
         100,
-        Math.round((overview.publishedCount / overview.goal.weeklyTarget) * 100),
+        Math.round(
+          (overview.publishedCount / overview.goal.weeklyTarget) * 100,
+        ),
       )
     : 0;
 
@@ -153,8 +172,8 @@ export function ContentOverview() {
             Content overview
           </h1>
           <p className="text-sm leading-6 text-muted-foreground sm:text-base">
-            Make useful work visible, then learn from what you publish.
-            Progress is about showing up, not chasing reach.
+            Make useful work visible, then learn from what you publish. Progress
+            is about showing up, not chasing reach.
           </p>
         </div>
         <Button asChild className="gap-2">
@@ -185,7 +204,10 @@ export function ContentOverview() {
           </CardContent>
         </Card>
       ) : isLoading ? (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(19rem,0.9fr)]" aria-busy="true">
+        <div
+          className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(19rem,0.9fr)]"
+          aria-busy="true"
+        >
           <div className="h-64 animate-pulse rounded-xl border bg-card" />
           <div className="h-64 animate-pulse rounded-xl border bg-card" />
         </div>
@@ -195,7 +217,10 @@ export function ContentOverview() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Target aria-hidden="true" className="size-5 text-muted-foreground" />
+                  <Target
+                    aria-hidden="true"
+                    className="size-5 text-muted-foreground"
+                  />
                   This week
                 </CardTitle>
                 <CardDescription>
@@ -220,9 +245,14 @@ export function ContentOverview() {
                   max={overview.goal.weeklyTarget}
                   aria-label={`${overview.publishedCount} of ${overview.goal.weeklyTarget} weekly publications`}
                 />
-                <form onSubmit={saveGoal} className="flex flex-wrap items-end gap-3 border-t pt-4">
+                <form
+                  onSubmit={saveGoal}
+                  className="flex flex-wrap items-end gap-3 border-t pt-4"
+                >
                   <div className="space-y-2">
-                    <Label htmlFor="content-weekly-goal">Weekly publication goal</Label>
+                    <Label htmlFor="content-weekly-goal">
+                      Weekly publication goal
+                    </Label>
                     <Input
                       id="content-weekly-goal"
                       type="number"
@@ -235,12 +265,18 @@ export function ContentOverview() {
                       className="w-28"
                     />
                   </div>
-                  <Button type="submit" variant="outline" disabled={isSavingGoal}>
+                  <Button
+                    type="submit"
+                    variant="outline"
+                    disabled={isSavingGoal}
+                  >
                     {isSavingGoal ? "Saving…" : "Update goal"}
                   </Button>
                   {goalMessage && (
                     <p
-                      role={goalMessage.includes("Could not") ? "alert" : "status"}
+                      role={
+                        goalMessage.includes("Could not") ? "alert" : "status"
+                      }
                       className={`w-full text-sm ${
                         goalMessage.includes("Could not")
                           ? "text-destructive"
@@ -257,11 +293,15 @@ export function ContentOverview() {
             <Card className="bg-muted/30">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Compass aria-hidden="true" className="size-5 text-muted-foreground" />
+                  <Compass
+                    aria-hidden="true"
+                    className="size-5 text-muted-foreground"
+                  />
                   A steady workflow
                 </CardTitle>
                 <CardDescription>
-                  Move an idea forward when it is ready, not because a metric says so.
+                  Move an idea forward when it is ready, not because a metric
+                  says so.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -270,21 +310,30 @@ export function ContentOverview() {
                   className="flex items-center justify-between gap-4 rounded-lg border bg-card px-4 py-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Collect an idea
-                  <ArrowRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-4 text-muted-foreground"
+                  />
                 </Link>
                 <Link
                   href="/content/settings"
                   className="flex items-center justify-between gap-4 rounded-lg border bg-card px-4 py-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Set up your channels
-                  <ArrowRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-4 text-muted-foreground"
+                  />
                 </Link>
                 <Link
                   href="/content/board"
                   className="flex items-center justify-between gap-4 rounded-lg border bg-card px-4 py-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Review your workflow
-                  <ArrowRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-4 text-muted-foreground"
+                  />
                 </Link>
               </CardContent>
             </Card>
@@ -294,7 +343,10 @@ export function ContentOverview() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <CalendarClock aria-hidden="true" className="size-5 text-muted-foreground" />
+                  <CalendarClock
+                    aria-hidden="true"
+                    className="size-5 text-muted-foreground"
+                  />
                   Coming up
                 </CardTitle>
                 <CardDescription>
@@ -305,14 +357,19 @@ export function ContentOverview() {
                 {overview.upcoming.length ? (
                   <ul className="divide-y">
                     {overview.upcoming.map((version) => (
-                      <VersionLink key={version.id} version={version} kind="scheduled" />
+                      <VersionLink
+                        key={version.id}
+                        version={version}
+                        kind="scheduled"
+                      />
                     ))}
                   </ul>
                 ) : (
                   <div className="rounded-lg border border-dashed p-6 text-center">
                     <p className="font-medium">Nothing scheduled yet</p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      Add a channel version and choose a date when you are ready.
+                      Add a channel version and choose a date when you are
+                      ready.
                     </p>
                     <Button asChild variant="link" className="mt-2">
                       <Link href="/content/ideas">Open your ideas</Link>
@@ -325,7 +382,10 @@ export function ContentOverview() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <CircleCheck aria-hidden="true" className="size-5 text-muted-foreground" />
+                  <CircleCheck
+                    aria-hidden="true"
+                    className="size-5 text-muted-foreground"
+                  />
                   Reviews due
                 </CardTitle>
                 <CardDescription>
@@ -336,7 +396,11 @@ export function ContentOverview() {
                 {overview.reviewsDue.length ? (
                   <ul className="divide-y">
                     {overview.reviewsDue.map((version) => (
-                      <VersionLink key={version.id} version={version} kind="review" />
+                      <VersionLink
+                        key={version.id}
+                        version={version}
+                        kind="review"
+                      />
                     ))}
                   </ul>
                 ) : (
