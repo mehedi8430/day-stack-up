@@ -23,6 +23,7 @@ A full-stack personal productivity system for building habits, planning focused 
 - Daily planner with time blocks, priorities, status workflows, summaries, and a Saturday–Friday weekly strip.
 - Cross-page focus timer with count-up and Pomodoro modes, pause/resume, drag positioning, task links, and persisted session state.
 - Analytics with completion charts, streaks, work-time summaries, habit stability, and a target-aware yearly heatmap.
+- Content tracker for collecting ideas, preparing channel drafts, planning publication, and reviewing results.
 - Work-goal settings, dark/light themes, optimistic updates, toasts, responsive navigation, and onboarding UI.
 
 ## Architecture
@@ -49,7 +50,7 @@ PostgreSQL (Supabase or local Docker)
 - `serverApi` is used by server components and `browserApi` by client mutations. Both forward the access token.
 - The API exposes liveness and database-readiness endpoints plus Swagger at `/api/docs`.
 
-For the complete behavior specification, see [docs/all_features.md](docs/all_features.md) and [docs/analytics-progress.md](docs/analytics-progress.md).
+For a simple guide to the Content Tracker, see [docs/content-tracker-guide.md](docs/content-tracker-guide.md). For the complete behavior specification, see [docs/all_features.md](docs/all_features.md) and [docs/analytics-progress.md](docs/analytics-progress.md).
 
 ## Tech Stack
 
@@ -159,7 +160,7 @@ apps/
         ├── auth/            # Supabase verification and guard
         ├── common/          # Shared schemas and contracts
         ├── database/        # Shared Prisma service
-        └── features/        # Habits, planner, focus, milestones, settings, analytics
+        └── features/        # Habits, planner, focus, milestones, settings, analytics, content
 prisma/
 ├── schema.prisma            # Database schema source of truth
 └── migrations/              # PostgreSQL, RLS, and constraint migrations

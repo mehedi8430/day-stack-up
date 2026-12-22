@@ -13,6 +13,7 @@ import {
   LogOut,
   ClipboardList,
   ListTodo,
+  FileText,
   Settings,
   ChevronDown,
   HelpCircle,
@@ -83,6 +84,7 @@ export function AppHeader({
     { href: "/calendar", label: "Calendar", icon: CalendarDays },
     { href: "/habits", label: "Milestones", icon: ClipboardList },
     { href: "/planner", label: "Planner", icon: ListTodo },
+    { href: "/content", label: "Content", icon: FileText },
     { href: "/analytics", label: "Analytics", icon: BarChart3 },
   ];
 
@@ -236,7 +238,7 @@ export function AppHeader({
       {isAuthorized && (
         <nav
           aria-label="Main navigation"
-          className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t bg-background/95 px-1 pb-[env(safe-area-inset-bottom)] pt-1 shadow-[0_-8px_24px_-18px_rgba(0,0,0,0.35)] backdrop-blur lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-6 border-t bg-background/95 px-1 pb-[env(safe-area-inset-bottom)] pt-1 shadow-[0_-8px_24px_-18px_rgba(0,0,0,0.35)] backdrop-blur lg:hidden"
         >
           {links.map((link) => {
             const Icon = link.icon;

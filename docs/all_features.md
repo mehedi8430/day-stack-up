@@ -113,7 +113,18 @@ The planner timer is a task-linked work timer. Start it from the play control on
 - **Extensible per-user settings storage** — JSON settings are stored by key with authenticated user scoping and RLS policies
 - The Settings page is designed to grow beyond work goals as more personal preferences are added
 
-### 10. UI / UX
+### 10. Content Tracker (`/content`)
+- **Overview:** see this week's published versions and goal, scheduled work for the next seven days, and reviews that are due
+- **Idea inbox:** capture an idea before choosing a channel, with an optional brief, pillar, evidence note, and evidence links
+- **Channel versions:** prepare a separate draft for each channel, save it explicitly, and prevent an older draft from silently replacing a newer one
+- **Workflow:** move versions through Selected, Draft, Review, Scheduled, Published, and Reviewed, with date and link checks at the appropriate stages
+- **Board and calendar:** find versions by stage or date, using the planned date before publication and the actual date afterward
+- **Results and learning:** record optional publication metrics, checklist reminders, and a learning note for each version
+- **Content settings:** manage channels, pillars, and ordered checklist reminders, with archive and restore controls
+- **Privacy and publishing:** content belongs to the signed in account; the tracker records publication details but does not post content for you
+- For a step by step introduction, see [Content Tracker Guide](./content-tracker-guide.md)
+
+### 11. UI / UX
 - **Dark & light mode toggle** — persisted in localStorage, respects system preference, with a flash-of-wrong-theme prevention script
 - **Optimistic updates** — instant UI feedback with rollback on error (Zustand store)
 - **Toast notifications** (Sonner) for success/error feedback
@@ -122,7 +133,7 @@ The planner timer is a task-linked work timer. Start it from the play control on
 - **shadcn/ui components** (Radix primitives) styled with Tailwind CSS v4
 - Responsive, accessible dialogs, form validation, and aria labels throughout
 
-### 10. Data Layer (Prisma schema + migrations)
+### 12. Data Layer (Prisma schema + migrations)
 - **Schema source of truth** — `prisma/schema.prisma`; migration history lives in `prisma/migrations/` (the old `supabase/migrations/` was removed)
 - **Runtime data access** — the **Prisma Client** (`@prisma/client` with the `@prisma/adapter-pg` driver adapter) is used only inside the NestJS API. Supabase is used for authentication; the web app talks to the API with a bearer token.
 - Tables:
@@ -131,6 +142,7 @@ The planner timer is a task-linked work timer. Start it from the play control on
   - `daily_planner_tasks` — id, user_id, title, date, start_time, duration_minutes, priority, status, notes, position
   - `focus_sessions` — id, user_id, task_id, status (`running` / `paused` / `completed`), started_at, segment_started_at, ended_at, accumulated_seconds, reported_seconds, pomodoro_enabled, pomodoro_phase (`focus` / `short_break` / `long_break`), pomodoro_phase_ends_at, pomodoro_remaining_seconds, pomodoro_focus_minutes, pomodoro_short_break_minutes, pomodoro_long_break_minutes, pomodoro_completed_count, timestamps; session history is stored separately from tasks, and task `duration_minutes` remains the aggregate used by analytics
   - `habit_topics` (milestones) — id, user_id, habit_id, title, status, start_date, target_date, details, resources, sort_order
+  - Content tables — ideas (with JSONB evidence links), channels, pillars, checklist reminders, channel versions (with JSONB checklist and metric snapshots plus idempotency creation keys), and weekly goals
 - **RLS enabled on all tables** with full CRUD policies scoped to `auth.uid()`, shipped as guarded raw SQL in the migration set (Prisma cannot model RLS or CHECK constraints)
 - **CHECK constraints** on `priority`, `status`, and `duration_minutes` (`status`/`priority` stay `String` columns, not Prisma enums), plus focus-session status, non-negative seconds, segment/status, and completed/ended-at consistency
 - Partial unique indexes allow at most one `running` focus session per user and one unfinished session per task
@@ -138,11 +150,11 @@ The planner timer is a task-linked work timer. Start it from the play control on
 - Indexes on foreign keys and ordering columns
 - Because the app connects through a privileged database role, **runtime user isolation is enforced by explicit `userId` filters in every Prisma query**; the RLS policies remain in place as defense-in-depth
 
-### 11. NestJS API
+### 13. NestJS API
 - **Health endpoints** — `GET /api/health` (liveness) and `GET /api/health/database` (read-only PostgreSQL readiness) are served by the NestJS API on port 3001
 - **Authentication** — Supabase access tokens are verified in the API; a guard attaches the current user, and private endpoints reject missing, malformed, or expired tokens with 401
 - **Auth endpoints** — `GET /api/auth/me` returns the verified user; `POST /api/auth/local-bootstrap` is guarded and only writes the local `auth.users` stub when `LOCAL_AUTH_BOOTSTRAP=1`
-- **Endpoint groups** — habits/completions (`/api/habits`), planner tasks (`/api/planner`), milestones (`/api/milestones`), work-goal settings (`/api/settings`), focus sessions (`/api/focus`), and analytics overview (`/api/analytics`) are under `/api`; Swagger docs are at `/api/docs`
+- **Endpoint groups** — habits/completions (`/api/habits`), planner tasks (`/api/planner`), milestones (`/api/milestones`), work-goal settings (`/api/settings`), focus sessions (`/api/focus`), analytics overview (`/api/analytics`), and content tracking (`/api/content`) are under `/api`; Swagger docs are at `/api/docs`
 - **Validation** — Zod schemas validate request bodies, params, and queries through `StandardSchemaValidationPipe`; the web client reuses the inferred request/response types
 - **Web API clients** — `serverApi` is used by server components; `browserApi` calls the same endpoints through the same-origin `/backend` rewrite. Both forward the Supabase access token and never contain Prisma code. Shared transport and error handling live in `apps/web/src/lib/api/request.ts`, endpoint paths in `apps/web/src/lib/api/paths.ts`, and resource methods in `apps/web/src/lib/api/modules/`; `apps/web/src/lib/api/client.ts` composes them for both adapters.
 - **Architecture demo** — `/architecture-demo` in the web app makes a server-side request to the liveness endpoint

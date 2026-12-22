@@ -1,7 +1,7 @@
 # 0001. Add Google sign in through Supabase
 
 **Date**: 2026-12-20
-**Status**: In Progress
+**Status**: Accepted
 **Rationale**: [rationale.md](./rationale.md)
 
 ## Summary
