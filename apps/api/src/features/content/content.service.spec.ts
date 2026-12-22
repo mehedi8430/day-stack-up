@@ -7,7 +7,12 @@ import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import type { PrismaService } from '../../database/prisma.service.js';
 import type { SettingsService } from '../settings/settings.service.js';
 import { createContentIdeaSchema } from './dto/create-content-idea.dto.js';
+import { ContentGoalsService } from './content-goals.service.js';
+import { ContentIdeasService } from './content-ideas.service.js';
 import { ContentService } from './content.service.js';
+import { ContentSettingsService } from './content-settings.service.js';
+import { ContentVersionCreationService } from './content-version-creation.service.js';
+import { ContentVersionsService } from './content-versions.service.js';
 
 const user: AuthenticatedUser = {
   id: '550e8400-e29b-41d4-a716-446655440000',
@@ -147,7 +152,13 @@ function createService() {
   const prisma = mocks as unknown as PrismaService;
 
   return {
-    service: new ContentService(prisma, settingsService),
+    service: new ContentService(
+      new ContentSettingsService(prisma, settingsService),
+      new ContentIdeasService(prisma),
+      new ContentVersionCreationService(prisma),
+      new ContentVersionsService(prisma, settingsService),
+      new ContentGoalsService(prisma, settingsService),
+    ),
     mocks,
     transactionMocks,
     getProfile,
