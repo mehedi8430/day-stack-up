@@ -133,26 +133,25 @@ GitHub environment named `production` and set its `SUPABASE_DATABASE_URL` secret
 to the production Supabase session-pooler connection string. You can require
 environment reviewers in GitHub settings if migrations should wait for approval.
 
-## Deploy the API on Northflank
+## Deploy on Railway
 
-The API has a standalone production image in [`Dockerfile.api.prod`](Dockerfile.api.prod). It builds only the `@daystackup/api` workspace, generates the Prisma client, and runs `node apps/api/.nest/main.js` as the non-root `node` user on port `3001`.
+The API and web app each have a standalone production image:
 
-Northflank's free **Developer Sandbox** plan includes 2 services, 2 jobs, and 1 addon, and requires a valid payment method. Services stay always on (no sleeping). This setup reuses the existing Supabase project for Postgres and Auth, so no Northflank addon is needed.
+- [`Dockerfile.api.prod`](Dockerfile.api.prod) builds only the `@daystackup/api` workspace, generates the Prisma client, and runs `node apps/api/.nest/main.js` as the non-root `node` user on port `3001`.
+- [`Dockerfile.web.prod`](Dockerfile.web.prod) builds the `@daystackup/web` Next.js app and serves it as the non-root `node` user on port `3000`. `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `API_BASE_URL` are supplied at build time because Next.js inlines public values and rewrites into the production bundle.
 
-Create a **combined service** in a Northflank project in a region close to your Supabase project:
+Create one Railway project with two GitHub-backed services from the `staging` branch:
 
-| Setting | Value |
-| --- | --- |
-| Repository / branch | `mehedi8430/day-stack-up`, `staging` |
-| Build type | Dockerfile |
-| Dockerfile path | `/Dockerfile.api.prod` |
-| Build context | `/` |
-| Public port | `3001`, protocol `HTTP` |
-| Liveness health check | HTTP `GET /api/health` on port `3001` |
-| Readiness health check (optional) | HTTP `GET /api/health/database` on port `3001` |
-| Resource plan | A plan offered on Sandbox, for example `nf-compute-50` (0.5 vCPU, 1 GB) |
+| Setting | `api` service | `web` service |
+| --- | --- | --- |
+| Repository / branch | `mehedi8430/day-stack-up`, `staging` | `mehedi8430/day-stack-up`, `staging` |
+| Builder | Dockerfile | Dockerfile |
+| Dockerfile path | `Dockerfile.api.prod` | `Dockerfile.web.prod` |
+| Build context | repository root | repository root |
+| Public port | `3001` | `3000` |
+| Health check | HTTP `GET /api/health` | HTTP `GET /login` |
 
-Runtime environment variables:
+Runtime environment variables for `api`:
 
 | Variable | Value |
 | --- | --- |
@@ -161,17 +160,30 @@ Runtime environment variables:
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or `SUPABASE_ANON_KEY`) | Supabase anonymous key |
 | `PORT` | `3001` |
 
-Do not set `LOCAL_AUTH_BOOTSTRAP` on Northflank, and leave `DATABASE_URL` unset unless overriding the app database. Migrations stay in the [production migration workflow](.github/workflows/production-database-migrations.yml); Northflank only builds and runs the API. A combined service redeploys automatically on every push to the connected branch.
+Runtime environment variables for `web`:
+
+| Variable | Value |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous key |
+| `API_BASE_URL` | Public API origin, for example `https://<your-api-url>` |
+| `PORT` | `3000` |
+
+Railway passes service variables to Docker builds as build args, so `Dockerfile.web.prod` receives the `NEXT_PUBLIC_*` values and `API_BASE_URL` automatically. Redeploy the `web` service after changing any of those variables so the client bundle is rebuilt.
+
+Do not set `LOCAL_AUTH_BOOTSTRAP` on Railway, and leave `DATABASE_URL` unset unless overriding the app database. Migrations stay in the [production migration workflow](.github/workflows/production-database-migrations.yml); Railway only builds and runs the applications. With the GitHub repository connected, both services redeploy on every push to `staging`.
 
 Verify the deployment:
 
 ```bash
 curl https://<your-api-url>/api/health
 curl https://<your-api-url>/api/health/database
+curl https://<your-web-url>/login
+curl https://<your-web-url>/backend/health
 # Swagger UI: https://<your-api-url>/api/docs
 ```
 
-To point the deployed web app at this API, set `API_BASE_URL` in Vercel to `https://<your-api-url>` and redeploy. The web app proxies browser requests through `/backend`, so no API CORS configuration is needed.
+The web app proxies browser requests through `/backend`, so no API CORS configuration is needed. Railway Free services may sleep after inactivity and take a moment to wake on the first request.
 
 ## Keep the Render API warm
 
