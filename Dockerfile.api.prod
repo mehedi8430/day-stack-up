@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Production image for the NestJS API (@daystackup/api).
 # Build from the repository root:
-#   docker build -f Dockerfile.api -t daystackup-api .
+#   docker build -f Dockerfile.api.prod -t daystackup-api .
 # Run with runtime env vars (DATABASE_URL or SUPABASE_DATABASE_URL,
 # SUPABASE_URL or NEXT_PUBLIC_SUPABASE_URL, SUPABASE_ANON_KEY or
 # NEXT_PUBLIC_SUPABASE_ANON_KEY). Listens on PORT, default 3001.

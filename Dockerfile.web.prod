@@ -1,0 +1,46 @@
+# syntax=docker/dockerfile:1
+# Production image for the Next.js web app (@daystackup/web).
+# Build from the repository root:
+#   docker build -f Dockerfile.web.prod -t daystackup-web .
+# NEXT_PUBLIC_* values and API_BASE_URL are needed at build time for Next.js
+# client bundles and rewrites; Railway passes service variables as build args.
+
+FROM node:24-alpine AS deps
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+COPY apps/api/package.json ./apps/api/package.json
+COPY apps/web/package.json ./apps/web/package.json
+COPY prisma.config.ts ./
+COPY prisma ./prisma
+
+RUN npm ci --workspace @daystackup/web --include-workspace-root
+
+FROM deps AS build
+ARG NEXT_PUBLIC_SUPABASE_URL
+ARG NEXT_PUBLIC_SUPABASE_ANON_KEY
+ARG API_BASE_URL
+ENV NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
+    NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY \
+    API_BASE_URL=$API_BASE_URL \
+    NEXT_TELEMETRY_DISABLED=1
+
+COPY apps/web ./apps/web
+RUN npm run build --workspace @daystackup/web
+
+FROM node:24-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+COPY --from=build --chown=node:node /app/package.json ./package.json
+COPY --from=build --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/apps/web/package.json ./apps/web/package.json
+COPY --from=build --chown=node:node /app/apps/web/scripts ./apps/web/scripts
+COPY --from=build --chown=node:node /app/apps/web/next.config.mjs ./apps/web/next.config.mjs
+COPY --from=build --chown=node:node /app/apps/web/.next ./apps/web/.next
+COPY --from=build --chown=node:node /app/apps/web/public ./apps/web/public
+
+USER node
+EXPOSE 3000
+CMD ["npm", "run", "start", "--workspace", "@daystackup/web"]
