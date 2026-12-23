@@ -133,6 +133,46 @@ GitHub environment named `production` and set its `SUPABASE_DATABASE_URL` secret
 to the production Supabase session-pooler connection string. You can require
 environment reviewers in GitHub settings if migrations should wait for approval.
 
+## Deploy the API on Northflank
+
+The API has a standalone production image in [`Dockerfile.api.prod`](Dockerfile.api.prod). It builds only the `@daystackup/api` workspace, generates the Prisma client, and runs `node apps/api/.nest/main.js` as the non-root `node` user on port `3001`.
+
+Northflank's free **Developer Sandbox** plan includes 2 services, 2 jobs, and 1 addon, and requires a valid payment method. Services stay always on (no sleeping). This setup reuses the existing Supabase project for Postgres and Auth, so no Northflank addon is needed.
+
+Create a **combined service** in a Northflank project in a region close to your Supabase project:
+
+| Setting | Value |
+| --- | --- |
+| Repository / branch | `mehedi8430/day-stack-up`, `staging` |
+| Build type | Dockerfile |
+| Dockerfile path | `/Dockerfile.api.prod` |
+| Build context | `/` |
+| Public port | `3001`, protocol `HTTP` |
+| Liveness health check | HTTP `GET /api/health` on port `3001` |
+| Readiness health check (optional) | HTTP `GET /api/health/database` on port `3001` |
+| Resource plan | A plan offered on Sandbox, for example `nf-compute-50` (0.5 vCPU, 1 GB) |
+
+Runtime environment variables:
+
+| Variable | Value |
+| --- | --- |
+| `SUPABASE_DATABASE_URL` | Production Supabase session-pooler connection string (same secret as the GitHub `production` environment) |
+| `NEXT_PUBLIC_SUPABASE_URL` (or `SUPABASE_URL`) | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or `SUPABASE_ANON_KEY`) | Supabase anonymous key |
+| `PORT` | `3001` |
+
+Do not set `LOCAL_AUTH_BOOTSTRAP` on Northflank, and leave `DATABASE_URL` unset unless overriding the app database. Migrations stay in the [production migration workflow](.github/workflows/production-database-migrations.yml); Northflank only builds and runs the API. A combined service redeploys automatically on every push to the connected branch.
+
+Verify the deployment:
+
+```bash
+curl https://<your-api-url>/api/health
+curl https://<your-api-url>/api/health/database
+# Swagger UI: https://<your-api-url>/api/docs
+```
+
+To point the deployed web app at this API, set `API_BASE_URL` in Vercel to `https://<your-api-url>` and redeploy. The web app proxies browser requests through `/backend`, so no API CORS configuration is needed.
+
 ## Keep the Render API warm
 
 The [scheduled GitHub Actions workflow](.github/workflows/ping-render-api.yml)

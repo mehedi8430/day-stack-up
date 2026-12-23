@@ -1,0 +1,42 @@
+# syntax=docker/dockerfile:1
+# Production image for the NestJS API (@daystackup/api).
+# Build from the repository root:
+#   docker build -f Dockerfile.api -t daystackup-api .
+# Run with runtime env vars (DATABASE_URL or SUPABASE_DATABASE_URL,
+# SUPABASE_URL or NEXT_PUBLIC_SUPABASE_URL, SUPABASE_ANON_KEY or
+# NEXT_PUBLIC_SUPABASE_ANON_KEY). Listens on PORT, default 3001.
+
+FROM node:24-alpine AS deps
+WORKDIR /app
+RUN apk add --no-cache openssl
+
+# Workspace manifests and Prisma schema are needed for npm ci and client generation.
+COPY package.json package-lock.json ./
+COPY apps/api/package.json ./apps/api/package.json
+COPY apps/web/package.json ./apps/web/package.json
+COPY prisma.config.ts ./
+COPY prisma ./prisma
+
+# Install only the API workspace plus the root Prisma tooling.
+RUN npm ci --workspace @daystackup/api --include-workspace-root
+RUN npx prisma generate
+
+FROM deps AS build
+COPY apps/api ./apps/api
+RUN npm run build --workspace @daystackup/api
+
+FROM node:24-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=3001
+RUN apk add --no-cache openssl
+
+COPY --from=build --chown=node:node /app/package.json ./package.json
+COPY --from=build --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/prisma ./prisma
+COPY --from=build --chown=node:node /app/apps/api/package.json ./apps/api/package.json
+COPY --from=build --chown=node:node /app/apps/api/.nest ./apps/api/.nest
+
+USER node
+EXPOSE 3001
+CMD ["node", "apps/api/.nest/main.js"]
