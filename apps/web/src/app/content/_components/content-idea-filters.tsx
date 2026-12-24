@@ -4,9 +4,9 @@ import * as React from "react";
 import { Search } from "lucide-react";
 import type {
   ContentChannel,
-  ContentIdeasQuery,
   ContentPillar,
   ContentVersionStatus,
+  ContentVersionsQuery,
 } from "@/lib/api/contracts";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,22 +26,37 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { CONTENT_STATUS_OPTIONS } from "./content-idea-utils";
+import { useIsMobile } from "./use-is-mobile";
 
-interface ContentIdeaFiltersProps {
+interface ContentFiltersProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  filters: ContentIdeasQuery;
+  filters: ContentVersionsQuery;
   channels: ContentChannel[];
   pillars: ContentPillar[];
-  onApply: (filters: ContentIdeasQuery) => void;
+  title: string;
+  description: string;
+  hasSearchFilter?: boolean;
+  statusLabel?: string;
+  includeArchivedLabel?: string;
+  showDateRange?: boolean;
+  showIncludeArchived?: boolean;
+  pageSize?: number;
+  onApply: (filters: ContentVersionsQuery) => void;
   onClear: () => void;
 }
 
-interface ContentIdeaFilterFormProps {
-  filters: ContentIdeasQuery;
+interface ContentFilterFormProps {
+  filters: ContentVersionsQuery;
   channels: ContentChannel[];
   pillars: ContentPillar[];
-  onApply: (filters: ContentIdeasQuery) => void;
+  hasSearchFilter: boolean;
+  statusLabel: string;
+  includeArchivedLabel: string;
+  showDateRange: boolean;
+  showIncludeArchived: boolean;
+  pageSize: number;
+  onApply: (filters: ContentVersionsQuery) => void;
   onClear: () => void;
 }
 
@@ -59,28 +74,19 @@ function parseContentStatus(value: string): ContentVersionStatus | "" {
   return "";
 }
 
-function useIsMobile() {
-  const [isMobile, setIsMobile] = React.useState(false);
-
-  React.useEffect(() => {
-    const query = window.matchMedia("(max-width: 639px)");
-    const update = () => setIsMobile(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-
-  return isMobile;
-}
-
-function ContentIdeaFilterForm({
+function ContentFilterForm({
   filters,
   channels,
   pillars,
+  hasSearchFilter,
+  statusLabel,
+  includeArchivedLabel,
+  showDateRange,
+  showIncludeArchived,
+  pageSize,
   onApply,
   onClear,
-}: ContentIdeaFilterFormProps) {
-  const [searchText, setSearchText] = React.useState(filters.q ?? "");
+}: ContentFilterFormProps) {
   const [channelFilter, setChannelFilter] = React.useState(
     filters.channelId ?? "",
   );
@@ -97,19 +103,18 @@ function ContentIdeaFilterForm({
   );
 
   const hasDraftFilters = Boolean(
-    searchText.trim() ||
     channelFilter ||
     pillarFilter ||
     statusFilter ||
     fromFilter ||
     toFilter ||
-    includeArchived,
+    (showIncludeArchived && includeArchived),
   );
 
-  const getCurrentFilters = (): ContentIdeasQuery => ({
-    pageSize: 25,
+  const getCurrentFilters = (): ContentVersionsQuery => ({
+    pageSize,
+    ...(filters.q ? { q: filters.q } : {}),
     ...(includeArchived ? { includeArchived: true } : {}),
-    ...(searchText.trim() ? { q: searchText.trim() } : {}),
     ...(channelFilter ? { channelId: channelFilter } : {}),
     ...(pillarFilter ? { pillarId: pillarFilter } : {}),
     ...(statusFilter ? { status: statusFilter } : {}),
@@ -118,7 +123,6 @@ function ContentIdeaFilterForm({
   });
 
   const clearFilters = () => {
-    setSearchText("");
     setChannelFilter("");
     setPillarFilter("");
     setStatusFilter("");
@@ -135,22 +139,6 @@ function ContentIdeaFilterForm({
 
   return (
     <form onSubmit={applyFilters} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="content-search">Search ideas</Label>
-        <div className="relative">
-          <Search
-            aria-hidden="true"
-            className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            id="content-search"
-            value={searchText}
-            onChange={(event) => setSearchText(event.target.value)}
-            placeholder="Search by title"
-            className="pl-9"
-          />
-        </div>
-      </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="space-y-2">
           <Label htmlFor="content-channel-filter">Channel</Label>
@@ -185,7 +173,7 @@ function ContentIdeaFilterForm({
           </select>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="content-status-filter">Version status</Label>
+          <Label htmlFor="content-status-filter">{statusLabel}</Label>
           <select
             id="content-status-filter"
             value={statusFilter}
@@ -203,44 +191,50 @@ function ContentIdeaFilterForm({
           </select>
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="content-date-from">
-            Planned or publish date from
-          </Label>
-          <Input
-            id="content-date-from"
-            type="date"
-            value={fromFilter}
-            onChange={(event) => setFromFilter(event.target.value)}
-          />
+      {showDateRange && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="content-date-from">
+              Planned or publish date from
+            </Label>
+            <Input
+              id="content-date-from"
+              type="date"
+              value={fromFilter}
+              onChange={(event) => setFromFilter(event.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="content-date-to">Through</Label>
+            <Input
+              id="content-date-to"
+              type="date"
+              value={toFilter}
+              onChange={(event) => setToFilter(event.target.value)}
+            />
+          </div>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="content-date-to">Through</Label>
-          <Input
-            id="content-date-to"
-            type="date"
-            value={toFilter}
-            onChange={(event) => setToFilter(event.target.value)}
-          />
-        </div>
-      </div>
+      )}
       <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={includeArchived}
-            onChange={(event) => setIncludeArchived(event.target.checked)}
-            className="size-4 rounded border-input accent-primary focus-visible:ring-2 focus-visible:ring-ring"
-          />
-          Include archived ideas and versions
-        </label>
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        {showIncludeArchived ? (
+          <label className="flex items-center gap-2 text-sm text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={includeArchived}
+              onChange={(event) => setIncludeArchived(event.target.checked)}
+              className="size-4 rounded border-input accent-primary focus-visible:ring-2 focus-visible:ring-ring"
+            />
+            {includeArchivedLabel}
+          </label>
+        ) : (
+          <span aria-hidden="true" />
+        )}
+        <div className="flex flex-col-reverse gap-2 sm:ml-auto sm:flex-row sm:justify-end">
           <Button
             type="button"
             variant="ghost"
             onClick={clearFilters}
-            disabled={!hasDraftFilters}
+            disabled={!hasDraftFilters && !hasSearchFilter}
           >
             Clear filters
           </Button>
@@ -254,21 +248,35 @@ function ContentIdeaFilterForm({
   );
 }
 
-export function ContentIdeaFilters({
+export function ContentFilters({
   open,
   onOpenChange,
   filters,
   channels,
   pillars,
+  title,
+  description,
+  hasSearchFilter = false,
+  statusLabel = "Version status",
+  includeArchivedLabel = "Include archived ideas and versions",
+  showDateRange = true,
+  showIncludeArchived = true,
+  pageSize = 25,
   onApply,
   onClear,
-}: ContentIdeaFiltersProps) {
+}: ContentFiltersProps) {
   const isMobile = useIsMobile();
   const filterForm = (
-    <ContentIdeaFilterForm
+    <ContentFilterForm
       filters={filters}
       channels={channels}
       pillars={pillars}
+      hasSearchFilter={hasSearchFilter}
+      statusLabel={statusLabel}
+      includeArchivedLabel={includeArchivedLabel}
+      showDateRange={showDateRange}
+      showIncludeArchived={showIncludeArchived}
+      pageSize={pageSize}
       onApply={onApply}
       onClear={onClear}
     />
@@ -281,10 +289,8 @@ export function ContentIdeaFilters({
         className="max-h-[85dvh] overflow-y-auto p-4 pb-6"
       >
         <SheetHeader className="pr-8 text-left">
-          <SheetTitle>Filter ideas</SheetTitle>
-          <SheetDescription>
-            Narrow the inbox by channel, pillar, stage, or date.
-          </SheetDescription>
+          <SheetTitle>{title}</SheetTitle>
+          <SheetDescription>{description}</SheetDescription>
         </SheetHeader>
         <div className="mt-4">{filterForm}</div>
       </SheetContent>
@@ -293,10 +299,8 @@ export function ContentIdeaFilters({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader className="pr-8">
-          <DialogTitle>Filter ideas</DialogTitle>
-          <DialogDescription>
-            Narrow the inbox by channel, pillar, stage, or date.
-          </DialogDescription>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         {filterForm}
       </DialogContent>

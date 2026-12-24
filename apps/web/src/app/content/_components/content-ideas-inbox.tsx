@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { Plus, SlidersHorizontal } from "lucide-react";
 import { browserApi } from "@/lib/api/browser";
 import type {
   ContentChannel,
@@ -12,10 +12,15 @@ import type {
 } from "@/lib/api/contracts";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import { ContentIdeaComposer } from "./content-idea-composer";
-import { ContentIdeaFilters } from "./content-idea-filters";
+import { ContentIdeaCaptureDialog } from "./content-idea-capture-dialog";
+import { ContentFilters } from "./content-idea-filters";
 import { ContentIdeaVersionDialog } from "./content-idea-version-dialog";
 import { ContentIdeasList } from "./content-ideas-list";
+import {
+  ContentSearchInput,
+  useContentSearch,
+  withSearchQuery,
+} from "./content-search";
 import {
   getBrowserTimeZone,
   getErrorMessage,
@@ -36,6 +41,9 @@ export function ContentIdeasInbox() {
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [loadMoreError, setLoadMoreError] = React.useState<string | null>(null);
   const [actionError, setActionError] = React.useState<string | null>(null);
+  const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
+  const [isIdeaDialogOpen, setIsIdeaDialogOpen] = React.useState(false);
+  const [dialogIdea, setDialogIdea] = React.useState<ContentIdea | null>(null);
   const [versionsByIdea, setVersionsByIdea] = React.useState<
     Record<string, ContentVersion[]>
   >({});
@@ -60,6 +68,23 @@ export function ContentIdeasInbox() {
 
   const activeFilterCount = countActiveFilters(activeFilters);
 
+  const loadVersionsForIdeas = React.useCallback(
+    async (ideasToLoad: ContentIdea[], includeArchived: boolean) => {
+      const entries = await Promise.all(
+        ideasToLoad.map(async (idea) => {
+          const page = await browserApi.content.getVersions({
+            ideaId: idea.id,
+            pageSize: 100,
+            includeArchived,
+          });
+          return [idea.id, page.versions] as const;
+        }),
+      );
+      return Object.fromEntries(entries) as Record<string, ContentVersion[]>;
+    },
+    [],
+  );
+
   const loadFirstPage = React.useCallback(
     async (filters: ContentIdeasQuery, initialize = false) => {
       setIsLoading(true);
@@ -77,7 +102,12 @@ export function ContentIdeasInbox() {
           setPillars(pillarPage.pillars);
         }
         const page = await browserApi.content.getIdeas(filters);
+        const versionsByIdea = await loadVersionsForIdeas(
+          page.ideas,
+          Boolean(filters.includeArchived),
+        );
         setIdeas(page.ideas);
+        setVersionsByIdea(versionsByIdea);
         setNextCursor(page.nextCursor);
         setActiveFilters(filters);
       } catch (error) {
@@ -86,8 +116,15 @@ export function ContentIdeasInbox() {
         setIsLoading(false);
       }
     },
-    [],
+    [loadVersionsForIdeas],
   );
+
+  const search = useContentSearch({
+    filters: activeFilters,
+    onSearch: (filters) => {
+      void loadFirstPage(filters);
+    },
+  });
 
   React.useEffect(() => {
     let active = true;
@@ -102,10 +139,15 @@ export function ContentIdeasInbox() {
           browserApi.content.getPillars({ pageSize: 100 }),
           browserApi.content.getIdeas(INITIAL_IDEA_FILTERS),
         ]);
+        const versionsByIdea = await loadVersionsForIdeas(
+          page.ideas,
+          Boolean(INITIAL_IDEA_FILTERS.includeArchived),
+        );
         if (active) {
           setChannels(channelPage.channels);
           setPillars(pillarPage.pillars);
           setIdeas(page.ideas);
+          setVersionsByIdea(versionsByIdea);
           setNextCursor(page.nextCursor);
           setActiveFilters(INITIAL_IDEA_FILTERS);
         }
@@ -120,7 +162,7 @@ export function ContentIdeasInbox() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadVersionsForIdeas]);
 
   const loadMore = async () => {
     if (!nextCursor) return;
@@ -131,7 +173,12 @@ export function ContentIdeasInbox() {
         ...activeFilters,
         cursor: nextCursor,
       });
+      const versionsByIdea = await loadVersionsForIdeas(
+        page.ideas,
+        Boolean(activeFilters.includeArchived),
+      );
       setIdeas((current) => [...current, ...page.ideas]);
+      setVersionsByIdea((current) => ({ ...current, ...versionsByIdea }));
       setNextCursor(page.nextCursor);
     } catch (error) {
       setLoadMoreError(getErrorMessage(error));
@@ -141,19 +188,54 @@ export function ContentIdeasInbox() {
   };
 
   const clearFilters = () => {
+    search.cancelPending();
+    search.resetSearch();
     setFiltersOpen(false);
     void loadFirstPage(INITIAL_IDEA_FILTERS);
   };
 
   const applyFilters = (filters: ContentIdeasQuery) => {
+    search.cancelPending();
     setFiltersOpen(false);
-    void loadFirstPage(filters);
+    void loadFirstPage(withSearchQuery(filters, search.searchText));
   };
 
-  const resetInbox = () => loadFirstPage(INITIAL_IDEA_FILTERS);
+  const resetInbox = () => {
+    search.resetSearch();
+    return loadFirstPage(INITIAL_IDEA_FILTERS);
+  };
+
+  const openCaptureDialog = () => {
+    setDialogIdea(null);
+    setIsIdeaDialogOpen(true);
+  };
+
+  const openEditDialog = (idea: ContentIdea) => {
+    setDialogIdea(idea);
+    setIsIdeaDialogOpen(true);
+  };
+
+  const handleIdeaCreated = async () => {
+    setStatusMessage("Idea saved to your inbox.");
+    await resetInbox();
+  };
+
+  const handleIdeaUpdated = async () => {
+    setStatusMessage("Changes saved.");
+    await loadFirstPage(activeFilters);
+  };
+
+  React.useEffect(() => {
+    if (!statusMessage) return;
+    const timeout = window.setTimeout(() => setStatusMessage(null), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [statusMessage]);
 
   const retryInitialization = () => {
-    void loadFirstPage(activeFilters, true);
+    void loadFirstPage(
+      withSearchQuery(activeFilters, search.searchText),
+      true,
+    );
   };
 
   const openVersionDialog = async (idea: ContentIdea) => {
@@ -171,7 +253,9 @@ export function ContentIdeasInbox() {
       setUsedChannelIds(page.versions.map((version) => version.channelId));
       setVersionsByIdea((current) => ({
         ...current,
-        [idea.id]: page.versions,
+        [idea.id]: activeFilters.includeArchived
+          ? page.versions
+          : page.versions.filter((version) => !version.archivedAt),
       }));
     } catch (error) {
       setVersionError(getErrorMessage(error));
@@ -265,84 +349,114 @@ export function ContentIdeasInbox() {
         </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(19rem,0.7fr)]">
-        <section aria-labelledby="idea-inbox-heading" className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2
-                id="idea-inbox-heading"
-                className="text-xl font-semibold tracking-tight"
-              >
-                Idea inbox
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Keep a useful thought here, even before you choose a channel.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              {activeFilterCount > 0 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={clearFilters}
-                >
-                  Clear filters
-                </Button>
-              )}
+      <section aria-labelledby="idea-inbox-heading" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2
+              id="idea-inbox-heading"
+              className="text-xl font-semibold tracking-tight"
+            >
+              Idea inbox
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Keep a useful thought here, even before you choose a channel.
+            </p>
+          </div>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+            {activeFilterCount > 0 && (
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
-                className="gap-2"
-                onClick={() => setFiltersOpen(true)}
-                aria-haspopup="dialog"
-                aria-expanded={filtersOpen}
+                onClick={clearFilters}
               >
-                <SlidersHorizontal aria-hidden="true" className="size-4" />
-                Filters
-                {activeFilterCount > 0 && (
-                  <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
-                    {activeFilterCount}
-                  </span>
-                )}
+                Clear filters
               </Button>
-            </div>
+            )}
+            <ContentSearchInput
+              value={search.searchText}
+              onChange={search.setSearchText}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              onClick={() => setFiltersOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={filtersOpen}
+            >
+              <SlidersHorizontal aria-hidden="true" className="size-4" />
+              Filters
+              {activeFilterCount > 0 && (
+                <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
+                  {activeFilterCount}
+                </span>
+              )}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              className="gap-2"
+              onClick={openCaptureDialog}
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              Capture an idea
+            </Button>
           </div>
+        </div>
 
-          <ContentIdeasList
-            ideas={ideas}
-            versionsByIdea={versionsByIdea}
-            isLoading={isLoading}
-            loadError={loadError}
-            isLoadingMore={isLoadingMore}
-            loadMoreError={loadMoreError}
-            nextCursor={nextCursor}
-            activeFilterCount={activeFilterCount}
-            onRetry={retryInitialization}
-            onClearFilters={clearFilters}
-            onLoadMore={() => void loadMore()}
-            onAddVersions={(idea) => void openVersionDialog(idea)}
-            onArchive={setArchiveIdea}
-            onRestore={(idea) => void setIdeaArchiveState(idea, false)}
-          />
-        </section>
+        {actionError && (
+          <p role="alert" className="text-sm text-destructive">
+            {actionError}
+          </p>
+        )}
+        {statusMessage && (
+          <p role="status" aria-live="polite" className="text-sm text-primary">
+            {statusMessage}
+          </p>
+        )}
 
-        <aside className="space-y-4">
-          <ContentIdeaComposer
-            pillars={pillars}
-            onCreated={resetInbox}
-            error={actionError}
-          />
-        </aside>
-      </div>
+        <ContentIdeasList
+          ideas={ideas}
+          versionsByIdea={versionsByIdea}
+          isLoading={isLoading}
+          loadError={loadError}
+          isLoadingMore={isLoadingMore}
+          loadMoreError={loadMoreError}
+          nextCursor={nextCursor}
+          activeFilterCount={activeFilterCount}
+          onRetry={retryInitialization}
+          onClearFilters={clearFilters}
+          onCapture={openCaptureDialog}
+          onLoadMore={() => void loadMore()}
+          onEdit={openEditDialog}
+          onAddVersions={(idea) => void openVersionDialog(idea)}
+          onArchive={setArchiveIdea}
+          onRestore={(idea) => void setIdeaArchiveState(idea, false)}
+        />
+      </section>
 
-      <ContentIdeaFilters
+      <ContentIdeaCaptureDialog
+        open={isIdeaDialogOpen}
+        onOpenChange={(open) => {
+          if (!open) setIsIdeaDialogOpen(false);
+        }}
+        idea={dialogIdea}
+        pillars={pillars}
+        onCreated={handleIdeaCreated}
+        onUpdated={handleIdeaUpdated}
+      />
+
+      <ContentFilters
         open={filtersOpen}
         onOpenChange={setFiltersOpen}
         filters={activeFilters}
         channels={channels}
         pillars={pillars}
+        title="Filter ideas"
+        description="Narrow the inbox by channel, pillar, stage, or date."
+        hasSearchFilter={Boolean(search.searchText.trim())}
         onApply={applyFilters}
         onClear={clearFilters}
       />

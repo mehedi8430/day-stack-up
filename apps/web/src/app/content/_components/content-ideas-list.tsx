@@ -1,9 +1,10 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import type { ContentIdea, ContentVersion } from "@/lib/api/contracts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ContentIdeaRow } from "./content-idea-row";
 
 interface ContentIdeasListProps {
@@ -17,7 +18,9 @@ interface ContentIdeasListProps {
   activeFilterCount: number;
   onRetry: () => void;
   onClearFilters: () => void;
+  onCapture: () => void;
   onLoadMore: () => void;
+  onEdit: (idea: ContentIdea) => void;
   onAddVersions: (idea: ContentIdea) => void;
   onArchive: (idea: ContentIdea) => void;
   onRestore: (idea: ContentIdea) => void;
@@ -34,21 +37,42 @@ export function ContentIdeasList({
   activeFilterCount,
   onRetry,
   onClearFilters,
+  onCapture,
   onLoadMore,
+  onEdit,
   onAddVersions,
   onArchive,
   onRestore,
 }: ContentIdeasListProps) {
   if (isLoading) {
     return (
-      <div
-        className="space-y-3"
-        aria-busy="true"
-        aria-label="Loading content ideas"
-      >
-        <div className="h-28 animate-pulse rounded-xl border bg-card" />
-        <div className="h-28 animate-pulse rounded-xl border bg-card" />
-      </div>
+      <Card aria-busy="true">
+        <p className="sr-only" role="status">
+          Loading content ideas
+        </p>
+        <CardContent className="p-0" aria-hidden="true">
+          <div className="border-b bg-muted/50 px-4 py-3">
+            <Skeleton className="h-3 w-32" />
+          </div>
+          <div className="divide-y">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div
+                key={index}
+                className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between"
+              >
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Skeleton className="h-5 w-2/5" />
+                  <Skeleton className="h-4 w-3/4" />
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Skeleton className="h-6 w-20 rounded-full" />
+                  <Skeleton className="h-9 w-36 rounded-md" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     );
   }
 
@@ -87,9 +111,14 @@ export function ContentIdeasList({
               ? "Try a different title or date range, or clear the filters."
               : "Start with a real project, a lesson, or a useful moment you may want to share later."}
           </p>
-          {activeFilterCount > 0 && (
+          {activeFilterCount > 0 ? (
             <Button type="button" variant="ghost" onClick={onClearFilters}>
               Clear filters
+            </Button>
+          ) : (
+            <Button type="button" className="mt-2 gap-2" onClick={onCapture}>
+              <Plus aria-hidden="true" className="size-4" />
+              Capture your first idea
             </Button>
           )}
         </CardContent>
@@ -129,6 +158,7 @@ export function ContentIdeasList({
                     key={idea.id}
                     idea={idea}
                     versions={versionsByIdea[idea.id] ?? []}
+                    onEdit={() => onEdit(idea)}
                     onAddVersions={() => onAddVersions(idea)}
                     onArchive={() => onArchive(idea)}
                     onRestore={() => onRestore(idea)}
