@@ -7,6 +7,7 @@ import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import type { PrismaService } from '../../database/prisma.service.js';
 import type { SettingsService } from '../settings/settings.service.js';
 import { createContentIdeaSchema } from './dto/create-content-idea.dto.js';
+import { createPublishedContentSchema } from './dto/create-published-content.dto.js';
 import { ContentGoalsService } from './content-goals.service.js';
 import { ContentIdeasService } from './content-ideas.service.js';
 import { ContentService } from './content.service.js';
@@ -97,9 +98,14 @@ function createService() {
     contentIdea: {
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       findFirst: vi.fn().mockResolvedValue(ideaRow()),
+      create: vi.fn().mockResolvedValue(ideaRow()),
     },
     contentChannel: {
       findMany: vi.fn().mockResolvedValue([]),
+      findFirst: vi.fn().mockResolvedValue({ id: '550e8400-e29b-41d4-a716-446655440012' }),
+    },
+    contentPillar: {
+      findFirst: vi.fn().mockResolvedValue({ id: '550e8400-e29b-41d4-a716-446655440020' }),
     },
     contentWeeklyGoal: {
       createMany: vi.fn().mockResolvedValue({ count: 0 }),
@@ -155,7 +161,7 @@ function createService() {
     service: new ContentService(
       new ContentSettingsService(prisma, settingsService),
       new ContentIdeasService(prisma),
-      new ContentVersionCreationService(prisma),
+      new ContentVersionCreationService(prisma, settingsService),
       new ContentVersionsService(prisma, settingsService),
       new ContentGoalsService(prisma, settingsService),
     ),
@@ -714,6 +720,163 @@ describe('ContentService', () => {
     expect(getProfile).toHaveBeenCalledWith(user);
     expect(mocks.contentChannelVersion.findMany).toHaveBeenCalledOnce();
   });
+
+  it('creates an already published idea and version in one request', async () => {
+    const { service, transactionMocks, getProfile } = createService();
+    getProfile.mockResolvedValue({ name: '', timezone: null });
+    const channelId = '550e8400-e29b-41d4-a716-446655440012';
+    const key = '550e8400-e29b-41d4-a716-446655440011';
+    const idea = ideaRow({
+      id: '550e8400-e29b-41d4-a716-446655440030',
+      title: 'Already live',
+      titleNormalized: 'already live',
+      brief: null,
+    });
+    transactionMocks.contentIdea.create.mockResolvedValue(idea);
+    const created = versionRow({
+      id: '550e8400-e29b-41d4-a716-446655440031',
+      ideaId: idea.id,
+      channelId,
+      status: 'published',
+      actualDate: new Date('2026-12-01T00:00:00.000Z'),
+      postUrl: 'https://example.com/post',
+      reviewDueDate: new Date('2026-12-08T00:00:00.000Z'),
+      timeZone: 'UTC',
+      creationKey: key,
+      idea,
+    });
+    transactionMocks.contentChannelVersion.create.mockResolvedValue(created);
+
+    const result = await service.createPublishedContent(user, {
+      title: 'Already live',
+      channelId,
+      actualDate: '2026-12-01',
+      postUrl: 'https://example.com/post',
+      idempotencyKey: key,
+      timeZone: 'UTC',
+    });
+
+    expect(transactionMocks.contentIdea.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          userId: user.id,
+          title: 'Already live',
+          titleNormalized: 'already live',
+          brief: null,
+          pillarId: null,
+        }),
+      }),
+    );
+    expect(transactionMocks.contentChannelVersion.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          userId: user.id,
+          ideaId: idea.id,
+          channelId,
+          status: 'published',
+          actualDate: new Date('2026-12-01T00:00:00.000Z'),
+          postUrl: 'https://example.com/post',
+          reviewDueDate: new Date('2026-12-08T00:00:00.000Z'),
+          reviewDueDateOverridden: false,
+          timeZone: 'UTC',
+          creationKey: key,
+          checklist: [
+            {
+              itemId: checklist[0]!.id,
+              label: 'Accuracy',
+              position: 0,
+              checked: false,
+            },
+          ],
+        }),
+      }),
+    );
+    expect(result.idea.id).toBe(idea.id);
+    expect(result.version.status).toBe('published');
+  });
+
+  it('returns the original published content when retrying a live key', async () => {
+    const { service, transactionMocks } = createService();
+    const channelId = '550e8400-e29b-41d4-a716-446655440012';
+    const key = '550e8400-e29b-41d4-a716-446655440011';
+    const idea = ideaRow({
+      brief: null,
+      title: 'Already live',
+      titleNormalized: 'already live',
+    });
+    const previous = versionRow({
+      creationKey: key,
+      channelId,
+      status: 'published',
+      actualDate: new Date('2026-12-01T00:00:00.000Z'),
+      postUrl: 'https://example.com/post',
+      idea,
+    });
+    transactionMocks.contentChannelVersion.findMany.mockResolvedValue([
+      previous,
+    ]);
+
+    const result = await service.createPublishedContent(user, {
+      title: 'Already live',
+      channelId,
+      actualDate: '2026-12-01',
+      postUrl: 'https://example.com/post',
+      idempotencyKey: key,
+      timeZone: 'UTC',
+    });
+
+    expect(result.version.id).toBe(previous.id);
+    expect(transactionMocks.contentIdea.create).not.toHaveBeenCalled();
+    expect(transactionMocks.contentChannelVersion.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects reusing a live key with a different published payload', async () => {
+    const { service, transactionMocks } = createService();
+    const channelId = '550e8400-e29b-41d4-a716-446655440012';
+    const key = '550e8400-e29b-41d4-a716-446655440011';
+    transactionMocks.contentChannelVersion.findMany.mockResolvedValue([
+      versionRow({
+        creationKey: key,
+        channelId,
+        status: 'published',
+        actualDate: new Date('2026-12-01T00:00:00.000Z'),
+        postUrl: 'https://example.com/post',
+        idea: ideaRow({ brief: null, title: 'Already live' }),
+      }),
+    ]);
+
+    await expect(
+      service.createPublishedContent(user, {
+        title: 'A different title',
+        channelId,
+        actualDate: '2026-12-01',
+        postUrl: 'https://example.com/post',
+        idempotencyKey: key,
+        timeZone: 'UTC',
+      }),
+    ).rejects.toThrow(ConflictException);
+    expect(transactionMocks.contentChannelVersion.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a duplicate idea title when adding published content', async () => {
+    const { service, mocks, transactionMocks } = createService();
+    const channelId = '550e8400-e29b-41d4-a716-446655440012';
+    transactionMocks.contentChannelVersion.create.mockRejectedValue({
+      code: 'P2002',
+    });
+    mocks.contentChannelVersion.findMany.mockResolvedValue([]);
+
+    await expect(
+      service.createPublishedContent(user, {
+        title: 'Already live',
+        channelId,
+        actualDate: '2026-12-01',
+        postUrl: 'https://example.com/post',
+        idempotencyKey: '550e8400-e29b-41d4-a716-446655440011',
+        timeZone: 'UTC',
+      }),
+    ).rejects.toThrow(ConflictException);
+  });
 });
 
 describe('createContentIdeaSchema', () => {
@@ -730,6 +893,29 @@ describe('createContentIdeaSchema', () => {
       createContentIdeaSchema.safeParse({
         ...base,
         evidenceLinks: [{ url: 'ftp://example.com/source' }],
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe('createPublishedContentSchema', () => {
+  const base = {
+    title: 'Already published post',
+    channelId: '550e8400-e29b-41d4-a716-446655440012',
+    actualDate: '2026-12-01',
+    postUrl: 'https://example.com/post',
+    idempotencyKey: '550e8400-e29b-41d4-a716-446655440011',
+  };
+
+  it('accepts a complete published content request', () => {
+    expect(createPublishedContentSchema.safeParse(base).success).toBe(true);
+  });
+
+  it('rejects non HTTP publication links', () => {
+    expect(
+      createPublishedContentSchema.safeParse({
+        ...base,
+        postUrl: 'ftp://example.com/post',
       }).success,
     ).toBe(false);
   });

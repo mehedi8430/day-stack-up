@@ -35,6 +35,10 @@ import {
   createContentVersionsSchema,
 } from './dto/create-content-versions.dto.js';
 import {
+  type CreatePublishedContentDto,
+  createPublishedContentSchema,
+} from './dto/create-published-content.dto.js';
+import {
   type GetContentCalendarQueryDto,
   getContentCalendarQuerySchema,
 } from './dto/get-content-calendar-query.dto.js';
@@ -155,6 +159,15 @@ export class ContentController {
     body: CreateContentVersionsDto,
   ) {
     return this.contentService.createVersions(user, id, body);
+  }
+
+  @Post('published')
+  createPublishedContent(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body({ schema: createPublishedContentSchema })
+    body: CreatePublishedContentDto,
+  ) {
+    return this.contentService.createPublishedContent(user, body);
   }
 
   @Get('versions')
