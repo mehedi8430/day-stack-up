@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Plus, SlidersHorizontal } from "lucide-react";
+import Link from "next/link";
+import { Plus, SlidersHorizontal, Check } from "lucide-react";
 import { browserApi } from "@/lib/api/browser";
 import type {
   ContentChannel,
@@ -402,6 +403,12 @@ export function ContentIdeasInbox() {
             >
               <Plus aria-hidden="true" className="size-4" />
               Capture an idea
+            </Button>
+            <Button asChild variant="outline" size="sm" className="gap-2">
+              <Link href="/content/published/new">
+                <Check aria-hidden="true" className="size-4" />
+                Add published content
+              </Link>
             </Button>
           </div>
         </div>

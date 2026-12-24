@@ -147,6 +147,11 @@ export interface ContentVersionsResult {
   pageSize: number;
 }
 
+export interface ContentPublishedResult {
+  idea: ContentIdeaDto;
+  version: ContentVersionDto;
+}
+
 export interface ContentOverviewResult {
   goal: ContentWeeklyGoalDto;
   publishedCount: number;

@@ -24,6 +24,10 @@ Save the idea. It stays in your inbox even if you have not added any channels. T
 
 Use the search and filters to find ideas by title, channel, pillar, stage, or date. Choose **Include archived ideas and versions** to find archived work. Use **Load more** when the list has another page.
 
+## Add already published content
+
+If a post is already live, choose **Add published content** from the **Overview** or **Ideas** page. It opens a form that creates the idea and its published channel version in one step. Add the title, channel, published date, and post URL; open **Add details** to include the published time, pillar, format, or brief. Add at least one channel in **Settings** first. The new version starts at **Published** and suggests a review date seven days later. Saving takes you to **Ideas**.
+
 ## Create channel versions
 
 1. Add at least one channel in **Settings**.

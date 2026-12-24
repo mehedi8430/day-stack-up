@@ -135,55 +135,37 @@ environment reviewers in GitHub settings if migrations should wait for approval.
 
 ## Deploy on Railway
 
-The API and web app each have a standalone production image:
+Railway runs two GitHub-backed Docker services from the `staging` branch, both using the repository root as build context:
 
-- [`Dockerfile.api.prod`](Dockerfile.api.prod) builds only the `@daystackup/api` workspace, generates the Prisma client, and runs `node apps/api/.nest/main.js` as the non-root `node` user on port `3001`.
-- [`Dockerfile.web.prod`](Dockerfile.web.prod) builds the `@daystackup/web` Next.js app and serves it as the non-root `node` user on port `3000`. `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `API_BASE_URL` are supplied at build time because Next.js inlines public values and rewrites into the production bundle.
+| Service | Dockerfile | Port | Health check |
+| --- | --- | --- | --- |
+| `api` | `Dockerfile.api.prod` | `3001` | `GET /api/health` |
+| `web` | `Dockerfile.web.prod` | `3000` | `GET /login` |
 
-Create one Railway project with two GitHub-backed services from the `staging` branch:
+Required variables:
 
-| Setting | `api` service | `web` service |
-| --- | --- | --- |
-| Repository / branch | `mehedi8430/day-stack-up`, `staging` | `mehedi8430/day-stack-up`, `staging` |
-| Builder | Dockerfile | Dockerfile |
-| Dockerfile path | `Dockerfile.api.prod` | `Dockerfile.web.prod` |
-| Build context | repository root | repository root |
-| Public port | `3001` | `3000` |
-| Health check | HTTP `GET /api/health` | HTTP `GET /login` |
+- **`api`**: `SUPABASE_DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL` (or `SUPABASE_URL`), `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or `SUPABASE_ANON_KEY`), `PORT=3001`
+- **`web`**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `API_BASE_URL` (public API origin), `PORT=3000`
 
-Runtime environment variables for `api`:
+`web` variables are baked in at build time; redeploy `web` after changing them. Do not set `LOCAL_AUTH_BOOTSTRAP`, and leave `DATABASE_URL` unset unless overriding the database. Migrations run via the [production migration workflow](.github/workflows/production-database-migrations.yml).
 
-| Variable | Value |
-| --- | --- |
-| `SUPABASE_DATABASE_URL` | Production Supabase session-pooler connection string (same secret as the GitHub `production` environment) |
-| `NEXT_PUBLIC_SUPABASE_URL` (or `SUPABASE_URL`) | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or `SUPABASE_ANON_KEY`) | Supabase anonymous key |
-| `PORT` | `3001` |
-
-Runtime environment variables for `web`:
-
-| Variable | Value |
-| --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous key |
-| `API_BASE_URL` | Public API origin, for example `https://<your-api-url>` |
-| `PORT` | `3000` |
-
-Railway passes service variables to Docker builds as build args, so `Dockerfile.web.prod` receives the `NEXT_PUBLIC_*` values and `API_BASE_URL` automatically. Redeploy the `web` service after changing any of those variables so the client bundle is rebuilt.
-
-Do not set `LOCAL_AUTH_BOOTSTRAP` on Railway, and leave `DATABASE_URL` unset unless overriding the app database. Migrations stay in the [production migration workflow](.github/workflows/production-database-migrations.yml); Railway only builds and runs the applications. With the GitHub repository connected, both services redeploy on every push to `staging`.
-
-Verify the deployment:
+Pushes to `staging` auto-deploy only when each service's Railway source branch is `staging`. To deploy a specific commit manually:
 
 ```bash
-curl https://<your-api-url>/api/health
-curl https://<your-api-url>/api/health/database
-curl https://<your-web-url>/login
-curl https://<your-web-url>/backend/health
-# Swagger UI: https://<your-api-url>/api/docs
+railway redeploy --service api --commit <commit-sha> --yes
+railway redeploy --service web --commit <commit-sha> --yes
 ```
 
-The web app proxies browser requests through `/backend`, so no API CORS configuration is needed. Railway Free services may sleep after inactivity and take a moment to wake on the first request.
+`--commit` deploys once without changing the service's configured branch.
+
+Verify:
+
+```bash
+curl https://<api-url>/api/health
+curl https://<api-url>/api/health/database
+curl https://<web-url>/login
+curl https://<web-url>/backend/health
+```
 
 ## Keep the Render API warm
 

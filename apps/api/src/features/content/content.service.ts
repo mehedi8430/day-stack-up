@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import type { CreateContentIdeaDto } from './dto/create-content-idea.dto.js';
 import type { CreateContentVersionsDto } from './dto/create-content-versions.dto.js';
+import type { CreatePublishedContentDto } from './dto/create-published-content.dto.js';
 import type { GetContentCalendarQueryDto } from './dto/get-content-calendar-query.dto.js';
 import type { GetContentIdeasQueryDto } from './dto/get-content-ideas-query.dto.js';
 import type { GetContentOverviewQueryDto } from './dto/get-content-overview-query.dto.js';
@@ -112,6 +113,13 @@ export class ContentService {
     input: CreateContentVersionsDto,
   ) {
     return this.versionCreation.createVersions(user, ideaId, input);
+  }
+
+  createPublishedContent(
+    user: AuthenticatedUser,
+    input: CreatePublishedContentDto,
+  ) {
+    return this.versionCreation.createPublishedContent(user, input);
   }
 
   getVersions(user: AuthenticatedUser, query: GetContentVersionsQueryDto) {

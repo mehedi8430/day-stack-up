@@ -177,12 +177,20 @@ export function ContentOverview() {
             is about showing up, not chasing reach.
           </p>
         </div>
-        <Button asChild className="gap-2">
-          <Link href="/content/ideas">
-            Capture an idea
-            <ArrowRight aria-hidden="true" className="size-4" />
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild className="gap-2">
+            <Link href="/content/ideas">
+              Capture an idea
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          </Button>
+          <Button asChild variant="outline" className="gap-2">
+            <Link href="/content/published/new">
+              <CircleCheck aria-hidden="true" className="size-4" />
+              Add published content
+            </Link>
+          </Button>
+        </div>
       </header>
 
       {error ? (
