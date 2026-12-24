@@ -13,11 +13,13 @@ import {
   getLevel,
   computeStreaks,
   formatDayShort,
+  shiftWeek,
 } from "@/lib/date";
 import { getCategory, Habit } from "@/lib/types";
 import type { CompletionRow } from "@/lib/api/contracts";
 import { PlannerTask } from "@/lib/planner-types";
 import { browserApi } from "@/lib/api/browser";
+import { TIME_WORKED_TRAILING_WEEKS } from "@/lib/time-worked";
 import { AnalyticsView } from "./analytics-types";
 import { AnalyticsHeader } from "./analytics-header";
 import { SummaryCards } from "./summary-cards";
@@ -83,9 +85,20 @@ export function Analytics({
         format(new Date(yearCursor, 11, 31), "yyyy-MM-dd"),
       ];
     }
+    if (view === "week") {
+      if (weekDays.length === 0) return ["", ""];
+      const trailingStart = shiftWeek(
+        weekDays[0],
+        -(TIME_WORKED_TRAILING_WEEKS - 1),
+      );
+      return [
+        toKey(trailingStart),
+        toKey(weekDays[weekDays.length - 1]),
+      ];
+    }
     if (days.length === 0) return ["", ""];
     return [toKey(days[0]), toKey(days[days.length - 1])];
-  }, [view, yearCursor, days]);
+  }, [view, yearCursor, days, weekDays]);
 
   const requestedRangeKey = `${from}|${to}`;
   const [loadedRangeKey, setLoadedRangeKey] =

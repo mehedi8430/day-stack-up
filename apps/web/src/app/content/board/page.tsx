@@ -2,11 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowUpRight, Search } from "lucide-react";
+import { ArrowUpRight, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { browserApi } from "@/lib/api/browser";
 import type {
   ContentChannel,
@@ -15,6 +13,13 @@ import type {
   ContentVersionsQuery,
   ContentVersionStatus,
 } from "@/lib/api/contracts";
+import { ContentFilters } from "../_components/content-idea-filters";
+import { countActiveFilters } from "../_components/content-idea-utils";
+import {
+  ContentSearchInput,
+  useContentSearch,
+  withSearchQuery,
+} from "../_components/content-search";
 
 const STAGES: Array<{ value: ContentVersionStatus; label: string }> = [
   { value: "selected", label: "Selected" },
@@ -24,6 +29,8 @@ const STAGES: Array<{ value: ContentVersionStatus; label: string }> = [
   { value: "published", label: "Published" },
   { value: "reviewed", label: "Reviewed" },
 ];
+
+const INITIAL_BOARD_FILTERS: ContentVersionsQuery = { pageSize: 100 };
 
 function getTimeZone() {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
@@ -82,18 +89,17 @@ export default function ContentBoardPage() {
   const [versions, setVersions] = React.useState<ContentVersion[]>([]);
   const [channels, setChannels] = React.useState<ContentChannel[]>([]);
   const [pillars, setPillars] = React.useState<ContentPillar[]>([]);
-  const [q, setQ] = React.useState("");
-  const [channelId, setChannelId] = React.useState("");
-  const [pillarId, setPillarId] = React.useState("");
-  const [status, setStatus] = React.useState<ContentVersionStatus | "">("");
-  const [includeArchived, setIncludeArchived] = React.useState(false);
-  const [activeFilters, setActiveFilters] = React.useState<ContentVersionsQuery>({});
+  const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const [activeFilters, setActiveFilters] =
+    React.useState<ContentVersionsQuery>(INITIAL_BOARD_FILTERS);
   const [cursor, setCursor] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [loadingMore, setLoadingMore] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  const loadBoard = React.useCallback(async (filters: ContentVersionsQuery = {}) => {
+  const activeFilterCount = countActiveFilters(activeFilters);
+
+  const loadBoard = React.useCallback(async (filters: ContentVersionsQuery = INITIAL_BOARD_FILTERS) => {
     try {
       const timeZone = getTimeZone();
       const [, channelPage, pillarPage, page] = await Promise.all([
@@ -115,6 +121,17 @@ export default function ContentBoardPage() {
     }
   }, []);
 
+  const search = useContentSearch({
+    filters: activeFilters,
+    onBeforeSearch: () => {
+      setLoading(true);
+      setError(null);
+    },
+    onSearch: (filters) => {
+      void loadBoard(filters);
+    },
+  });
+
   React.useEffect(() => {
     let active = true;
     const initialize = async () => {
@@ -131,7 +148,7 @@ export default function ContentBoardPage() {
           setPillars(pillarPage.pillars);
           setVersions(page.versions);
           setCursor(page.nextCursor);
-          setActiveFilters({});
+          setActiveFilters(INITIAL_BOARD_FILTERS);
           setError(null);
         }
       } catch (loadError) {
@@ -148,17 +165,21 @@ export default function ContentBoardPage() {
     };
   }, []);
 
-  const submitFilters = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const applyFilters = (filters: ContentVersionsQuery) => {
+    search.cancelPending();
+    setFiltersOpen(false);
     setLoading(true);
     setError(null);
-    void loadBoard({
-      ...(includeArchived ? { includeArchived: true } : {}),
-      ...(q.trim() ? { q: q.trim() } : {}),
-      ...(channelId ? { channelId } : {}),
-      ...(pillarId ? { pillarId } : {}),
-      ...(status ? { status } : {}),
-    });
+    void loadBoard(withSearchQuery(filters, search.searchText));
+  };
+
+  const clearFilters = () => {
+    search.cancelPending();
+    search.resetSearch();
+    setFiltersOpen(false);
+    setLoading(true);
+    setError(null);
+    void loadBoard(INITIAL_BOARD_FILTERS);
   };
 
   const loadMore = async () => {
@@ -191,70 +212,55 @@ export default function ContentBoardPage() {
         </p>
       </header>
 
-      <Card>
-        <CardContent className="p-4 sm:p-5">
-          <form onSubmit={submitFilters} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
-            <div className="space-y-2 lg:col-span-2">
-              <Label htmlFor="board-search">Search ideas</Label>
-              <div className="relative">
-                <Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="board-search"
-                  value={q}
-                  onChange={(event) => setQ(event.target.value)}
-                  placeholder="Search by title"
-                  className="pl-9"
-                />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="board-channel">Channel</Label>
-              <select id="board-channel" value={channelId} onChange={(event) => setChannelId(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <option value="">All channels</option>
-                {channels.map((channel) => <option key={channel.id} value={channel.id}>{channel.name}</option>)}
-              </select>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="board-pillar">Pillar</Label>
-              <select id="board-pillar" value={pillarId} onChange={(event) => setPillarId(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <option value="">All pillars</option>
-                {pillars.map((pillar) => <option key={pillar.id} value={pillar.id}>{pillar.name}</option>)}
-              </select>
-            </div>
-            <div className="flex items-end gap-2">
-              <div className="min-w-0 flex-1 space-y-2">
-                <Label htmlFor="board-status">Stage</Label>
-                <select id="board-status" value={status} onChange={(event) => setStatus(event.target.value as ContentVersionStatus | "")} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  <option value="">All stages</option>
-                  {STAGES.map((stage) => <option key={stage.value} value={stage.value}>{stage.label}</option>)}
-                </select>
-              </div>
-              <label className="flex items-center gap-2 text-sm text-muted-foreground sm:col-span-2 lg:col-span-5">
-                <input
-                  type="checkbox"
-                  checked={includeArchived}
-                  onChange={(event) => {
-                    const checked = event.target.checked;
-                    setIncludeArchived(checked);
-                    setLoading(true);
-                    setError(null);
-                    void loadBoard({
-                      includeArchived: checked,
-                      ...(q.trim() ? { q: q.trim() } : {}),
-                      ...(channelId ? { channelId } : {}),
-                      ...(pillarId ? { pillarId } : {}),
-                      ...(status ? { status } : {}),
-                    });
-                  }}
-                  className="size-4 rounded border-input accent-primary focus-visible:ring-2 focus-visible:ring-ring"
-                />
-                Include archived versions and ideas
-              </label>
-              <Button type="submit" variant="outline">Apply</Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+      <section aria-labelledby="board-heading" className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2
+              id="board-heading"
+              className="text-xl font-semibold tracking-tight"
+            >
+              Channel versions
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {loading
+                ? "Loading versions…"
+                : `${versions.length} ${versions.length === 1 ? "version" : "versions"} shown`}
+            </p>
+          </div>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
+            {activeFilterCount > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={clearFilters}
+              >
+                Clear filters
+              </Button>
+            )}
+            <ContentSearchInput
+              value={search.searchText}
+              onChange={search.setSearchText}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              onClick={() => setFiltersOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={filtersOpen}
+            >
+              <SlidersHorizontal aria-hidden="true" className="size-4" />
+              Filters
+              {activeFilterCount > 0 && (
+                <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
+                  {activeFilterCount}
+                </span>
+              )}
+            </Button>
+          </div>
+        </div>
 
       {error && (
         <Card>
@@ -266,7 +272,9 @@ export default function ContentBoardPage() {
               onClick={() => {
                 setLoading(true);
                 setError(null);
-                void loadBoard(activeFilters);
+                void loadBoard(
+                  withSearchQuery(activeFilters, search.searchText),
+                );
               }}
             >
               Try again
@@ -325,6 +333,24 @@ export default function ContentBoardPage() {
           </Button>
         </div>
       )}
+
+        <ContentFilters
+          open={filtersOpen}
+          onOpenChange={setFiltersOpen}
+          filters={activeFilters}
+          channels={channels}
+          pillars={pillars}
+          title="Filter board"
+          description="Narrow the board by channel, pillar, or stage."
+          hasSearchFilter={Boolean(search.searchText.trim())}
+          statusLabel="Stage"
+          includeArchivedLabel="Include archived versions and ideas"
+          showDateRange={false}
+          pageSize={100}
+          onApply={applyFilters}
+          onClear={clearFilters}
+        />
+      </section>
     </div>
   );
 }

@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Archive, Plus, RotateCcw } from "lucide-react";
+import { Archive, Pencil, Plus, RotateCcw } from "lucide-react";
 import type { ContentIdea, ContentVersion } from "@/lib/api/contracts";
 import { Button } from "@/components/ui/button";
 
 interface ContentIdeaRowProps {
   idea: ContentIdea;
   versions: ContentVersion[];
+  onEdit: () => void;
   onAddVersions: () => void;
   onArchive: () => void;
   onRestore: () => void;
@@ -16,6 +17,7 @@ interface ContentIdeaRowProps {
 export function ContentIdeaRow({
   idea,
   versions,
+  onEdit,
   onAddVersions,
   onArchive,
   onRestore,
@@ -122,16 +124,28 @@ export function ContentIdeaRow({
                 <Plus aria-hidden="true" className="size-4" />
                 Add channel versions
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="gap-2"
-                onClick={onArchive}
-              >
-                <Archive aria-hidden="true" className="size-4" />
-                Archive
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="gap-2"
+                  onClick={onEdit}
+                >
+                  <Pencil aria-hidden="true" className="size-4" />
+                  Edit
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="gap-2"
+                  onClick={onArchive}
+                >
+                  <Archive aria-hidden="true" className="size-4" />
+                  Archive
+                </Button>
+              </div>
             </>
           ) : (
             <Button

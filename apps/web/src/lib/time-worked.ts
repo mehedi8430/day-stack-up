@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { addDays, format } from "date-fns";
 import {
   formatDayShort,
   getMonthBuckets,
@@ -10,6 +10,8 @@ import type { PlannerTask } from "@/lib/planner-types";
 
 export type TimeWorkedGranularity = "day" | "week";
 export type TimeWorkedYearGranularity = "month" | "week";
+
+export const TIME_WORKED_TRAILING_WEEKS = 52;
 
 export interface TimeWorkedPoint {
   date?: string;
@@ -26,6 +28,7 @@ interface BuildTimeWorkedDataArgs {
   days: Date[];
   tasks: PlannerTask[];
   monthGranularity?: TimeWorkedGranularity;
+  weekGranularity?: TimeWorkedGranularity;
   yearGranularity?: TimeWorkedYearGranularity;
 }
 
@@ -50,12 +53,20 @@ function point(full: string, mins: number): TimeWorkedPoint {
   return { full, hours: toHours(mins), mins };
 }
 
+function formatWeekRange(start: Date, end: Date): string {
+  if (start.getFullYear() === end.getFullYear()) {
+    return `${format(start, "MMM d")}–${format(end, "MMM d, yyyy")}`;
+  }
+  return `${format(start, "MMM d, yyyy")}–${format(end, "MMM d, yyyy")}`;
+}
+
 export function buildTimeWorkedData({
   view,
   yearCursor,
   days,
   tasks,
   monthGranularity = "week",
+  weekGranularity = "day",
   yearGranularity = "month",
 }: BuildTimeWorkedDataArgs): TimeWorkedPoint[] {
   if (view === "year") {
@@ -111,6 +122,27 @@ export function buildTimeWorkedData({
           )} (days in this month)`,
           mins,
         ),
+        week: format(weekStart, "MMM d"),
+      };
+    });
+  }
+
+  if (view === "week" && weekGranularity === "week") {
+    if (days.length === 0) return [];
+    // The last 52 Saturday-start weeks ending with the selected week.
+    const firstWeekStart = addDays(
+      days[0],
+      -(TIME_WORKED_TRAILING_WEEKS - 1) * 7,
+    );
+    return Array.from({ length: TIME_WORKED_TRAILING_WEEKS }, (_, index) => {
+      const weekStart = addDays(firstWeekStart, index * 7);
+      const weekEnd = addDays(weekStart, 6);
+      let mins = 0;
+      for (let dayOffset = 0; dayOffset < 7; dayOffset += 1) {
+        mins += workedMinutes(tasks, toKey(addDays(weekStart, dayOffset)));
+      }
+      return {
+        ...point(formatWeekRange(weekStart, weekEnd), mins),
         week: format(weekStart, "MMM d"),
       };
     });

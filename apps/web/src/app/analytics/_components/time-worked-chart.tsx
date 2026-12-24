@@ -23,7 +23,11 @@ import {
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { buildTimeWorkedData, getActualWorkedMinutes } from "@/lib/time-worked";
+import {
+  buildTimeWorkedData,
+  getActualWorkedMinutes,
+  TIME_WORKED_TRAILING_WEEKS,
+} from "@/lib/time-worked";
 import { getYearDays, toKey } from "@/lib/date";
 import type { PlannerTask } from "@/lib/planner-types";
 import {
@@ -96,11 +100,15 @@ export function TimeWorkedChart({
   const [chartType, setChartType] = React.useState<"bar" | "line">("bar");
   const [monthGranularity, setMonthGranularity] =
     React.useState<TimeWorkedGranularity>("week");
+  const [weekGranularity, setWeekGranularity] =
+    React.useState<TimeWorkedGranularity>("day");
   const [yearGranularity, setYearGranularity] =
     React.useState<TimeWorkedYearGranularity>("month");
   const isMonthView = view === "month";
+  const isWeekView = view === "week";
   const isYearView = view === "year";
   const isMonthWeekView = isMonthView && monthGranularity === "week";
+  const isWeekWeeklyView = isWeekView && weekGranularity === "week";
   const dailyTargetMinutes = workGoals.dailyTargetMinutes;
   const dailyTargetHours = dailyTargetMinutes / 60;
   const weeklyTargetDays = workGoals.workdaysPerWeek;
@@ -114,9 +122,18 @@ export function TimeWorkedChart({
         days,
         tasks,
         monthGranularity,
+        weekGranularity,
         yearGranularity,
       }),
-    [view, yearCursor, days, tasks, monthGranularity, yearGranularity],
+    [
+      view,
+      yearCursor,
+      days,
+      tasks,
+      monthGranularity,
+      weekGranularity,
+      yearGranularity,
+    ],
   );
 
   const description =
@@ -125,7 +142,9 @@ export function TimeWorkedChart({
         ? `Logged actual hours per Saturday–Friday week in ${yearCursor}`
         : `Logged actual hours in each month of ${yearCursor}`
       : view === "week"
-        ? "Logged actual hours per day this Saturday–Friday week"
+        ? isWeekWeeklyView
+          ? `Logged actual hours per Saturday–Friday week over the last ${TIME_WORKED_TRAILING_WEEKS} weeks`
+          : "Logged actual hours per day this Saturday–Friday week"
         : monthGranularity === "week"
           ? "Logged actual hours per Saturday–Friday week"
           : "Logged actual hours per day this month";
@@ -135,7 +154,7 @@ export function TimeWorkedChart({
       ? yearGranularity === "week"
         ? "week"
         : "month"
-      : isMonthWeekView
+      : isWeekWeeklyView || isMonthWeekView
         ? "week"
         : "date";
   const todayKey = toKey(today);
@@ -184,7 +203,9 @@ export function TimeWorkedChart({
             weeklyTargetDays - qualifyingDays === 1 ? "day" : "days"
           } to go`;
   const showDailyGoalLine =
-    view === "week" || (view === "month" && monthGranularity === "day");
+    isWeekView
+      ? !isWeekWeeklyView
+      : isMonthView && monthGranularity === "day";
 
   const progressBar = (value: number, label: string) => (
     <div
@@ -205,8 +226,8 @@ export function TimeWorkedChart({
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0 flex-1">
             <CardTitle>Time Worked</CardTitle>
             <CardDescription>
               {description}. Task time starts unlogged and only counts after you
@@ -222,7 +243,30 @@ export function TimeWorkedChart({
               </span>
             </Link>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:shrink-0 sm:flex-nowrap sm:justify-end sm:gap-2">
+            {isWeekView && (
+              <Tabs
+                value={weekGranularity}
+                onValueChange={(v) =>
+                  setWeekGranularity(v as TimeWorkedGranularity)
+                }
+              >
+                <TabsList className="h-8 sm:h-10">
+                  <TabsTrigger
+                    className="text-xs sm:text-sm px-2 sm:px-3"
+                    value="day"
+                  >
+                    Daily
+                  </TabsTrigger>
+                  <TabsTrigger
+                    className="text-xs sm:text-sm px-2 sm:px-3"
+                    value="week"
+                  >
+                    Weekly
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+            )}
             {isYearView && (
               <Tabs
                 value={yearGranularity}

@@ -17,7 +17,9 @@ registerHooks({
 });
 
 const { getMonthDays, getWeekDays } = await import("../src/lib/date.ts");
-const { buildTimeWorkedData } = await import("../src/lib/time-worked.ts");
+const { buildTimeWorkedData, TIME_WORKED_TRAILING_WEEKS } = await import(
+  "../src/lib/time-worked.ts"
+);
 
 function task(date, durationMinutes, status = "done") {
   return { date, durationMinutes, status };
@@ -89,6 +91,45 @@ test("week view builds daily points regardless of month granularity", () => {
   assert.equal(points.length, 7);
   assert.ok(points.every((point) => point.date && point.week === undefined));
   assert.equal(points[4].mins, 30);
+});
+
+test("week view builds the last 52 Saturday-start weeks ending with the selected week", () => {
+  const days = getWeekDays(new Date(2026, 10, 11));
+  const points = buildTimeWorkedData({
+    view: "week",
+    yearCursor: 2026,
+    days,
+    weekGranularity: "week",
+    tasks: [
+      task("2025-11-14", 100),
+      task("2025-11-15", 45),
+      task("2025-11-21", 10),
+      task("2026-11-07", 30),
+      task("2026-11-11", 90),
+      task("2026-11-13", 15),
+      task("2026-11-14", 60),
+    ],
+  });
+
+  assert.equal(points.length, TIME_WORKED_TRAILING_WEEKS);
+  assert.ok(
+    points.every(
+      (point) => point.week && point.date === undefined && point.month === undefined,
+    ),
+  );
+  assert.equal(points[0].week, "Nov 15");
+  assert.equal(points[0].full, "Nov 15–Nov 21, 2025");
+  assert.equal(points[0].mins, 55);
+  assert.equal(points[6].full, "Dec 27, 2025–Jan 2, 2026");
+  assert.equal(points[51].week, "Nov 7");
+  assert.equal(points[51].full, "Nov 7–Nov 13, 2026");
+  assert.equal(points[51].mins, 135);
+  assert.equal(points[51].hours, 2.3);
+  assert.equal(
+    points.reduce((sum, point) => sum + point.mins, 0),
+    190,
+    "weeks only count tasks inside the trailing 52-week window",
+  );
 });
 
 test("year view builds one point per month", () => {
