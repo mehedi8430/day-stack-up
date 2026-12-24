@@ -106,6 +106,7 @@ export const apiPaths = {
       `/content/ideas/${encodeURIComponent(id)}/restore`,
     ideaVersions: (id: string) =>
       `/content/ideas/${encodeURIComponent(id)}/versions`,
+    published: "/content/published",
     channels: (query?: {
       cursor?: string;
       pageSize?: number;

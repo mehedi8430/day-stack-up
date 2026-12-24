@@ -14,6 +14,7 @@ import type {
   ContentVersionsQuery,
   CreateContentIdeaInput,
   CreateContentVersionsInput,
+  CreatePublishedContentInput,
   ContentIdea,
   ContentVersion,
   SaveContentChannelInput,
@@ -127,6 +128,12 @@ export function createContentApi(request: ApiRequest) {
       request<{ versions: ContentVersion[] }>(
         "POST",
         apiPaths.content.ideaVersions(id),
+        input,
+      ),
+    createPublishedContent: (input: CreatePublishedContentInput) =>
+      request<{ idea: ContentIdea; version: ContentVersion }>(
+        "POST",
+        apiPaths.content.published,
         input,
       ),
     getVersions: (query: ContentVersionsQuery = {}) =>

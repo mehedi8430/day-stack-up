@@ -375,6 +375,19 @@ export interface CreateContentVersionsInput {
   idempotencyKey: string;
 }
 
+export interface CreatePublishedContentInput {
+  title: string;
+  channelId: string;
+  actualDate: string;
+  actualTime?: string;
+  postUrl: string;
+  brief?: string;
+  pillarId?: string;
+  format?: string;
+  timeZone?: string;
+  idempotencyKey: string;
+}
+
 export interface UpdateContentVersionInput {
   expectedRevision: number;
   format?: string | null;
