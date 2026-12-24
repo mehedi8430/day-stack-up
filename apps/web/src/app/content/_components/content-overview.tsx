@@ -24,6 +24,7 @@ import type {
   ContentOverview as ContentOverviewData,
   ContentVersion,
 } from "@/lib/api/contracts";
+import { ContentOverviewSkeleton } from "./content-overview-skeleton";
 
 function getTimeZone(): string | undefined {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
@@ -204,13 +205,7 @@ export function ContentOverview() {
           </CardContent>
         </Card>
       ) : isLoading ? (
-        <div
-          className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(19rem,0.9fr)]"
-          aria-busy="true"
-        >
-          <div className="h-64 animate-pulse rounded-xl border bg-card" />
-          <div className="h-64 animate-pulse rounded-xl border bg-card" />
-        </div>
+        <ContentOverviewSkeleton />
       ) : overview ? (
         <>
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(19rem,0.9fr)]">
