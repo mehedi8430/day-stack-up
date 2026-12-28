@@ -371,12 +371,6 @@ export class ContentVersionsService {
         );
       }
     }
-    if (input.status === 'analyzed' && !learningNote) {
-      throw new BadRequestException(
-        'Add a learning note before marking this version reviewed.',
-      );
-    }
-
     const isSettingDate =
       (input.plannedDate !== undefined && input.plannedDate !== null) ||
       (input.actualDate !== undefined && input.actualDate !== null);
@@ -445,16 +439,6 @@ export class ContentVersionsService {
     if (!version) throw new NotFoundException('Content version not found');
     const metricNameError = getMetricNameError(input.metrics);
     if (metricNameError) throw new BadRequestException(metricNameError);
-    if (
-      version.status === 'analyzed' &&
-      input.learningNote !== undefined &&
-      !input.learningNote?.trim()
-    ) {
-      throw new BadRequestException(
-        'A reviewed version must keep its learning note.',
-      );
-    }
-
     const updated = await this.prisma.contentChannelVersion.updateMany({
       where: { id, userId: user.id, revision: version.revision },
       data: {

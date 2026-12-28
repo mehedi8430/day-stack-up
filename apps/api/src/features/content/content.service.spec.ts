@@ -716,6 +716,78 @@ describe('ContentService', () => {
     expect(result.version.status).toBe('analyzed');
   });
 
+  it('marks a published version analyzed without a learning note', async () => {
+    const { service, mocks } = createService();
+    const current = {
+      id: 'version-id',
+      revision: 1,
+      status: 'published',
+      plannedDate: null,
+      plannedTime: null,
+      actualDate: new Date('2026-12-01T00:00:00.000Z'),
+      actualTime: null,
+      timeZone: 'UTC',
+      postUrl: 'https://example.com/post',
+      reviewDueDate: new Date('2026-12-08T00:00:00.000Z'),
+      reviewDueDateOverridden: false,
+      learningNote: null,
+    };
+    mocks.contentChannelVersion.findFirst
+      .mockResolvedValueOnce(current)
+      .mockResolvedValueOnce(
+        versionRow({
+          status: 'analyzed',
+          actualDate: current.actualDate,
+          postUrl: current.postUrl,
+          timeZone: current.timeZone,
+          reviewDueDate: current.reviewDueDate,
+          reviewedAt: new Date('2026-12-08T00:00:00.000Z'),
+        }),
+      );
+    mocks.contentChannelVersion.updateMany.mockResolvedValue({ count: 1 });
+
+    const result = await service.transitionVersion(user, 'version-id', {
+      status: 'analyzed',
+    });
+
+    expect(mocks.contentChannelVersion.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: 'analyzed',
+          learningNote: null,
+          reviewedAt: expect.any(Date),
+        }),
+      }),
+    );
+    expect(result.version.status).toBe('analyzed');
+  });
+
+  it('allows clearing an analyzed version learning note when saving results', async () => {
+    const { service, mocks } = createService();
+    mocks.contentChannelVersion.findFirst
+      .mockResolvedValueOnce({
+        id: 'version-id',
+        revision: 1,
+        status: 'analyzed',
+      })
+      .mockResolvedValueOnce(
+        versionRow({ status: 'analyzed', learningNote: null }),
+      );
+    mocks.contentChannelVersion.updateMany.mockResolvedValue({ count: 1 });
+
+    const result = await service.saveResults(user, 'version-id', {
+      metrics: [],
+      learningNote: null,
+    });
+
+    expect(mocks.contentChannelVersion.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ learningNote: null }),
+      }),
+    );
+    expect(result.version.learningNote).toBeNull();
+  });
+
   it('rejects moving an analyzed version back to published', async () => {
     const { service, mocks } = createService();
     mocks.contentChannelVersion.findFirst.mockResolvedValue({

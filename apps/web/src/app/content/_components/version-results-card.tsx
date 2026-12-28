@@ -34,7 +34,8 @@ export function VersionResultsCard({
       <CardHeader>
         <CardTitle>Results and review</CardTitle>
         <CardDescription>
-          Metrics are optional. A learning note is needed to mark work Reviewed.
+          Metrics and the learning note are optional and can be edited at any
+          time.
         </CardDescription>
       </CardHeader>
       <CardContent>
