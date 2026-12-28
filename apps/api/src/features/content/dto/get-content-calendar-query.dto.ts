@@ -14,7 +14,7 @@ export const getContentCalendarQuerySchema = z.object({
       'review',
       'scheduled',
       'published',
-      'reviewed',
+      'analyzed',
     ])
     .optional(),
 });

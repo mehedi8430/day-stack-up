@@ -32,7 +32,7 @@ export type ContentVersionStatus =
   | 'review'
   | 'scheduled'
   | 'published'
-  | 'reviewed';
+  | 'analyzed';
 
 export interface ContentChecklistItemDto {
   id: string;

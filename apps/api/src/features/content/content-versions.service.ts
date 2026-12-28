@@ -38,7 +38,7 @@ const CONTENT_VERSION_STATUSES = [
   'review',
   'scheduled',
   'published',
-  'reviewed',
+  'analyzed',
 ] as const;
 
 const COMMON_METRIC_NAMES = new Set([
@@ -235,7 +235,7 @@ export class ContentVersionsService {
       );
     }
     if (
-      (current.status === 'published' || current.status === 'reviewed') &&
+      (current.status === 'published' || current.status === 'analyzed') &&
       (!nextActualDate || (input.postUrl !== undefined && !input.postUrl))
     ) {
       throw new BadRequestException(
@@ -246,7 +246,7 @@ export class ContentVersionsService {
       throw new BadRequestException('A scheduled version needs a planned date.');
     }
     if (
-      (current.status === 'published' || current.status === 'reviewed') &&
+      (current.status === 'published' || current.status === 'analyzed') &&
       manualReviewDate &&
       !reviewDueDate
     ) {
@@ -326,7 +326,7 @@ export class ContentVersionsService {
       throw new ConflictException('This version has an unknown workflow stage.');
     }
     if (
-      (current.status === 'published' || current.status === 'reviewed') &&
+      (current.status === 'published' || current.status === 'analyzed') &&
       input.status !== current.status
     ) {
       throw new ConflictException('Published versions cannot return to an earlier stage.');
@@ -354,14 +354,14 @@ export class ContentVersionsService {
     if (input.status === 'scheduled' && !plannedDate) {
       throw new BadRequestException('A scheduled version needs a planned date.');
     }
-    if (input.status === 'published' || input.status === 'reviewed') {
+    if (input.status === 'published' || input.status === 'analyzed') {
       if (!actualDate || !postUrl || !isHttpUrl(postUrl)) {
         throw new BadRequestException(
           'Publishing needs an actual date and an HTTP or HTTPS post URL.',
         );
       }
     }
-    if (input.status === 'reviewed' && !learningNote) {
+    if (input.status === 'analyzed' && !learningNote) {
       throw new BadRequestException(
         'Add a learning note before marking this version reviewed.',
       );
@@ -378,7 +378,7 @@ export class ContentVersionsService {
         )
       : current.timeZone;
     const reviewDueDate =
-      (input.status === 'published' || input.status === 'reviewed') &&
+      (input.status === 'published' || input.status === 'analyzed') &&
       actualDate &&
       !current.reviewDueDateOverridden
         ? addContentDays(actualDate, 7)
@@ -407,7 +407,7 @@ export class ContentVersionsService {
         postUrl,
         learningNote,
         reviewDueDate,
-        ...(input.status === 'reviewed' ? { reviewedAt: new Date() } : {}),
+        ...(input.status === 'analyzed' ? { reviewedAt: new Date() } : {}),
         revision: { increment: 1 },
       },
     });
@@ -436,7 +436,7 @@ export class ContentVersionsService {
     const metricNameError = getMetricNameError(input.metrics);
     if (metricNameError) throw new BadRequestException(metricNameError);
     if (
-      version.status === 'reviewed' &&
+      version.status === 'analyzed' &&
       input.learningNote !== undefined &&
       !input.learningNote?.trim()
     ) {

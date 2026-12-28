@@ -10,7 +10,7 @@ const statusSchema = z.enum([
   'review',
   'scheduled',
   'published',
-  'reviewed',
+  'analyzed',
 ]);
 
 export const getContentVersionsQuerySchema = z

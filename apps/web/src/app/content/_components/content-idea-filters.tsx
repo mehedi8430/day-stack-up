@@ -67,7 +67,7 @@ function parseContentStatus(value: string): ContentVersionStatus | "" {
     value === "review" ||
     value === "scheduled" ||
     value === "published" ||
-    value === "reviewed"
+    value === "analyzed"
   ) {
     return value;
   }

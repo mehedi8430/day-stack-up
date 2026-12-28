@@ -160,7 +160,7 @@ export function mapContentCalendarVersion(
 ): ContentCalendarVersionDto {
   const mapped = mapContentVersion(version);
   const calendarDate =
-    version.status === 'published' || version.status === 'reviewed'
+    version.status === 'published' || version.status === 'analyzed'
       ? mapped.actualDate
       : mapped.plannedDate;
   if (!calendarDate) {
