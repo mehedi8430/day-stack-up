@@ -14,6 +14,10 @@ import { ContentService } from './content.service.js';
 import { ContentSettingsService } from './content-settings.service.js';
 import { ContentVersionCreationService } from './content-version-creation.service.js';
 import { ContentVersionsService } from './content-versions.service.js';
+import {
+  decodeContentIdeaCursor,
+  encodeContentIdeaCursor,
+} from './content.utils.js';
 
 const user: AuthenticatedUser = {
   id: '550e8400-e29b-41d4-a716-446655440000',
@@ -144,6 +148,7 @@ function createService() {
       findMany: vi.fn(),
       updateMany: vi.fn(),
     },
+    $queryRaw: vi.fn().mockResolvedValue([]),
     $transaction: vi.fn(
       (callback: (transaction: typeof transactionMocks) => unknown) =>
         callback(transactionMocks),
@@ -233,12 +238,14 @@ describe('ContentService', () => {
 
   it('filters ideas by the authenticated account and returns a next cursor', async () => {
     const { service, mocks } = createService();
-    mocks.contentIdea.findMany.mockResolvedValue([
-      ideaRow(),
-      ideaRow({
-        id: '550e8400-e29b-41d4-a716-446655440004',
-        title: 'Another project lesson',
-      }),
+    const firstIdea = ideaRow();
+    const secondIdea = ideaRow({
+      id: '550e8400-e29b-41d4-a716-446655440004',
+      title: 'Another project lesson',
+    });
+    mocks.$queryRaw.mockResolvedValue([
+      { ...firstIdea, priority: 0, sortAt: firstIdea.updatedAt },
+      { ...secondIdea, priority: 0, sortAt: secondIdea.updatedAt },
     ]);
 
     const result = await service.getIdeas(user, {
@@ -246,19 +253,75 @@ describe('ContentService', () => {
       q: 'project',
     });
 
-    expect(mocks.contentIdea.findMany).toHaveBeenCalledWith(
+    expect(mocks.$queryRaw).toHaveBeenCalledOnce();
+    expect(result.ideas.map(({ id }) => id)).toEqual([firstIdea.id]);
+    expect(mocks.$queryRaw).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
-          userId: user.id,
-          archivedAt: null,
-          title: { contains: 'project', mode: 'insensitive' },
-        },
-        orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
-        take: 2,
+        sql: expect.stringContaining(
+          'AT TIME ZONE v.time_zone',
+        ),
       }),
     );
-    expect(result.ideas).toHaveLength(1);
-    expect(result.nextCursor).toBeTruthy();
+    expect(mocks.$queryRaw).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sql: expect.stringContaining(
+          "COALESCE(v.actual_time, TIME '00:00:00')",
+        ),
+      }),
+    );
+    expect(mocks.$queryRaw).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sql: expect.stringContaining(
+          'v.actual_date IS NULL OR v.time_zone IS NULL',
+        ),
+      }),
+    );
+    expect(decodeContentIdeaCursor(result.nextCursor!)).toEqual({
+      id: firstIdea.id,
+      priority: 0,
+      sortAt: firstIdea.updatedAt,
+    });
+  });
+
+  it('continues idea pages from the full priority and timestamp cursor', async () => {
+    const { service, mocks } = createService();
+    const cursor = {
+      id: '550e8400-e29b-41d4-a716-446655440004',
+      priority: 1 as const,
+      sortAt: new Date('2026-12-20T12:30:00.000Z'),
+    };
+
+    await service.getIdeas(user, {
+      pageSize: 25,
+      cursor: encodeContentIdeaCursor(cursor),
+    });
+
+    expect(mocks.$queryRaw).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sql: expect.stringContaining('ranked.sort_at <'),
+        values: expect.arrayContaining([
+          cursor.priority,
+          cursor.sortAt,
+          cursor.id,
+        ]),
+      }),
+    );
+  });
+
+  it('fails explicitly when a published version has no saved time zone', async () => {
+    const { service, mocks } = createService();
+    mocks.$queryRaw.mockResolvedValue([
+      {
+        ...ideaRow(),
+        priority: 0,
+        sortAt: ideaRow().updatedAt,
+        hasInvalidPublication: true,
+      },
+    ]);
+
+    await expect(service.getIdeas(user, { pageSize: 25 })).rejects.toThrow(
+      'Published content versions must have an actual date and saved time zone.',
+    );
   });
 
   it('filters ideas through account owned versions and pillars', async () => {
@@ -274,35 +337,55 @@ describe('ContentService', () => {
       to: '2026-12-31',
     });
 
-    expect(mocks.contentIdea.findMany).toHaveBeenCalledWith(
+    expect(mocks.$queryRaw).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
-          userId: user.id,
-          archivedAt: null,
-          pillarId: '550e8400-e29b-41d4-a716-446655440006',
-          versions: {
-            some: {
-              userId: user.id,
-              archivedAt: null,
-              channelId: '550e8400-e29b-41d4-a716-446655440005',
-              status: 'scheduled',
-              OR: [
-                {
-                  plannedDate: {
-                    gte: new Date('2026-12-01T00:00:00.000Z'),
-                    lte: new Date('2026-12-31T00:00:00.000Z'),
-                  },
-                },
-                {
-                  actualDate: {
-                    gte: new Date('2026-12-01T00:00:00.000Z'),
-                    lte: new Date('2026-12-31T00:00:00.000Z'),
-                  },
-                },
-              ],
+        sql: expect.stringContaining(
+          "v.status IN ('selected', 'draft', 'review', 'scheduled')",
+        ),
+        values: expect.arrayContaining([
+          user.id,
+          '550e8400-e29b-41d4-a716-446655440006',
+          '550e8400-e29b-41d4-a716-446655440005',
+          'scheduled',
+          '2026-12-01',
+          '2026-12-31',
+        ]),
+      }),
+    );
+  });
+
+  it('uses planned dates before publication and actual dates after publication', async () => {
+    const { service, mocks } = createService();
+    mocks.contentChannelVersion.findMany.mockResolvedValue([]);
+
+    await service.getVersions(user, {
+      pageSize: 25,
+      from: '2026-12-01',
+      to: '2026-12-31',
+    });
+
+    expect(mocks.contentChannelVersion.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          OR: [
+            {
+              status: {
+                in: ['selected', 'draft', 'review', 'scheduled'],
+              },
+              plannedDate: {
+                gte: new Date('2026-12-01T00:00:00.000Z'),
+                lte: new Date('2026-12-31T00:00:00.000Z'),
+              },
             },
-          },
-        },
+            {
+              status: { in: ['published', 'analyzed'] },
+              actualDate: {
+                gte: new Date('2026-12-01T00:00:00.000Z'),
+                lte: new Date('2026-12-31T00:00:00.000Z'),
+              },
+            },
+          ],
+        }),
       }),
     );
   });
@@ -392,7 +475,7 @@ describe('ContentService', () => {
     await expect(
       service.getIdeas(user, { pageSize: 25, cursor: 'invalid' }),
     ).rejects.toThrow(BadRequestException);
-    expect(mocks.contentIdea.findMany).not.toHaveBeenCalled();
+    expect(mocks.$queryRaw).not.toHaveBeenCalled();
   });
 
   it('creates an idea with normalized title and account owned pillar', async () => {
@@ -719,6 +802,51 @@ describe('ContentService', () => {
     ).resolves.toEqual({ month: '2026-12', versions: [] });
     expect(getProfile).toHaveBeenCalledWith(user);
     expect(mocks.contentChannelVersion.findMany).toHaveBeenCalledOnce();
+  });
+
+  it('returns every matching calendar version instead of truncating large months', async () => {
+    const { service, mocks } = createService();
+    mocks.contentChannelVersion.findMany.mockResolvedValue(
+      Array.from({ length: 501 }, (_, index) =>
+        versionRow({
+          id: `550e8400-e29b-41d4-a716-${String(index + 1).padStart(12, '0')}`,
+          plannedDate: new Date('2026-12-01T00:00:00.000Z'),
+        }),
+      ),
+    );
+
+    const result = await service.getCalendar(user, {
+      month: '2026-12',
+      timeZone: 'UTC',
+    });
+
+    expect(result.versions).toHaveLength(501);
+    expect(mocks.contentChannelVersion.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          OR: [
+            expect.objectContaining({
+              status: { in: ['selected', 'draft', 'review', 'scheduled'] },
+              plannedDate: {
+                gte: new Date('2026-12-01T00:00:00.000Z'),
+                lte: new Date('2026-12-31T00:00:00.000Z'),
+              },
+            }),
+            expect.objectContaining({
+              status: { in: ['published', 'analyzed'] },
+              actualDate: {
+                gte: new Date('2026-12-01T00:00:00.000Z'),
+                lte: new Date('2026-12-31T00:00:00.000Z'),
+              },
+            }),
+          ],
+        }),
+        include: expect.any(Object),
+      }),
+    );
+    expect(
+      mocks.contentChannelVersion.findMany.mock.calls[0]?.[0],
+    ).not.toHaveProperty('take');
   });
 
   it('creates an already published idea and version in one request', async () => {

@@ -39,30 +39,9 @@ export function ContentIdeaRow({
           )}
         </div>
         {idea.brief && (
-          <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+          <p className="mt-1 line-clamp-2 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
             {idea.brief}
           </p>
-        )}
-        {idea.evidenceNote && (
-          <p className="mt-2 rounded-md bg-muted/40 px-3 py-2 text-sm leading-6">
-            {idea.evidenceNote}
-          </p>
-        )}
-        {idea.evidenceLinks.length > 0 && (
-          <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-            {idea.evidenceLinks.map((link) => (
-              <li key={link.id} className="max-w-full">
-                <a
-                  href={link.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex max-w-full items-center text-xs font-medium underline-offset-4 hover:underline"
-                >
-                  <span className="truncate">{link.label || link.url}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
         )}
       </th>
       <td className="px-4 py-4 align-top">

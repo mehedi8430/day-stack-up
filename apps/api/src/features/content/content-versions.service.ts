@@ -128,7 +128,16 @@ export class ContentVersionsService {
         ...(query.from ? { gte: toUtcDate(query.from) } : {}),
         ...(query.to ? { lte: toUtcDate(query.to) } : {}),
       };
-      where.OR = [{ plannedDate: dateRange }, { actualDate: dateRange }];
+      where.OR = [
+        {
+          status: { in: ['selected', 'draft', 'review', 'scheduled'] },
+          plannedDate: dateRange,
+        },
+        {
+          status: { in: ['published', 'analyzed'] },
+          actualDate: dateRange,
+        },
+      ];
     }
     if (query.cursor) {
       const cursor = decodeContentCursor(query.cursor);

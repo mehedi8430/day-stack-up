@@ -222,7 +222,6 @@ export class ContentGoalsService {
       where,
       orderBy: [{ plannedDate: 'asc' }, { actualDate: 'asc' }, { id: 'asc' }],
       include: CONTENT_VERSION_INCLUDE,
-      take: 500,
     });
     return {
       month: query.month,
