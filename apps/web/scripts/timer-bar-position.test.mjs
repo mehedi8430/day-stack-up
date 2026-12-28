@@ -18,6 +18,7 @@ registerHooks({
 
 const {
   clampTimerBarPosition,
+  parseTimerBarCollapsed,
   parseTimerBarPosition,
 } = await import("../src/lib/timer-bar-position.ts");
 
@@ -82,6 +83,13 @@ test("extra stored fields are ignored", () => {
     parseTimerBarPosition('{"x":12,"y":34,"z":"ignored"}'),
     { x: 12, y: 34 },
   );
+});
+
+test("the stored collapse preference is parsed", () => {
+  assert.equal(parseTimerBarCollapsed("1"), true);
+  for (const raw of [null, "", "0", "true", "yes"]) {
+    assert.equal(parseTimerBarCollapsed(raw), false, `raw value: ${raw}`);
+  }
 });
 
 test("missing, malformed, or incomplete stored positions are ignored", () => {

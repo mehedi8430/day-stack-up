@@ -1,7 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { Pause, Play, Square, Timer } from "lucide-react";
+import {
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  Square,
+  Timer,
+} from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,7 +21,9 @@ import {
 } from "@/lib/onboarding";
 import {
   clampTimerBarPosition,
+  parseTimerBarCollapsed,
   parseTimerBarPosition,
+  TIMER_BAR_COLLAPSED_STORAGE_KEY,
   TIMER_BAR_POSITION_STORAGE_KEY,
   type TimerBarPosition,
   type TimerBarSize,
@@ -53,6 +62,26 @@ function persistTimerBarPosition(position: TimerBarPosition) {
   } catch {}
 }
 
+function persistTimerBarCollapsed(collapsed: boolean) {
+  try {
+    window.localStorage.setItem(
+      TIMER_BAR_COLLAPSED_STORAGE_KEY,
+      collapsed ? "1" : "0",
+    );
+  } catch {}
+}
+
+function readStoredTimerBarCollapsed(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return parseTimerBarCollapsed(
+      window.localStorage.getItem(TIMER_BAR_COLLAPSED_STORAGE_KEY),
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function PlannerTimerBar() {
   const activeSession = useFocusStore((s) => s.activeSession);
   const isMutating = useFocusStore((s) => s.isMutating);
@@ -75,6 +104,7 @@ export function PlannerTimerBar() {
     null,
   );
   const [isDragging, setIsDragging] = React.useState(false);
+  const [collapsed, setCollapsed] = React.useState(readStoredTimerBarCollapsed);
 
   const applyPosition = React.useCallback(
     (nextPosition: TimerBarPosition | null) => {
@@ -150,6 +180,20 @@ export function PlannerTimerBar() {
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, [applyPosition]);
+
+  React.useEffect(() => {
+    const bar = barRef.current;
+    const currentPosition = positionRef.current;
+    if (!bar || !currentPosition) return;
+
+    const rect = bar.getBoundingClientRect();
+    applyPosition(
+      clampTimerBarPosition(currentPosition, getViewportSize(), {
+        width: rect.width,
+        height: rect.height,
+      }),
+    );
+  }, [collapsed, applyPosition]);
 
   if (!activeSession) return null;
 
@@ -242,6 +286,31 @@ export function PlannerTimerBar() {
 
   const toneIsAmber = isPomodoroBreak || !timerRunning;
   const dotClass = toneIsAmber ? "bg-amber-500" : "bg-emerald-500";
+
+  const toggleCollapsed = () => {
+    const nextCollapsed = !collapsed;
+    setCollapsed(nextCollapsed);
+    persistTimerBarCollapsed(nextCollapsed);
+  };
+
+  const collapseToggleButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="h-8 w-8 shrink-0 rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+      onClick={toggleCollapsed}
+      aria-expanded={!collapsed}
+      aria-label={collapsed ? "Expand focus timer" : "Collapse focus timer"}
+      title={collapsed ? "Expand focus timer" : "Collapse focus timer"}
+    >
+      {collapsed ? (
+        <Maximize2 className="h-4 w-4" />
+      ) : (
+        <Minimize2 className="h-4 w-4" />
+      )}
+    </Button>
+  );
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "touch") return;
@@ -339,8 +408,12 @@ export function PlannerTimerBar() {
       className={cn(
         "fixed z-40 rounded-2xl p-px",
         position
-          ? "w-[calc(100vw-1.5rem)] max-w-md sm:w-[34rem] sm:max-w-none"
-          : "inset-x-3 bottom-[calc(4.5rem_+_env(safe-area-inset-bottom))] mx-auto max-w-md sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[34rem] sm:max-w-none",
+          ? collapsed
+            ? "w-auto max-w-[calc(100vw-1.5rem)]"
+            : "w-[calc(100vw-1.5rem)] max-w-md sm:w-[34rem] sm:max-w-none"
+          : collapsed
+            ? "bottom-[calc(4.5rem_+_env(safe-area-inset-bottom))] right-3 w-auto max-w-[calc(100vw-1.5rem)] sm:bottom-6 sm:right-6"
+            : "inset-x-3 bottom-[calc(4.5rem_+_env(safe-area-inset-bottom))] mx-auto max-w-md sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[34rem] sm:max-w-none",
         "cursor-grab shadow-2xl [&_a]:cursor-pointer [&_button]:cursor-pointer motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300",
         isDragging &&
           "cursor-grabbing select-none [&_a]:cursor-grabbing [&_button]:cursor-grabbing",
@@ -364,7 +437,32 @@ export function PlannerTimerBar() {
           )}
         />
 
-        <div className="relative px-3 py-2.5 sm:px-4 sm:py-3">
+        <div
+          className={cn(
+            "relative flex items-center gap-2 py-2 pl-3 pr-2",
+            !collapsed && "hidden",
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-1.5 shrink-0 rounded-full",
+              dotClass,
+              timerRunning && "motion-safe:animate-pulse",
+            )}
+          />
+          <p className="text-lg font-semibold leading-none tracking-tight tabular-nums">
+            {formatFocusElapsed(displaySeconds)}
+          </p>
+          {collapseToggleButton}
+        </div>
+
+        <div
+          className={cn(
+            "relative px-3 py-2.5 sm:px-4 sm:py-3",
+            collapsed && "hidden",
+          )}
+        >
           <div className="flex items-center gap-2 sm:gap-3">
             <div className="relative hidden size-11 shrink-0 sm:block">
               <svg
@@ -480,6 +578,7 @@ export function PlannerTimerBar() {
                 </span>
               )}
             </Button>
+            {collapseToggleButton}
           </div>
 
           {showPomodoroHint && !isPomodoro && (

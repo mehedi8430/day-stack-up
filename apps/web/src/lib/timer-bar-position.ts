@@ -2,6 +2,7 @@ export type TimerBarPosition = { x: number; y: number };
 export type TimerBarSize = { width: number; height: number };
 
 export const TIMER_BAR_POSITION_STORAGE_KEY = "habit-focus-timer-position";
+export const TIMER_BAR_COLLAPSED_STORAGE_KEY = "habit-focus-timer-collapsed";
 export const TIMER_BAR_VIEWPORT_MARGIN = 8;
 
 export function clampTimerBarPosition(
@@ -17,6 +18,10 @@ export function clampTimerBarPosition(
     x: Math.round(Math.min(Math.max(position.x, margin), maxX)),
     y: Math.round(Math.min(Math.max(position.y, margin), maxY)),
   };
+}
+
+export function parseTimerBarCollapsed(raw: string | null): boolean {
+  return raw === "1";
 }
 
 export function parseTimerBarPosition(
