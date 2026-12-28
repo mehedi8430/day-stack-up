@@ -9,7 +9,7 @@ export const STAGES: Array<{ value: ContentVersionStatus; label: string }> = [
   { value: "review", label: "Review" },
   { value: "scheduled", label: "Scheduled" },
   { value: "published", label: "Published" },
-  { value: "reviewed", label: "Reviewed" },
+  { value: "analyzed", label: "Analyzed" },
 ];
 
 export const STANDARD_METRICS = [

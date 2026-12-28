@@ -153,6 +153,63 @@ export function encodeContentCursor(value: {
   ).toString('base64url');
 }
 
+export interface ContentIdeaCursor {
+  id: string;
+  priority: 0 | 1;
+  sortAt: Date;
+}
+
+export function encodeContentIdeaCursor(value: ContentIdeaCursor): string {
+  return Buffer.from(
+    JSON.stringify({
+      id: value.id,
+      priority: value.priority,
+      sortAt: value.sortAt.toISOString(),
+    }),
+  ).toString('base64url');
+}
+
+export function decodeContentIdeaCursor(
+  value: string,
+): ContentIdeaCursor | null {
+  try {
+    const parsed: unknown = JSON.parse(
+      Buffer.from(value, 'base64url').toString('utf8'),
+    );
+    if (
+      parsed === null ||
+      typeof parsed !== 'object' ||
+      !('id' in parsed) ||
+      !('priority' in parsed) ||
+      !('sortAt' in parsed) ||
+      typeof parsed.id !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        parsed.id,
+      ) ||
+      (parsed.priority !== 0 && parsed.priority !== 1) ||
+      typeof parsed.sortAt !== 'string'
+    ) {
+      return null;
+    }
+
+    const sortAt = new Date(parsed.sortAt);
+    if (
+      Number.isNaN(sortAt.getTime()) ||
+      sortAt.toISOString() !== parsed.sortAt
+    ) {
+      return null;
+    }
+
+    return {
+      id: parsed.id,
+      priority: parsed.priority,
+      sortAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function decodeContentCursor(value: string): {
   id: string;
   updatedAt: Date;

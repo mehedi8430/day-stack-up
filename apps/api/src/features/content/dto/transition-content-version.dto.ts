@@ -23,7 +23,7 @@ export const transitionContentVersionSchema = z.object({
     'review',
     'scheduled',
     'published',
-    'reviewed',
+    'analyzed',
   ]),
   plannedDate: dateSchema,
   plannedTime: timeSchema,

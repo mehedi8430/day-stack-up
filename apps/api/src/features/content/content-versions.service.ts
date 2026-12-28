@@ -38,7 +38,7 @@ const CONTENT_VERSION_STATUSES = [
   'review',
   'scheduled',
   'published',
-  'reviewed',
+  'analyzed',
 ] as const;
 
 const COMMON_METRIC_NAMES = new Set([
@@ -128,7 +128,16 @@ export class ContentVersionsService {
         ...(query.from ? { gte: toUtcDate(query.from) } : {}),
         ...(query.to ? { lte: toUtcDate(query.to) } : {}),
       };
-      where.OR = [{ plannedDate: dateRange }, { actualDate: dateRange }];
+      where.OR = [
+        {
+          status: { in: ['selected', 'draft', 'review', 'scheduled'] },
+          plannedDate: dateRange,
+        },
+        {
+          status: { in: ['published', 'analyzed'] },
+          actualDate: dateRange,
+        },
+      ];
     }
     if (query.cursor) {
       const cursor = decodeContentCursor(query.cursor);
@@ -235,7 +244,7 @@ export class ContentVersionsService {
       );
     }
     if (
-      (current.status === 'published' || current.status === 'reviewed') &&
+      (current.status === 'published' || current.status === 'analyzed') &&
       (!nextActualDate || (input.postUrl !== undefined && !input.postUrl))
     ) {
       throw new BadRequestException(
@@ -246,7 +255,7 @@ export class ContentVersionsService {
       throw new BadRequestException('A scheduled version needs a planned date.');
     }
     if (
-      (current.status === 'published' || current.status === 'reviewed') &&
+      (current.status === 'published' || current.status === 'analyzed') &&
       manualReviewDate &&
       !reviewDueDate
     ) {
@@ -326,8 +335,9 @@ export class ContentVersionsService {
       throw new ConflictException('This version has an unknown workflow stage.');
     }
     if (
-      (current.status === 'published' || current.status === 'reviewed') &&
-      input.status !== current.status
+      (current.status === 'published' || current.status === 'analyzed') &&
+      input.status !== current.status &&
+      !(current.status === 'published' && input.status === 'analyzed')
     ) {
       throw new ConflictException('Published versions cannot return to an earlier stage.');
     }
@@ -354,19 +364,13 @@ export class ContentVersionsService {
     if (input.status === 'scheduled' && !plannedDate) {
       throw new BadRequestException('A scheduled version needs a planned date.');
     }
-    if (input.status === 'published' || input.status === 'reviewed') {
+    if (input.status === 'published' || input.status === 'analyzed') {
       if (!actualDate || !postUrl || !isHttpUrl(postUrl)) {
         throw new BadRequestException(
           'Publishing needs an actual date and an HTTP or HTTPS post URL.',
         );
       }
     }
-    if (input.status === 'reviewed' && !learningNote) {
-      throw new BadRequestException(
-        'Add a learning note before marking this version reviewed.',
-      );
-    }
-
     const isSettingDate =
       (input.plannedDate !== undefined && input.plannedDate !== null) ||
       (input.actualDate !== undefined && input.actualDate !== null);
@@ -378,7 +382,7 @@ export class ContentVersionsService {
         )
       : current.timeZone;
     const reviewDueDate =
-      (input.status === 'published' || input.status === 'reviewed') &&
+      (input.status === 'published' || input.status === 'analyzed') &&
       actualDate &&
       !current.reviewDueDateOverridden
         ? addContentDays(actualDate, 7)
@@ -407,7 +411,7 @@ export class ContentVersionsService {
         postUrl,
         learningNote,
         reviewDueDate,
-        ...(input.status === 'reviewed' ? { reviewedAt: new Date() } : {}),
+        ...(input.status === 'analyzed' ? { reviewedAt: new Date() } : {}),
         revision: { increment: 1 },
       },
     });
@@ -435,16 +439,6 @@ export class ContentVersionsService {
     if (!version) throw new NotFoundException('Content version not found');
     const metricNameError = getMetricNameError(input.metrics);
     if (metricNameError) throw new BadRequestException(metricNameError);
-    if (
-      version.status === 'reviewed' &&
-      input.learningNote !== undefined &&
-      !input.learningNote?.trim()
-    ) {
-      throw new BadRequestException(
-        'A reviewed version must keep its learning note.',
-      );
-    }
-
     const updated = await this.prisma.contentChannelVersion.updateMany({
       where: { id, userId: user.id, revision: version.revision },
       data: {

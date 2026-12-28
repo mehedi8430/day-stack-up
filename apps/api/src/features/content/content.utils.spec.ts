@@ -1,5 +1,7 @@
 import {
+  decodeContentIdeaCursor,
   decodeContentCursor,
+  encodeContentIdeaCursor,
   encodeContentCursor,
   getDateKeyInTimeZone,
   getSaturdayWeekStart,
@@ -40,6 +42,41 @@ describe('content utilities', () => {
 
     expect(decodeContentCursor(encodeContentCursor(cursor))).toEqual(cursor);
     expect(decodeContentCursor('not-a-cursor')).toBeNull();
+  });
+
+  it('round trips idea priority cursors and rejects invalid sort keys', () => {
+    const cursor = {
+      id: '550e8400-e29b-41d4-a716-446655440000',
+      priority: 1 as const,
+      sortAt: new Date('2026-12-20T12:30:00.000Z'),
+    };
+
+    expect(decodeContentIdeaCursor(encodeContentIdeaCursor(cursor))).toEqual(
+      cursor,
+    );
+    expect(decodeContentIdeaCursor('not-a-cursor')).toBeNull();
+    expect(
+      decodeContentIdeaCursor(
+        Buffer.from(
+          JSON.stringify({
+            id: cursor.id,
+            priority: 2,
+            sortAt: cursor.sortAt.toISOString(),
+          }),
+        ).toString('base64url'),
+      ),
+    ).toBeNull();
+    expect(
+      decodeContentIdeaCursor(
+        Buffer.from(
+          JSON.stringify({
+            id: cursor.id,
+            priority: 1,
+            sortAt: null,
+          }),
+        ).toString('base64url'),
+      ),
+    ).toBeNull();
   });
 
   it('parses valid JSON snapshots and ignores malformed entries', () => {

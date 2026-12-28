@@ -174,7 +174,7 @@ export type ContentVersionStatus =
   | "review"
   | "scheduled"
   | "published"
-  | "reviewed";
+  | "analyzed";
 
 export interface ContentChecklistItem {
   id: string;

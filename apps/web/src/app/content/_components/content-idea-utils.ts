@@ -17,7 +17,7 @@ export const CONTENT_STATUS_OPTIONS = [
   { value: "review", label: "Review" },
   { value: "scheduled", label: "Scheduled" },
   { value: "published", label: "Published" },
-  { value: "reviewed", label: "Reviewed" },
+  { value: "analyzed", label: "Analyzed" },
 ] as const satisfies ReadonlyArray<{
   value: ContentVersionStatus;
   label: string;

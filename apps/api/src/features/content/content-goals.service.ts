@@ -136,7 +136,7 @@ export class ContentGoalsService {
       this.prisma.contentChannelVersion.count({
         where: {
           ...versionScope,
-          status: { in: ['published', 'reviewed'] },
+          status: { in: ['published', 'analyzed'] },
           actualDate: { gte: weekStart, lte: weekEnd },
         },
       }),
@@ -194,7 +194,7 @@ export class ContentGoalsService {
           plannedDate: { gte: start, lte: end },
         },
         {
-          status: { in: ['published', 'reviewed'] },
+          status: { in: ['published', 'analyzed'] },
           actualDate: { gte: start, lte: end },
         },
       ],
@@ -222,7 +222,6 @@ export class ContentGoalsService {
       where,
       orderBy: [{ plannedDate: 'asc' }, { actualDate: 'asc' }, { id: 'asc' }],
       include: CONTENT_VERSION_INCLUDE,
-      take: 500,
     });
     return {
       month: query.month,

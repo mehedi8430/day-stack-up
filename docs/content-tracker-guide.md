@@ -43,11 +43,10 @@ Open a version from its idea, the **Board**, or the **Calendar**. The editor kee
 
 1. Add a format if useful, then write your draft. Line breaks are kept. Saving is explicit, so your changes are not stored until you choose **Save draft and details**.
 2. Add a planned date and optional time when you want to schedule the work.
-3. Use **Workflow stage** to move the version through **Selected**, **Draft**, **Review**, **Scheduled**, **Published**, and **Reviewed**. Stage changes do not happen automatically.
+3. Use **Workflow stage** to move the version through **Selected**, **Draft**, **Review**, **Scheduled**, **Published**, and **Analyzed**. Stage changes do not happen automatically.
 4. Before marking a version **Published**, add its actual publication date and the link to the published post.
-5. Add a learning note before marking it **Reviewed**.
 
-You may move work backward before it is published. Published and reviewed work cannot be moved back to an earlier stage.
+You may move work backward before it is published. Published and analyzed work cannot be moved back to an earlier stage.
 
 When a version is published, the tracker suggests a review date seven days later. You can change that date. If you have not changed it yourself, correcting the publication date also updates the suggestion. Dates use your account time zone when one is set. Otherwise, they use your device time zone.
 

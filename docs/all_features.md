@@ -118,7 +118,7 @@ The planner timer is a task-linked work timer. Start it from the play control on
 - **Idea inbox:** capture an idea before choosing a channel, with an optional brief, pillar, evidence note, and evidence links
 - **Already published content:** add an idea and its published channel version in one step with the title, channel, published date, and post URL
 - **Channel versions:** prepare a separate draft for each channel, save it explicitly, and prevent an older draft from silently replacing a newer one
-- **Workflow:** move versions through Selected, Draft, Review, Scheduled, Published, and Reviewed, with date and link checks at the appropriate stages
+- **Workflow:** move versions through Selected, Draft, Review, Scheduled, Published, and Analyzed, with date and link checks at the appropriate stages
 - **Board and calendar:** find versions by stage or date, using the planned date before publication and the actual date afterward
 - **Results and learning:** record optional publication metrics, checklist reminders, and a learning note for each version
 - **Content settings:** manage channels, pillars, and ordered checklist reminders, with archive and restore controls
