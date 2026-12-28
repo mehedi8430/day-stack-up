@@ -135,36 +135,38 @@ environment reviewers in GitHub settings if migrations should wait for approval.
 
 ## Deploy on Railway
 
-Railway runs two GitHub-backed Docker services from the `staging` branch, both using the repository root as build context:
+The `day-stack-up` Railway project (`production` environment) runs two GitHub-backed Docker services from `main` in `mehedi8430/day-stack-up`, both using the repository root as build context and one replica in `asia-southeast1-eqsg3a`:
 
-| Service | Dockerfile | Port | Health check |
-| --- | --- | --- | --- |
-| `api` | `Dockerfile.api.prod` | `3001` | `GET /api/health` |
-| `web` | `Dockerfile.web.prod` | `3000` | `GET /login` |
+| Service | Dockerfile | Port | Health check | Public URL |
+| --- | --- | --- | --- | --- |
+| `api` | `Dockerfile.api.prod` | `3001` | `GET /api/health` | `https://api-production-15c0ac1d.up.railway.app` |
+| `web` | `Dockerfile.web.prod` | `3000` | `GET /login` | `https://daystackup.up.railway.app` |
 
 Required variables:
 
 - **`api`**: `SUPABASE_DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL` (or `SUPABASE_URL`), `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or `SUPABASE_ANON_KEY`), `PORT=3001`
-- **`web`**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `API_BASE_URL` (public API origin), `PORT=3000`
+- **`web`**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `API_BASE_URL` (`https://api-production-15c0ac1d.up.railway.app`), `PORT=3000`
 
 `web` variables are baked in at build time; redeploy `web` after changing them. Do not set `LOCAL_AUTH_BOOTSTRAP`, and leave `DATABASE_URL` unset unless overriding the database. Migrations run via the [production migration workflow](.github/workflows/production-database-migrations.yml).
 
-Pushes to `staging` auto-deploy only when each service's Railway source branch is `staging`. To deploy a specific commit manually:
+Auto-deploy is not currently active on either service: Railway has no GitHub account linked to the project owner and no deployment triggers are configured. Railway requires at least one project member with a connected GitHub account and contributor access to the repository to enable auto-deploy, including for public repositories. After connecting GitHub to Railway and granting the Railway GitHub App access to `mehedi8430/day-stack-up`, enable Auto Deploy for branch `main` on both services.
+
+To deploy a specific commit manually in the meantime:
 
 ```bash
 railway redeploy --service api --commit <commit-sha> --yes
 railway redeploy --service web --commit <commit-sha> --yes
 ```
 
-`--commit` deploys once without changing the service's configured branch.
+`--commit` deploys once without changing any service trigger configuration.
 
 Verify:
 
 ```bash
-curl https://<api-url>/api/health
-curl https://<api-url>/api/health/database
-curl https://<web-url>/login
-curl https://<web-url>/backend/health
+curl https://api-production-15c0ac1d.up.railway.app/api/health
+curl https://api-production-15c0ac1d.up.railway.app/api/health/database
+curl https://daystackup.up.railway.app/login
+curl https://daystackup.up.railway.app/backend/health
 ```
 
 ## Keep the Render API warm
