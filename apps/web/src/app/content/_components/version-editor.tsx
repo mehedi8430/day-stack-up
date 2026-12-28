@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Archive, ArrowLeft } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -54,6 +55,11 @@ export function VersionEditor({ versionId }: { versionId: string }) {
   const [error, setError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState<string | null>(null);
 
+  const showError = React.useCallback((message: string) => {
+    setError(message);
+    toast.error(message);
+  }, []);
+
   const applyVersion = React.useCallback((next: ContentVersion) => {
     setVersion(next);
     setTargetStatus(next.status);
@@ -76,11 +82,11 @@ export function VersionEditor({ versionId }: { versionId: string }) {
       const result = await browserApi.content.getVersion(versionId);
       applyVersion(result.version);
     } catch (loadError) {
-      setError(getErrorMessage(loadError));
+      showError(getErrorMessage(loadError));
     } finally {
       setIsLoading(false);
     }
-  }, [applyVersion, versionId]);
+  }, [applyVersion, showError, versionId]);
 
   React.useEffect(() => {
     let active = true;
@@ -89,7 +95,7 @@ export function VersionEditor({ versionId }: { versionId: string }) {
         const result = await browserApi.content.getVersion(versionId);
         if (active) applyVersion(result.version);
       } catch (loadError) {
-        if (active) setError(getErrorMessage(loadError));
+        if (active) showError(getErrorMessage(loadError));
       } finally {
         if (active) setIsLoading(false);
       }
@@ -98,7 +104,7 @@ export function VersionEditor({ versionId }: { versionId: string }) {
     return () => {
       active = false;
     };
-  }, [applyVersion, versionId]);
+  }, [applyVersion, showError, versionId]);
 
   const fetchLatestAfterConflict = async () => {
     const result = await browserApi.content.getVersion(versionId);
@@ -137,12 +143,12 @@ export function VersionEditor({ versionId }: { versionId: string }) {
         try {
           await fetchLatestAfterConflict();
         } catch (refreshError) {
-          setError(
+          showError(
             `Your unsaved text is still here, but the latest version could not be loaded. ${getErrorMessage(refreshError)}`,
           );
         }
       } else {
-        setError(getErrorMessage(saveError));
+        showError(getErrorMessage(saveError));
       }
     } finally {
       setIsSaving(false);
@@ -186,10 +192,10 @@ export function VersionEditor({ versionId }: { versionId: string }) {
         try {
           await fetchLatestAfterConflict();
         } catch (refreshError) {
-          setError(getErrorMessage(refreshError));
+          showError(getErrorMessage(refreshError));
         }
       } else {
-        setError(getErrorMessage(saveError));
+        showError(getErrorMessage(saveError));
       }
     } finally {
       setIsSaving(false);
@@ -216,7 +222,7 @@ export function VersionEditor({ versionId }: { versionId: string }) {
       applyVersion(result.version);
       setSuccess(`Version moved to ${targetStatus}.`);
     } catch (transitionError) {
-      setError(getErrorMessage(transitionError));
+      showError(getErrorMessage(transitionError));
     } finally {
       setIsTransitioning(false);
     }
@@ -241,7 +247,7 @@ export function VersionEditor({ versionId }: { versionId: string }) {
       applyVersion(result.version);
       setSuccess("Your results are saved.");
     } catch (saveError) {
-      setError(getErrorMessage(saveError));
+      showError(getErrorMessage(saveError));
     } finally {
       setIsSavingResults(false);
     }
@@ -262,7 +268,7 @@ export function VersionEditor({ versionId }: { versionId: string }) {
     try {
       await browserApi.content.setChecklist(version.id, itemId, checked);
     } catch (toggleError) {
-      setError(getErrorMessage(toggleError));
+      showError(getErrorMessage(toggleError));
       setVersion((current) =>
         current
           ? {
@@ -283,7 +289,7 @@ export function VersionEditor({ versionId }: { versionId: string }) {
       await browserApi.content.archiveVersion(version.id);
       router.push("/content/board");
     } catch (archiveError) {
-      setError(getErrorMessage(archiveError));
+      showError(getErrorMessage(archiveError));
     } finally {
       setIsArchiving(false);
       setConfirmArchive(false);
