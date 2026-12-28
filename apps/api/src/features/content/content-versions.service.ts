@@ -336,7 +336,8 @@ export class ContentVersionsService {
     }
     if (
       (current.status === 'published' || current.status === 'analyzed') &&
-      input.status !== current.status
+      input.status !== current.status &&
+      !(current.status === 'published' && input.status === 'analyzed')
     ) {
       throw new ConflictException('Published versions cannot return to an earlier stage.');
     }

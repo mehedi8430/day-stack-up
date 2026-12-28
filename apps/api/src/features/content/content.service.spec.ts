@@ -663,6 +663,82 @@ describe('ContentService', () => {
     expect(mocks.contentChannelVersion.updateMany).not.toHaveBeenCalled();
   });
 
+  it('moves a published version to analyzed when a learning note is added', async () => {
+    const { service, mocks } = createService();
+    const current = {
+      id: 'version-id',
+      revision: 1,
+      status: 'published',
+      plannedDate: null,
+      plannedTime: null,
+      actualDate: new Date('2026-12-01T00:00:00.000Z'),
+      actualTime: null,
+      timeZone: 'UTC',
+      postUrl: 'https://example.com/post',
+      reviewDueDate: new Date('2026-12-08T00:00:00.000Z'),
+      reviewDueDateOverridden: false,
+      learningNote: null,
+    };
+    mocks.contentChannelVersion.findFirst
+      .mockResolvedValueOnce(current)
+      .mockResolvedValueOnce(
+        versionRow({
+          status: 'analyzed',
+          actualDate: current.actualDate,
+          postUrl: current.postUrl,
+          timeZone: current.timeZone,
+          reviewDueDate: current.reviewDueDate,
+          learningNote: 'What worked',
+          reviewedAt: new Date('2026-12-08T00:00:00.000Z'),
+        }),
+      );
+    mocks.contentChannelVersion.updateMany.mockResolvedValue({ count: 1 });
+
+    const result = await service.transitionVersion(user, 'version-id', {
+      status: 'analyzed',
+      learningNote: 'What worked',
+    });
+
+    expect(mocks.contentChannelVersion.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'version-id',
+          userId: user.id,
+          status: 'published',
+        }),
+        data: expect.objectContaining({
+          status: 'analyzed',
+          learningNote: 'What worked',
+          reviewedAt: expect.any(Date),
+        }),
+      }),
+    );
+    expect(result.version.status).toBe('analyzed');
+  });
+
+  it('rejects moving an analyzed version back to published', async () => {
+    const { service, mocks } = createService();
+    mocks.contentChannelVersion.findFirst.mockResolvedValue({
+      id: 'version-id',
+      revision: 1,
+      status: 'analyzed',
+      plannedDate: null,
+      plannedTime: null,
+      actualDate: new Date('2026-12-01T00:00:00.000Z'),
+      actualTime: null,
+      timeZone: 'UTC',
+      postUrl: 'https://example.com/post',
+      reviewDueDate: new Date('2026-12-08T00:00:00.000Z'),
+      reviewDueDateOverridden: false,
+      learningNote: 'What worked',
+    });
+
+    await expect(
+      service.transitionVersion(user, 'version-id', { status: 'published' }),
+    ).rejects.toThrow(ConflictException);
+    expect(mocks.contentChannelVersion.updateMany).not.toHaveBeenCalled();
+  });
+
   it('rejects reusing a live creation key with a different payload', async () => {
     const { service, transactionMocks } = createService();
     const key = '550e8400-e29b-41d4-a716-446655440011';
