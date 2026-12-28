@@ -64,9 +64,23 @@ The editor keeps unsaved local text when a revision conflict occurs. The user ca
 
 Add and Edit dialogs reuse the existing dialog component, while archive confirmation reuses the established confirmation pattern (basis: `apps/web/src/components/ui/dialog.tsx`, `apps/web/src/components/confirm-dialog.tsx`, and AC-11).
 
+### Idea inbox ordering update
+
+The Ideas list now puts ideas with unfinished work, including new ideas without active versions, ahead of ideas whose active versions are all Published or Analyzed. If an idea has both unfinished and published versions, unfinished work keeps the idea in the first group. The first group follows the idea update time, while the published only group follows its latest actual publication timestamp. This keeps recent work visible while preserving a clear final group for completed publishing. (basis: the engineer's sorting preference, AC-5, AC-8, and the `ContentIdea` and `ContentChannelVersion` date and status fields.)
+
+**Fix the existing endpoint and cursor (chosen)** applies the grouping and sort keys in the account scoped Ideas query. It reuses the existing filters and route, and returns a cursor that preserves the complete order.
+
+**Sort only in the web client (not chosen)** is smaller, but only sorts the current page and can put later ideas ahead of earlier pages.
+
+**Add a parallel sorted endpoint (not chosen)** allows a gradual cutover, but duplicates filters and ownership checks for a narrow change. Replacing the existing idea list directly is also unnecessary because the current API and data model already support the required values.
+
+Actual publication order uses the saved time zone. A missing publication time is treated as the start of that local date. No data migration is required because the needed status and date fields already exist.
+
+Version date filters use the lifecycle date already shown by the calendar: planned date before publication, actual date after publication. This prevents a published version from matching both its former planned date and its actual date. The calendar remains month scoped and returns the complete month rather than paging events, because its grid needs the full event set for that month; it must not silently truncate results. Checklist pages follow their saved position and ID, matching the existing settings service.
+
 ## Rationale
 
-The feature needs one shared idea with independently scheduled and reviewed channel versions. It also needs account scoped filters, archive behavior, historical weekly targets, and safe concurrent draft edits. The existing PostgreSQL and Prisma models are a better fit for these relationships than a single JSON document. The application already centralizes data access in the NestJS API, so putting the feature there preserves the required user isolation pattern. (basis: relational integrity and the account isolation rules in `AGENTS.md`.)
+The feature needs one shared idea with independently scheduled and analyzed channel versions. It also needs account scoped filters, archive behavior, historical weekly targets, and safe concurrent draft edits. The existing PostgreSQL and Prisma models are a better fit for these relationships than a single JSON document. The application already centralizes data access in the NestJS API, so putting the feature there preserves the required user isolation pattern. (basis: relational integrity and the account isolation rules in `AGENTS.md`.)
 
 The Notion page is a strategy reference, not a request to synchronize records. Keeping it as guidance avoids adding credentials and synchronization failure modes. The feature will retain its emphasis on evidence and useful learning, while editable channels, pillars, and formats avoid hardcoding a LinkedIn or job search workflow. (basis: the user provided Notion page “LinkedIn Content Studio” and the requested generic tracker.)
 
