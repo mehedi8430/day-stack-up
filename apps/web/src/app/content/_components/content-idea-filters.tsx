@@ -41,6 +41,7 @@ interface ContentFiltersProps {
   includeArchivedLabel?: string;
   showDateRange?: boolean;
   showIncludeArchived?: boolean;
+  showStatus?: boolean;
   pageSize?: number;
   onApply: (filters: ContentVersionsQuery) => void;
   onClear: () => void;
@@ -55,6 +56,7 @@ interface ContentFilterFormProps {
   includeArchivedLabel: string;
   showDateRange: boolean;
   showIncludeArchived: boolean;
+  showStatus: boolean;
   pageSize: number;
   onApply: (filters: ContentVersionsQuery) => void;
   onClear: () => void;
@@ -83,6 +85,7 @@ function ContentFilterForm({
   includeArchivedLabel,
   showDateRange,
   showIncludeArchived,
+  showStatus,
   pageSize,
   onApply,
   onClear,
@@ -105,7 +108,7 @@ function ContentFilterForm({
   const hasDraftFilters = Boolean(
     channelFilter ||
     pillarFilter ||
-    statusFilter ||
+    (showStatus && statusFilter) ||
     fromFilter ||
     toFilter ||
     (showIncludeArchived && includeArchived),
@@ -117,7 +120,7 @@ function ContentFilterForm({
     ...(includeArchived ? { includeArchived: true } : {}),
     ...(channelFilter ? { channelId: channelFilter } : {}),
     ...(pillarFilter ? { pillarId: pillarFilter } : {}),
-    ...(statusFilter ? { status: statusFilter } : {}),
+    ...(showStatus && statusFilter ? { status: statusFilter } : {}),
     ...(fromFilter ? { from: fromFilter } : {}),
     ...(toFilter ? { to: toFilter } : {}),
   });
@@ -139,7 +142,9 @@ function ContentFilterForm({
 
   return (
     <form onSubmit={applyFilters} className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div
+        className={`grid gap-3 ${showStatus ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
+      >
         <div className="space-y-2">
           <Label htmlFor="content-channel-filter">Channel</Label>
           <select
@@ -172,24 +177,26 @@ function ContentFilterForm({
             ))}
           </select>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="content-status-filter">{statusLabel}</Label>
-          <select
-            id="content-status-filter"
-            value={statusFilter}
-            onChange={(event) =>
-              setStatusFilter(parseContentStatus(event.target.value))
-            }
-            className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          >
-            <option value="">All statuses</option>
-            {CONTENT_STATUS_OPTIONS.map((status) => (
-              <option key={status.value} value={status.value}>
-                {status.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        {showStatus && (
+          <div className="space-y-2">
+            <Label htmlFor="content-status-filter">{statusLabel}</Label>
+            <select
+              id="content-status-filter"
+              value={statusFilter}
+              onChange={(event) =>
+                setStatusFilter(parseContentStatus(event.target.value))
+              }
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            >
+              <option value="">All statuses</option>
+              {CONTENT_STATUS_OPTIONS.map((status) => (
+                <option key={status.value} value={status.value}>
+                  {status.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
       </div>
       {showDateRange && (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -261,6 +268,7 @@ export function ContentFilters({
   includeArchivedLabel = "Include archived ideas and versions",
   showDateRange = true,
   showIncludeArchived = true,
+  showStatus = true,
   pageSize = 25,
   onApply,
   onClear,
@@ -276,6 +284,7 @@ export function ContentFilters({
       includeArchivedLabel={includeArchivedLabel}
       showDateRange={showDateRange}
       showIncludeArchived={showIncludeArchived}
+      showStatus={showStatus}
       pageSize={pageSize}
       onApply={onApply}
       onClear={onClear}

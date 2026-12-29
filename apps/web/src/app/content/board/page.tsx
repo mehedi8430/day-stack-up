@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { browserApi } from "@/lib/api/browser";
 import type {
   ContentChannel,
@@ -36,7 +37,25 @@ function getTimeZone() {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
 }
 
-function StageCard({
+function hasStageVersions(
+  versions: ContentVersion[],
+  status: ContentVersionStatus,
+) {
+  return versions.some((version) => version.status === status);
+}
+
+function pickActiveStage(
+  current: ContentVersionStatus,
+  versions: ContentVersion[],
+) {
+  if (hasStageVersions(versions, current)) return current;
+  return (
+    STAGES.find((stage) => hasStageVersions(versions, stage.value))?.value ??
+    current
+  );
+}
+
+function VersionCard({
   version,
   onRestore,
 }: {
@@ -48,38 +67,55 @@ function StageCard({
     version.plannedDate !== null &&
     version.plannedDate < new Date().toLocaleDateString("en-CA");
   return (
-    <Card>
-      <CardContent className="space-y-3 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
+    <Card className="h-full">
+      <CardContent className="flex h-full flex-col gap-3 p-4">
+        <div className="min-w-0 space-y-1">
+          <div className="flex items-start justify-between gap-2">
             <p className="font-medium leading-5">{version.idea.title}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{version.channel.name}</p>
+            {version.archivedAt && (
+              <span className="shrink-0 rounded-full border bg-muted/40 px-2 py-0.5 text-xs text-muted-foreground">
+                Archived
+              </span>
+            )}
           </div>
-          <span className="rounded-full border bg-muted/40 px-2 py-1 text-xs capitalize text-muted-foreground">
-            {version.status}
-          </span>
+          <p className="text-sm text-muted-foreground">{version.channel.name}</p>
         </div>
-        {version.plannedDate && (
-          <p className={`text-sm ${isOverdue ? "font-medium text-destructive" : "text-muted-foreground"}`}>
-            {isOverdue ? "Overdue · " : "Planned · "}
-            {new Intl.DateTimeFormat(undefined, {
-              month: "short",
-              day: "numeric",
-            }).format(new Date(`${version.plannedDate}T12:00:00`))}
-          </p>
-        )}
-        {version.archivedAt ? (
-          <Button type="button" variant="outline" size="sm" className="w-full" onClick={onRestore}>
-            Restore version
-          </Button>
-        ) : (
-          <Button asChild variant="outline" size="sm" className="w-full justify-between">
-            <Link href={`/content/versions/${version.id}`}>
-              Open version
-              <ArrowUpRight aria-hidden="true" className="size-4" />
-            </Link>
-          </Button>
-        )}
+        <div className="mt-auto space-y-3">
+          {version.plannedDate && (
+            <p
+              className={`text-sm ${isOverdue ? "font-medium text-destructive" : "text-muted-foreground"}`}
+            >
+              {isOverdue ? "Overdue · " : "Planned · "}
+              {new Intl.DateTimeFormat(undefined, {
+                month: "short",
+                day: "numeric",
+              }).format(new Date(`${version.plannedDate}T12:00:00`))}
+            </p>
+          )}
+          {version.archivedAt ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full"
+              onClick={onRestore}
+            >
+              Restore version
+            </Button>
+          ) : (
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="w-full justify-between"
+            >
+              <Link href={`/content/versions/${version.id}`}>
+                Open version
+                <ArrowUpRight aria-hidden="true" className="size-4" />
+              </Link>
+            </Button>
+          )}
+        </div>
       </CardContent>
     </Card>
   );
@@ -90,6 +126,8 @@ export default function ContentBoardPage() {
   const [channels, setChannels] = React.useState<ContentChannel[]>([]);
   const [pillars, setPillars] = React.useState<ContentPillar[]>([]);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const [activeStage, setActiveStage] =
+    React.useState<ContentVersionStatus>("selected");
   const [activeFilters, setActiveFilters] =
     React.useState<ContentVersionsQuery>(INITIAL_BOARD_FILTERS);
   const [cursor, setCursor] = React.useState<string | null>(null);
@@ -99,27 +137,55 @@ export default function ContentBoardPage() {
 
   const activeFilterCount = countActiveFilters(activeFilters);
 
-  const loadBoard = React.useCallback(async (filters: ContentVersionsQuery = INITIAL_BOARD_FILTERS) => {
-    try {
-      const timeZone = getTimeZone();
-      const [, channelPage, pillarPage, page] = await Promise.all([
-        browserApi.content.setup(timeZone ? { timeZone } : {}),
-        browserApi.content.getChannels({ pageSize: 100 }),
-        browserApi.content.getPillars({ pageSize: 100 }),
-        browserApi.content.getVersions({ pageSize: 100, ...filters }),
-      ]);
-      setChannels(channelPage.channels);
-      setPillars(pillarPage.pillars);
-      setVersions(page.versions);
-      setCursor(page.nextCursor);
-      setActiveFilters(filters);
-      setError(null);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Could not load the board.");
-    } finally {
-      setLoading(false);
+  const stageCounts = React.useMemo(() => {
+    const counts: Record<ContentVersionStatus, number> = {
+      selected: 0,
+      draft: 0,
+      review: 0,
+      scheduled: 0,
+      published: 0,
+      analyzed: 0,
+    };
+    for (const version of versions) {
+      counts[version.status] += 1;
     }
-  }, []);
+    return counts;
+  }, [versions]);
+
+  const visibleVersions = React.useMemo(
+    () => versions.filter((version) => version.status === activeStage),
+    [versions, activeStage],
+  );
+
+  const loadBoard = React.useCallback(
+    async (filters: ContentVersionsQuery = INITIAL_BOARD_FILTERS) => {
+      try {
+        const timeZone = getTimeZone();
+        const [, channelPage, pillarPage, page] = await Promise.all([
+          browserApi.content.setup(timeZone ? { timeZone } : {}),
+          browserApi.content.getChannels({ pageSize: 100 }),
+          browserApi.content.getPillars({ pageSize: 100 }),
+          browserApi.content.getVersions({ pageSize: 100, ...filters }),
+        ]);
+        setChannels(channelPage.channels);
+        setPillars(pillarPage.pillars);
+        setVersions(page.versions);
+        setActiveStage((current) => pickActiveStage(current, page.versions));
+        setCursor(page.nextCursor);
+        setActiveFilters(filters);
+        setError(null);
+      } catch (loadError) {
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : "Could not load the board.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
 
   const search = useContentSearch({
     filters: activeFilters,
@@ -147,13 +213,18 @@ export default function ContentBoardPage() {
           setChannels(channelPage.channels);
           setPillars(pillarPage.pillars);
           setVersions(page.versions);
+          setActiveStage((current) => pickActiveStage(current, page.versions));
           setCursor(page.nextCursor);
           setActiveFilters(INITIAL_BOARD_FILTERS);
           setError(null);
         }
       } catch (loadError) {
         if (active) {
-          setError(loadError instanceof Error ? loadError.message : "Could not load the board.");
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : "Could not load the board.",
+          );
         }
       } finally {
         if (active) setLoading(false);
@@ -194,7 +265,11 @@ export default function ContentBoardPage() {
       setVersions((current) => [...current, ...page.versions]);
       setCursor(page.nextCursor);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Could not load more versions.");
+      setError(
+        loadError instanceof Error
+          ? loadError.message
+          : "Could not load more versions.",
+      );
     } finally {
       setLoadingMore(false);
     }
@@ -208,7 +283,8 @@ export default function ContentBoardPage() {
         </p>
         <h1 className="text-3xl font-semibold tracking-tight">Content board</h1>
         <p className="max-w-2xl text-sm leading-6 text-muted-foreground">
-          See each channel version at its own stage. Move work forward when it is ready.
+          See each channel version at its own stage. Move work forward when it
+          is ready.
         </p>
       </header>
 
@@ -262,77 +338,114 @@ export default function ContentBoardPage() {
           </div>
         </div>
 
-      {error && (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-3 p-6 text-center">
-            <p role="alert" className="text-sm text-destructive">{error}</p>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setLoading(true);
-                setError(null);
-                void loadBoard(
-                  withSearchQuery(activeFilters, search.searchText),
-                );
-              }}
-            >
-              Try again
-            </Button>
-          </CardContent>
-        </Card>
-      )}
+        {error && (
+          <Card>
+            <CardContent className="flex flex-col items-center gap-3 p-6 text-center">
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setLoading(true);
+                  setError(null);
+                  void loadBoard(
+                    withSearchQuery(activeFilters, search.searchText),
+                  );
+                }}
+              >
+                Try again
+              </Button>
+            </CardContent>
+          </Card>
+        )}
 
-      {loading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
-          {STAGES.slice(0, 3).map((stage) => <div key={stage.value} className="h-64 animate-pulse rounded-xl border bg-card" />)}
-        </div>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {STAGES.map((stage) => {
-            const stageVersions = versions.filter((version) => version.status === stage.value);
-            return (
-              <section key={stage.value} aria-labelledby={`stage-${stage.value}`} className="min-w-0 rounded-xl border bg-muted/20 p-3">
-                <div className="mb-3 flex items-center justify-between gap-3 px-1">
-                  <div>
-                    <h2 id={`stage-${stage.value}`} className="font-semibold">{stage.label}</h2>
-                    <p className="text-xs text-muted-foreground">{stageVersions.length} {stageVersions.length === 1 ? "version" : "versions"}</p>
-                  </div>
-                  <span className="rounded-full border bg-background px-2 py-1 text-xs tabular-nums">{stageVersions.length}</span>
+        {loading ? (
+          <div className="space-y-4" aria-busy="true">
+            <div className="h-11 animate-pulse rounded-lg border bg-muted/40" />
+            <div className="grid gap-3 md:grid-cols-2">
+              {STAGES.slice(0, 4).map((stage) => (
+                <div
+                  key={stage.value}
+                  className="h-36 animate-pulse rounded-xl border bg-card"
+                />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <Tabs
+            value={activeStage}
+            onValueChange={(value) =>
+              setActiveStage(value as ContentVersionStatus)
+            }
+          >
+            <TabsList
+              aria-label="Stages"
+              className="flex h-auto w-full items-center justify-start gap-1 overflow-x-auto bg-muted/60 p-1"
+            >
+              {STAGES.map((stage) => (
+                <TabsTrigger
+                  key={stage.value}
+                  value={stage.value}
+                  className="flex-none gap-2 sm:flex-1"
+                >
+                  {stage.label}
+                  <span className="rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
+                    {stageCounts[stage.value]}
+                  </span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+            <TabsContent value={activeStage} className="mt-4">
+              {visibleVersions.length === 0 ? (
+                <div className="rounded-xl border border-dashed bg-muted/20 p-10 text-center text-sm text-muted-foreground">
+                  {versions.length === 0
+                    ? activeFilterCount > 0
+                      ? "No versions match your search or filters."
+                      : "No versions yet. Add an idea and create a version to see it here."
+                    : "No versions in this stage."}
                 </div>
-                <div className="space-y-3">
-                  {stageVersions.map((version) => (
-                    <StageCard
+              ) : (
+                <div className="grid gap-3 md:grid-cols-2">
+                  {visibleVersions.map((version) => (
+                    <VersionCard
                       key={version.id}
                       version={version}
                       onRestore={() => {
-                        void browserApi.content.restoreVersion(version.id).then(() => {
-                          void loadBoard(activeFilters);
-                        }).catch((restoreError: unknown) => {
-                          setError(restoreError instanceof Error ? restoreError.message : "Could not restore the version.");
-                        });
+                        void browserApi.content
+                          .restoreVersion(version.id)
+                          .then(() => {
+                            void loadBoard(activeFilters);
+                          })
+                          .catch((restoreError: unknown) => {
+                            setError(
+                              restoreError instanceof Error
+                                ? restoreError.message
+                                : "Could not restore the version.",
+                            );
+                          });
                       }}
                     />
                   ))}
-                  {!loading && stageVersions.length === 0 && (
-                    <div className="rounded-lg border border-dashed bg-background p-5 text-center text-sm text-muted-foreground">
-                      No versions in this stage.
-                    </div>
-                  )}
                 </div>
-              </section>
-            );
-          })}
-        </div>
-      )}
+              )}
+            </TabsContent>
+          </Tabs>
+        )}
 
-      {cursor && !loading && (
-        <div className="flex justify-center">
-          <Button type="button" variant="outline" onClick={() => void loadMore()} disabled={loadingMore}>
-            {loadingMore ? "Loading…" : "Load more versions"}
-          </Button>
-        </div>
-      )}
+        {cursor && !loading && (
+          <div className="flex justify-center">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void loadMore()}
+              disabled={loadingMore}
+            >
+              {loadingMore ? "Loading…" : "Load more versions"}
+            </Button>
+          </div>
+        )}
 
         <ContentFilters
           open={filtersOpen}
@@ -341,11 +454,11 @@ export default function ContentBoardPage() {
           channels={channels}
           pillars={pillars}
           title="Filter board"
-          description="Narrow the board by channel, pillar, or stage."
+          description="Narrow the board by channel or pillar."
           hasSearchFilter={Boolean(search.searchText.trim())}
-          statusLabel="Stage"
           includeArchivedLabel="Include archived versions and ideas"
           showDateRange={false}
+          showStatus={false}
           pageSize={100}
           onApply={applyFilters}
           onClear={clearFilters}
