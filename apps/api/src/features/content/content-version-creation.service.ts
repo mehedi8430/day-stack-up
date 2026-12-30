@@ -55,17 +55,34 @@ function matchesPublishedRequest(
   );
 }
 
+type CreatedVersionStatus = 'selected' | 'scheduled';
+
 function matchesVersionRequest(
-  versions: Array<{ ideaId: string; channelId: string }>,
+  versions: Array<{
+    ideaId: string;
+    channelId: string;
+    status: string;
+    plannedDate: Date | null;
+  }>,
   ideaId: string,
   channelIds: string[],
+  status: CreatedVersionStatus,
+  plannedDate: Date | null,
 ): boolean {
   if (versions.length !== channelIds.length) return false;
   if (!versions.every((version) => version.ideaId === ideaId)) return false;
   const existingChannels = new Set(
     versions.map((version) => version.channelId),
   );
-  return channelIds.every((channelId) => existingChannels.has(channelId));
+  if (!channelIds.every((channelId) => existingChannels.has(channelId))) {
+    return false;
+  }
+  return versions.every(
+    (version) =>
+      version.status === status &&
+      (version.plannedDate?.getTime() ?? null) ===
+      (plannedDate?.getTime() ?? null),
+  );
 }
 
 function sortVersionsForChannels<T extends { channelId: string }>(
@@ -85,7 +102,7 @@ export class ContentVersionCreationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly settingsService: SettingsService,
-  ) {}
+  ) { }
 
   async createVersions(
     user: AuthenticatedUser,
@@ -93,6 +110,20 @@ export class ContentVersionCreationService {
     input: CreateContentVersionsDto,
   ): Promise<{ versions: ReturnType<typeof mapContentVersion>[] }> {
     const activeSince = addContentDays(new Date(), -1);
+    const plannedDate = input.plannedDate
+      ? parseContentDate(input.plannedDate)
+      : null;
+    if (plannedDate && Number.isNaN(plannedDate.getTime())) {
+      throw new BadRequestException('Date must use YYYY-MM-DD.');
+    }
+    const status: CreatedVersionStatus = plannedDate ? 'scheduled' : 'selected';
+    const timeZone = plannedDate
+      ? await getEffectiveContentTimeZone(
+        this.settingsService,
+        user,
+        input.timeZone,
+      )
+      : null;
     try {
       return await this.prisma.$transaction(
         async (transaction) => {
@@ -118,7 +149,13 @@ export class ContentVersionCreationService {
           }
           if (activePrevious.length > 0) {
             if (
-              !matchesVersionRequest(activePrevious, ideaId, input.channelIds)
+              !matchesVersionRequest(
+                activePrevious,
+                ideaId,
+                input.channelIds,
+                status,
+                plannedDate,
+              )
             ) {
               throw new ConflictException(
                 'This idempotency key was already used for a different request.',
@@ -182,7 +219,8 @@ export class ContentVersionCreationService {
                 userId: user.id,
                 ideaId,
                 channelId,
-                status: 'selected',
+                status,
+                ...(plannedDate ? { plannedDate, timeZone } : {}),
                 creationKey: input.idempotencyKey,
                 checklist: checklistSnapshot,
               },
@@ -208,7 +246,13 @@ export class ContentVersionCreationService {
         );
         if (activePrevious.length > 0) {
           if (
-            !matchesVersionRequest(activePrevious, ideaId, input.channelIds)
+            !matchesVersionRequest(
+              activePrevious,
+              ideaId,
+              input.channelIds,
+              status,
+              plannedDate,
+            )
           ) {
             throw new ConflictException(
               'This idempotency key was already used for a different request.',

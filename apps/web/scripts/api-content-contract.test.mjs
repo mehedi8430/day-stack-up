@@ -71,6 +71,43 @@ test("ideas pagination appends rows in the order returned by the API", async () 
   );
 });
 
+test("content calendar cells display the stage of each version", async () => {
+  const source = await readFile(
+    path.join(webRoot, "src/app/content/calendar/page.tsx"),
+    "utf8",
+  );
+
+  assert.match(source, /STAGE_LABELS\[version\.status\]/);
+  assert.match(source, /STAGE_BADGE_STYLES\[version\.status\]/);
+  assert.match(source, /\{stageLabel\}/);
+});
+
+test("content calendar day cells quick-add ideas as scheduled versions", async () => {
+  const [calendarPage, quickAddDialog] = await Promise.all([
+    readFile(
+      path.join(webRoot, "src/app/content/calendar/page.tsx"),
+      "utf8",
+    ),
+    readFile(
+      path.join(
+        webRoot,
+        "src/app/content/_components/content-calendar-quick-add-dialog.tsx",
+      ),
+      "utf8",
+    ),
+  ]);
+
+  assert.match(calendarPage, /aria-label=\{`Add idea for \$\{formatContentDateLabel\(day\)\}`\}/);
+  assert.match(calendarPage, /const canAddIdea = belongsToMonth && day >= todayDateKey/);
+  assert.match(calendarPage, /setQuickAddDate\(day\)/);
+  assert.match(calendarPage, /MAX_CELL_VERSIONS = 2/);
+  assert.match(calendarPage, /\+\{hiddenVersionCount\} more/);
+  assert.match(calendarPage, /setVersionsDialogDate\(day\)/);
+  assert.match(quickAddDialog, /browserApi\.content\.createIdea/);
+  assert.match(quickAddDialog, /browserApi\.content\.createVersions/);
+  assert.match(quickAddDialog, /plannedDate: date/);
+});
+
 test("content editing exposes accessible errors and keeps form inputs controlled", async () => {
   const [ideaForm, versionEditor] = await Promise.all([
     readFile(
