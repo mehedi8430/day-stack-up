@@ -10,6 +10,13 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { browserApi } from "@/lib/api/browser";
 import type {
   ContentCalendarVersion,
@@ -35,6 +42,7 @@ import {
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const INITIAL_CALENDAR_FILTERS: ContentVersionsQuery = {};
+const MAX_CELL_VERSIONS = 2;
 const STAGE_LABELS = Object.fromEntries(
   STAGES.map((stage) => [stage.value, stage.label]),
 ) as Record<ContentVersionStatus, string>;
@@ -85,6 +93,9 @@ export default function ContentCalendarPage() {
     React.useState<ContentVersionsQuery>(INITIAL_CALENDAR_FILTERS);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
   const [quickAddDate, setQuickAddDate] = React.useState<string | null>(null);
+  const [versionsDialogDate, setVersionsDialogDate] = React.useState<
+    string | null
+  >(null);
   const [refreshKey, setRefreshKey] = React.useState(0);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -192,6 +203,9 @@ export default function ContentCalendarPage() {
   }).format(new Date(`${month}-01T12:00:00`));
   const browserTimeZone = getBrowserTimeZone();
   const todayDateKey = new Date().toLocaleDateString("en-CA");
+  const dialogDayVersions = versionsDialogDate
+    ? (versionsByDay.get(versionsDialogDate) ?? [])
+    : [];
 
   return (
     <div className="space-y-6">
@@ -330,6 +344,12 @@ export default function ContentCalendarPage() {
                         const belongsToMonth = day.slice(0, 7) === month;
                         const canAddIdea = belongsToMonth && day >= todayDateKey;
                         const dayVersions = versionsByDay.get(day) ?? [];
+                        const visibleVersions = dayVersions.slice(
+                          0,
+                          MAX_CELL_VERSIONS,
+                        );
+                        const hiddenVersionCount =
+                          dayVersions.length - visibleVersions.length;
                         return (
                           <section
                             key={day}
@@ -357,7 +377,7 @@ export default function ContentCalendarPage() {
                               )}
                             </div>
                             <ul className="mt-2 space-y-1">
-                              {dayVersions.map((version) => {
+                              {visibleVersions.map((version) => {
                                 const stageLabel = STAGE_LABELS[version.status];
                                 return (
                                   <li key={version.id}>
@@ -384,6 +404,16 @@ export default function ContentCalendarPage() {
                                 );
                               })}
                             </ul>
+                            {hiddenVersionCount > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => setVersionsDialogDate(day)}
+                                aria-label={`Show all ${dayVersions.length} versions for ${formatContentDateLabel(day)}`}
+                                className="mt-1 w-full rounded-md px-1 py-0.5 text-left text-[11px] font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              >
+                                +{hiddenVersionCount} more
+                              </button>
+                            )}
                           </section>
                         );
                       })}
@@ -405,6 +435,57 @@ export default function ContentCalendarPage() {
             }}
             onCreated={() => setRefreshKey((current) => current + 1)}
           />
+        )}
+
+        {versionsDialogDate && (
+          <Dialog
+            open
+            onOpenChange={(open) => {
+              if (!open) setVersionsDialogDate(null);
+            }}
+          >
+            <DialogContent className="max-w-lg">
+              <DialogHeader className="pr-8">
+                <DialogTitle>
+                  {formatContentDateLabel(versionsDialogDate)}
+                </DialogTitle>
+                <DialogDescription>
+                  {dialogDayVersions.length}{" "}
+                  {dialogDayVersions.length === 1 ? "version" : "versions"} on
+                  this day.
+                </DialogDescription>
+              </DialogHeader>
+              <ul className="max-h-80 space-y-2 overflow-y-auto pr-1">
+                {dialogDayVersions.map((version) => {
+                  const stageLabel = STAGE_LABELS[version.status];
+                  return (
+                    <li key={version.id}>
+                      <Link
+                        href={`/content/versions/${version.id}`}
+                        onClick={() => setVersionsDialogDate(null)}
+                        className="block rounded-md border bg-card px-3 py-2 text-sm text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        title={`${version.idea.title} · ${version.channel.name} · ${stageLabel}`}
+                      >
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="truncate font-medium">
+                            {version.channel.name}
+                          </span>
+                          <span
+                            className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-medium leading-none ${STAGE_BADGE_STYLES[version.status]}`}
+                          >
+                            {stageLabel}
+                          </span>
+                        </span>
+                        <span className="mt-1 block truncate text-xs text-muted-foreground">
+                          {version.idea.title}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </DialogContent>
+          </Dialog>
         )}
 
         <ContentFilters

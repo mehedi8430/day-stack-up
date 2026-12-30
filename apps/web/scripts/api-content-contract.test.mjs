@@ -100,6 +100,9 @@ test("content calendar day cells quick-add ideas as scheduled versions", async (
   assert.match(calendarPage, /aria-label=\{`Add idea for \$\{formatContentDateLabel\(day\)\}`\}/);
   assert.match(calendarPage, /const canAddIdea = belongsToMonth && day >= todayDateKey/);
   assert.match(calendarPage, /setQuickAddDate\(day\)/);
+  assert.match(calendarPage, /MAX_CELL_VERSIONS = 2/);
+  assert.match(calendarPage, /\+\{hiddenVersionCount\} more/);
+  assert.match(calendarPage, /setVersionsDialogDate\(day\)/);
   assert.match(quickAddDialog, /browserApi\.content\.createIdea/);
   assert.match(quickAddDialog, /browserApi\.content\.createVersions/);
   assert.match(quickAddDialog, /plannedDate: date/);
