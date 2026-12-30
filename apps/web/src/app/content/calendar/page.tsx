@@ -11,10 +11,12 @@ import type {
   ContentChannel,
   ContentPillar,
   ContentVersionsQuery,
+  ContentVersionStatus,
 } from "@/lib/api/contracts";
 import { ContentCalendarSkeleton } from "../_components/content-calendar-skeleton";
 import { ContentFilters } from "../_components/content-idea-filters";
 import { countActiveFilters } from "../_components/content-idea-utils";
+import { STAGES } from "../_components/version-editor-utils";
 import {
   ContentSearchInput,
   useContentSearch,
@@ -23,6 +25,23 @@ import {
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const INITIAL_CALENDAR_FILTERS: ContentVersionsQuery = {};
+const STAGE_LABELS = Object.fromEntries(
+  STAGES.map((stage) => [stage.value, stage.label]),
+) as Record<ContentVersionStatus, string>;
+const STAGE_BADGE_STYLES: Record<ContentVersionStatus, string> = {
+  selected:
+    "border-slate-300 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200",
+  draft:
+    "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  review:
+    "border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300",
+  scheduled:
+    "border-violet-300 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-300",
+  published:
+    "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+  analyzed:
+    "border-teal-300 bg-teal-50 text-teal-700 dark:border-teal-800 dark:bg-teal-950 dark:text-teal-300",
+};
 
 function currentMonthKey(date = new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
@@ -146,9 +165,7 @@ export default function ContentCalendarPage() {
   const retry = () => {
     setLoading(true);
     setError(null);
-    setActiveFilters(
-      withSearchQuery(activeFilters, search.searchText),
-    );
+    setActiveFilters(withSearchQuery(activeFilters, search.searchText));
   };
 
   const gridDays = getMonthGrid(month);
@@ -271,7 +288,9 @@ export default function ContentCalendarPage() {
             <CardContent className="p-3 sm:p-5">
               {versions.length === 0 ? (
                 <div className="rounded-lg border border-dashed p-10 text-center">
-                  <h2 className="font-semibold">No dated versions this month</h2>
+                  <h2 className="font-semibold">
+                    No dated versions this month
+                  </h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Add a channel version and choose a planned date to see it
                     here.
@@ -310,22 +329,32 @@ export default function ContentCalendarPage() {
                               {Number(day.slice(-2))}
                             </time>
                             <ul className="mt-2 space-y-1">
-                              {dayVersions.map((version) => (
-                                <li key={version.id}>
-                                  <Link
-                                    href={`/content/versions/${version.id}`}
-                                    className="block truncate rounded-md border bg-card px-2 py-1 text-xs text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                    title={`${version.idea.title} · ${version.channel.name} · ${version.status}`}
-                                  >
-                                    <span className="font-medium">
-                                      {version.channel.name}
-                                    </span>
-                                    <span className="block truncate">
-                                      {version.idea.title}
-                                    </span>
-                                  </Link>
-                                </li>
-                              ))}
+                              {dayVersions.map((version) => {
+                                const stageLabel = STAGE_LABELS[version.status];
+                                return (
+                                  <li key={version.id}>
+                                    <Link
+                                      href={`/content/versions/${version.id}`}
+                                      className="block rounded-md border bg-card px-2 py-1 text-xs text-foreground hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                      title={`${version.idea.title} · ${version.channel.name} · ${stageLabel}`}
+                                    >
+                                      <span className="flex items-center justify-between gap-2">
+                                        <span className="truncate font-medium">
+                                          {version.channel.name}
+                                        </span>
+                                        <span
+                                          className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[10px] font-medium leading-none ${STAGE_BADGE_STYLES[version.status]}`}
+                                        >
+                                          {stageLabel}
+                                        </span>
+                                      </span>
+                                      <span className="mt-1 block truncate">
+                                        {version.idea.title}
+                                      </span>
+                                    </Link>
+                                  </li>
+                                );
+                              })}
                             </ul>
                           </section>
                         );

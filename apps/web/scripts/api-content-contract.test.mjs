@@ -71,6 +71,17 @@ test("ideas pagination appends rows in the order returned by the API", async () 
   );
 });
 
+test("content calendar cells display the stage of each version", async () => {
+  const source = await readFile(
+    path.join(webRoot, "src/app/content/calendar/page.tsx"),
+    "utf8",
+  );
+
+  assert.match(source, /STAGE_LABELS\[version\.status\]/);
+  assert.match(source, /STAGE_BADGE_STYLES\[version\.status\]/);
+  assert.match(source, /\{stageLabel\}/);
+});
+
 test("content editing exposes accessible errors and keeps form inputs controlled", async () => {
   const [ideaForm, versionEditor] = await Promise.all([
     readFile(
