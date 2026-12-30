@@ -8,6 +8,7 @@ import type { PrismaService } from '../../database/prisma.service.js';
 import type { SettingsService } from '../settings/settings.service.js';
 import { createContentIdeaSchema } from './dto/create-content-idea.dto.js';
 import { createPublishedContentSchema } from './dto/create-published-content.dto.js';
+import { createContentVersionsSchema } from './dto/create-content-versions.dto.js';
 import { ContentGoalsService } from './content-goals.service.js';
 import { ContentIdeasService } from './content-ideas.service.js';
 import { ContentService } from './content.service.js';
@@ -848,6 +849,79 @@ describe('ContentService', () => {
     expect(transactionMocks.contentChannelVersion.updateMany).not.toHaveBeenCalled();
   });
 
+  it('creates scheduled versions for a planned date with a saved time zone', async () => {
+    const { service, transactionMocks } = createService();
+    const channelId = '550e8400-e29b-41d4-a716-446655440012';
+    const plannedDate = new Date('2026-12-30T00:00:00.000Z');
+    const scheduled = versionRow({
+      channelId,
+      status: 'scheduled',
+      plannedDate,
+      timeZone: 'UTC',
+    });
+    transactionMocks.contentChannel.findMany.mockResolvedValue([
+      { id: channelId },
+    ]);
+    transactionMocks.contentChannelVersion.create.mockResolvedValue(scheduled);
+
+    const result = await service.createVersions(user, 'idea-id', {
+      channelIds: [channelId],
+      idempotencyKey: '550e8400-e29b-41d4-a716-446655440011',
+      plannedDate: '2026-12-30',
+      timeZone: 'UTC',
+    });
+
+    expect(transactionMocks.contentChannelVersion.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          status: 'scheduled',
+          plannedDate,
+          timeZone: 'UTC',
+        }),
+      }),
+    );
+    expect(result.versions[0]?.status).toBe('scheduled');
+    expect(result.versions[0]?.plannedDate).toBe('2026-12-30');
+  });
+
+  it('rejects scheduling versions with an invalid time zone', async () => {
+    const { service, transactionMocks } = createService();
+
+    await expect(
+      service.createVersions(user, 'idea-id', {
+        channelIds: ['550e8400-e29b-41d4-a716-446655440012'],
+        idempotencyKey: '550e8400-e29b-41d4-a716-446655440011',
+        plannedDate: '2026-12-30',
+        timeZone: 'invalid zone',
+      }),
+    ).rejects.toThrow(BadRequestException);
+    expect(transactionMocks.contentChannelVersion.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects reusing a live creation key with a different planned date', async () => {
+    const { service, transactionMocks } = createService();
+    const key = '550e8400-e29b-41d4-a716-446655440011';
+    const channelId = '550e8400-e29b-41d4-a716-446655440012';
+    transactionMocks.contentChannelVersion.findMany.mockResolvedValue([
+      versionRow({
+        creationKey: key,
+        channelId,
+        status: 'selected',
+        plannedDate: null,
+      }),
+    ]);
+
+    await expect(
+      service.createVersions(user, 'idea-id', {
+        channelIds: [channelId],
+        idempotencyKey: key,
+        plannedDate: '2026-12-30',
+        timeZone: 'UTC',
+      }),
+    ).rejects.toThrow(ConflictException);
+    expect(transactionMocks.contentChannelVersion.create).not.toHaveBeenCalled();
+  });
+
   it('allows reusing a creation key after its 24 hour retry window', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-22T12:00:00.000Z'));
@@ -1169,6 +1243,32 @@ describe('createContentIdeaSchema', () => {
       createContentIdeaSchema.safeParse({
         ...base,
         evidenceLinks: [{ url: 'ftp://example.com/source' }],
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe('createContentVersionsSchema', () => {
+  const base = {
+    channelIds: ['550e8400-e29b-41d4-a716-446655440012'],
+    idempotencyKey: '550e8400-e29b-41d4-a716-446655440011',
+  };
+
+  it('accepts an optional planned date and time zone', () => {
+    expect(
+      createContentVersionsSchema.safeParse({
+        ...base,
+        plannedDate: '2026-12-30',
+        timeZone: 'UTC',
+      }).success,
+    ).toBe(true);
+  });
+
+  it('rejects a planned date in the wrong format', () => {
+    expect(
+      createContentVersionsSchema.safeParse({
+        ...base,
+        plannedDate: '30-12-2026',
       }).success,
     ).toBe(false);
   });

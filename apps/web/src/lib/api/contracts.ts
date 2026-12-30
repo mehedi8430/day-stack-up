@@ -373,6 +373,8 @@ export interface SaveContentChecklistInput {
 export interface CreateContentVersionsInput {
   channelIds: string[];
   idempotencyKey: string;
+  plannedDate?: string;
+  timeZone?: string;
 }
 
 export interface CreatePublishedContentInput {
