@@ -28,6 +28,12 @@ export function getErrorMessage(error: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
+export function formatContentDateLabel(date: string): string {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "full" }).format(
+    new Date(`${date}T12:00:00`),
+  );
+}
+
 export function getBrowserTimeZone(): string | undefined {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
 }

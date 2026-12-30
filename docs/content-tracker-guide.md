@@ -64,7 +64,7 @@ Save your results after making changes. The learning note is where you can recor
 
 **Board** groups versions by stage. Use its search and filters to narrow the list. Choose **Include archived versions and ideas** to find archived work. You can restore an archived version from the board.
 
-**Calendar** shows a version on its planned date before it is published. After publication, it appears on its actual publication date. Use the month controls and filters to find work.
+**Calendar** shows a version on its planned date before it is published. After publication, it appears on its actual publication date. Use the month controls and filters to find work, or use the plus button in a day cell to capture an idea and schedule its channel versions for that day.
 
 ## Manage and restore settings
 

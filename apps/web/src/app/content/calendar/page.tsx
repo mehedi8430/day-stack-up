@@ -2,7 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  SlidersHorizontal,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { browserApi } from "@/lib/api/browser";
@@ -13,9 +18,14 @@ import type {
   ContentVersionsQuery,
   ContentVersionStatus,
 } from "@/lib/api/contracts";
+import { ContentCalendarQuickAddDialog } from "../_components/content-calendar-quick-add-dialog";
 import { ContentCalendarSkeleton } from "../_components/content-calendar-skeleton";
 import { ContentFilters } from "../_components/content-idea-filters";
-import { countActiveFilters } from "../_components/content-idea-utils";
+import {
+  countActiveFilters,
+  formatContentDateLabel,
+  getBrowserTimeZone,
+} from "../_components/content-idea-utils";
 import { STAGES } from "../_components/version-editor-utils";
 import {
   ContentSearchInput,
@@ -74,6 +84,8 @@ export default function ContentCalendarPage() {
   const [activeFilters, setActiveFilters] =
     React.useState<ContentVersionsQuery>(INITIAL_CALENDAR_FILTERS);
   const [filtersOpen, setFiltersOpen] = React.useState(false);
+  const [quickAddDate, setQuickAddDate] = React.useState<string | null>(null);
+  const [refreshKey, setRefreshKey] = React.useState(0);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -96,8 +108,7 @@ export default function ContentCalendarPage() {
       setLoading(true);
       setError(null);
       try {
-        const timeZone =
-          Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+        const timeZone = getBrowserTimeZone();
         await browserApi.content.setup(timeZone ? { timeZone } : {});
         const [channelPage, pillarPage, calendar] = await Promise.all([
           browserApi.content.getChannels({ pageSize: 100 }),
@@ -137,7 +148,7 @@ export default function ContentCalendarPage() {
     return () => {
       active = false;
     };
-  }, [activeFilters, month]);
+  }, [activeFilters, month, refreshKey]);
 
   const changeMonth = (amount: number) => {
     setLoading(true);
@@ -179,6 +190,8 @@ export default function ContentCalendarPage() {
     month: "long",
     year: "numeric",
   }).format(new Date(`${month}-01T12:00:00`));
+  const browserTimeZone = getBrowserTimeZone();
+  const todayDateKey = new Date().toLocaleDateString("en-CA");
 
   return (
     <div className="space-y-6">
@@ -315,6 +328,7 @@ export default function ContentCalendarPage() {
                     <div className="grid grid-cols-7">
                       {gridDays.map((day) => {
                         const belongsToMonth = day.slice(0, 7) === month;
+                        const canAddIdea = belongsToMonth && day >= todayDateKey;
                         const dayVersions = versionsByDay.get(day) ?? [];
                         return (
                           <section
@@ -322,12 +336,26 @@ export default function ContentCalendarPage() {
                             aria-label={`${day}, ${dayVersions.length} versions`}
                             className={`min-h-28 border-b border-r p-2 ${belongsToMonth ? "bg-background" : "bg-muted/30 text-muted-foreground"}`}
                           >
-                            <time
-                              dateTime={day}
-                              className="text-xs font-medium"
-                            >
-                              {Number(day.slice(-2))}
-                            </time>
+                            <div className="flex items-start justify-between gap-1">
+                              <time
+                                dateTime={day}
+                                className="text-xs font-medium"
+                              >
+                                {Number(day.slice(-2))}
+                              </time>
+                              {canAddIdea && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Add idea for ${formatContentDateLabel(day)}`}
+                                  className="-my-1 -mr-1 size-6 text-muted-foreground hover:text-foreground [&_svg]:size-3.5"
+                                  onClick={() => setQuickAddDate(day)}
+                                >
+                                  <Plus aria-hidden="true" />
+                                </Button>
+                              )}
+                            </div>
                             <ul className="mt-2 space-y-1">
                               {dayVersions.map((version) => {
                                 const stageLabel = STAGE_LABELS[version.status];
@@ -365,6 +393,18 @@ export default function ContentCalendarPage() {
               )}
             </CardContent>
           </Card>
+        )}
+
+        {quickAddDate && (
+          <ContentCalendarQuickAddDialog
+            date={quickAddDate}
+            channels={channels}
+            {...(browserTimeZone ? { timeZone: browserTimeZone } : {})}
+            onOpenChange={(open) => {
+              if (!open) setQuickAddDate(null);
+            }}
+            onCreated={() => setRefreshKey((current) => current + 1)}
+          />
         )}
 
         <ContentFilters
