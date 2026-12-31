@@ -34,6 +34,8 @@ interface NewPlannerTaskInput {
   startTime?: string;
   priority: PlannerPriority;
   notes?: string;
+  habitId?: string | null;
+  isDeepWork?: boolean;
 }
 
 interface PlannerTaskUpdates {
@@ -43,6 +45,8 @@ interface PlannerTaskUpdates {
   priority?: PlannerPriority;
   status?: PlannerStatus;
   notes?: string | null;
+  habitId?: string | null;
+  isDeepWork?: boolean;
 }
 
 interface PlannerState {
@@ -186,6 +190,8 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
       status: "planned",
       notes: data.notes?.trim() || null,
       position: nextPosition(get().tasks, data.date),
+      habitId: data.habitId ?? null,
+      isDeepWork: data.isDeepWork ?? false,
       createdAt: now,
       updatedAt: now,
     };

@@ -12,6 +12,8 @@ export interface PlannerTask {
   status: PlannerStatus;
   notes: string | null;
   position: number;
+  habitId: string | null;
+  isDeepWork: boolean;
   createdAt: string;
   updatedAt: string;
 }

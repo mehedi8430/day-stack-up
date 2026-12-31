@@ -77,6 +77,8 @@ export interface PlannerTaskCreateInput {
   startTime?: string;
   priority: PlannerPriority;
   notes?: string;
+  habitId?: string | null;
+  isDeepWork?: boolean;
 }
 export interface PlannerTaskUpdateInput {
   title?: string;
@@ -85,6 +87,8 @@ export interface PlannerTaskUpdateInput {
   priority?: PlannerPriority;
   status?: PlannerStatus;
   notes?: string | null;
+  habitId?: string | null;
+  isDeepWork?: boolean;
 }
 export interface PlannerTaskReorderInput {
   ids: string[];

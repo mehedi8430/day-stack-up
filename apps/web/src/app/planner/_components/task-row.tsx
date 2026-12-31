@@ -3,7 +3,13 @@
 import { format, parseISO, subDays } from "date-fns";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, MoveLeft, MoveRight, Pencil, Trash2 } from "lucide-react";
+import {
+  GripVertical,
+  MoveLeft,
+  MoveRight,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toKey } from "@/lib/date";
 import { cn } from "@/lib/utils";
@@ -12,6 +18,7 @@ import type {
   PlannerTask,
   PlannerStatus,
 } from "@/lib/planner-types";
+import { getCategory, type Habit } from "@/lib/types";
 import { usePlannerStore } from "@/stores/planner.store";
 import { runPlannerAction } from "./planner-feedback";
 import { TaskFocusControls } from "./task-focus-controls";
@@ -38,7 +45,13 @@ export function formatTime(value: string | null): string {
   return format(date, "h:mm a");
 }
 
-export function TaskRow({ task }: { task: PlannerTask }) {
+export function TaskRow({
+  task,
+  habits,
+}: {
+  task: PlannerTask;
+  habits: Habit[];
+}) {
   const {
     attributes,
     listeners,
@@ -47,6 +60,9 @@ export function TaskRow({ task }: { task: PlannerTask }) {
     transition,
     isDragging,
   } = useSortable({ id: task.id });
+  const habit = task.habitId
+    ? habits.find((item) => item.id === task.habitId)
+    : undefined;
   const today = usePlannerStore((s) => s.today);
   const moveTaskToNextDay = usePlannerStore((s) => s.moveTaskToNextDay);
   const moveTaskToYesterday = usePlannerStore((s) => s.moveTaskToYesterday);
@@ -84,11 +100,11 @@ export function TaskRow({ task }: { task: PlannerTask }) {
       <div className="hidden text-center text-xs tabular-nums text-muted-foreground sm:block">
         {formatTime(task.startTime)}
       </div>
-      
+
       <div className="col-start-1 row-start-1 sm:col-start-3 sm:row-start-1">
         <TaskStatusButton task={task} />
       </div>
-      
+
       <div className="col-start-2 row-start-1 min-w-0 sm:col-start-4 sm:row-start-1">
         <div className="flex flex-wrap items-center gap-2">
           <p
@@ -107,12 +123,29 @@ export function TaskRow({ task }: { task: PlannerTask }) {
           >
             {task.priority}
           </span>
+          {task.isDeepWork && (
+            <span className="rounded-full border border-violet-300 bg-violet-50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-violet-700 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-300">
+              Deep Work
+            </span>
+          )}
+          {habit && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-muted/40 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <span
+                aria-hidden="true"
+                className="size-1.5 rounded-full"
+                style={{ backgroundColor: getCategory(habit.category).color }}
+              />
+              {habit.name}
+            </span>
+          )}
         </div>
 
         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span className="sm:hidden">{formatTime(task.startTime)}</span>
           <span>{statusLabels[task.status]}</span>
-          {task.durationMinutes && <span>Logged {task.durationMinutes} min</span>}
+          {task.durationMinutes && (
+            <span>Logged {task.durationMinutes} min</span>
+          )}
           {(task.durationMinutes ?? 0) > 0 && (
             <span>Day locked by logged time</span>
           )}
@@ -123,27 +156,26 @@ export function TaskRow({ task }: { task: PlannerTask }) {
       <div className="col-span-3 row-start-2 mt-1 flex min-w-0 items-center justify-end gap-1 border-t pt-2 sm:col-span-1 sm:col-start-5 sm:row-start-1 sm:mt-0 sm:border-t-0 sm:pt-0 sm:opacity-70 sm:transition-opacity sm:group-hover:opacity-100">
         {task.status !== "done" && task.status !== "skipped" && (
           <>
-            {canMoveToYesterday &&
-              (task.durationMinutes ?? 0) === 0 && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-9 w-9"
-                  onClick={() =>
-                    runPlannerAction(moveTaskToYesterday(task.id), {
-                      success: `Task moved to ${format(
-                        parseISO(`${previousDayKey}T12:00:00`),
-                        "EEE, MMM d",
-                      )}`,
-                      fallback: "Failed to move task",
-                    })
-                  }
-                  aria-label="Move to yesterday"
-                  title="Move to yesterday"
-                >
-                  <MoveLeft className="h-4 w-4" />
-                </Button>
-              )}
+            {canMoveToYesterday && (task.durationMinutes ?? 0) === 0 && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-9 w-9"
+                onClick={() =>
+                  runPlannerAction(moveTaskToYesterday(task.id), {
+                    success: `Task moved to ${format(
+                      parseISO(`${previousDayKey}T12:00:00`),
+                      "EEE, MMM d",
+                    )}`,
+                    fallback: "Failed to move task",
+                  })
+                }
+                aria-label="Move to yesterday"
+                title="Move to yesterday"
+              >
+                <MoveLeft className="h-4 w-4" />
+              </Button>
+            )}
             {(task.durationMinutes ?? 0) === 0 && (
               <Button
                 variant="ghost"
