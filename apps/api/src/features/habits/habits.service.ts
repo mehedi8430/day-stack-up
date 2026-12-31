@@ -49,7 +49,7 @@ function getCurrentWeekStartUtcDate(date: Date): Date {
 
 @Injectable()
 export class HabitsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async getInitialData(user: AuthenticatedUser): Promise<HabitInitialData> {
     const [habits, completions, schedules] = await Promise.all([
@@ -270,7 +270,7 @@ export class HabitsService {
     } else if (existing) {
       await this.prisma.completion.update({
         where: { id: existing.id, userId: user.id },
-        data: { completed: true, updatedAt: new Date() },
+        data: { completed: true, source: 'manual', updatedAt: new Date() },
       });
     } else {
       await this.prisma.completion.create({
@@ -279,6 +279,7 @@ export class HabitsService {
           habitId: input.habitId,
           date,
           completed: true,
+          source: 'manual',
         },
       });
     }
@@ -318,7 +319,7 @@ export class HabitsService {
     } else if (existing) {
       await this.prisma.completion.update({
         where: { id: existing.id, userId: user.id },
-        data: { completed: true, updatedAt: new Date() },
+        data: { completed: true, source: 'manual', updatedAt: new Date() },
       });
     } else {
       await this.prisma.completion.create({
@@ -327,6 +328,7 @@ export class HabitsService {
           habitId: input.habitId,
           date,
           completed: true,
+          source: 'manual',
         },
       });
     }

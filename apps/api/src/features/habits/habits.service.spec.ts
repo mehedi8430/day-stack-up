@@ -308,6 +308,79 @@ describe('HabitsService', () => {
         habitId: 'habit-1',
         date: new Date('2026-11-21T00:00:00.000Z'),
         completed: true,
+        source: 'manual',
+      },
+    });
+  });
+
+  it('marks an existing incomplete completion as manual when toggled on', async () => {
+    const { prisma, mocks } = createPrisma();
+    mocks.habit.findFirst.mockResolvedValue({ id: 'habit-1' });
+    mocks.completion.findFirst.mockResolvedValue({
+      id: 'completion-1',
+      completed: false,
+    });
+    const service = new HabitsService(prisma);
+
+    await service.toggleCompletion(user, {
+      habitId: 'habit-1',
+      date: '2026-11-21',
+    });
+
+    expect(mocks.completion.update).toHaveBeenCalledWith({
+      where: { id: 'completion-1', userId: user.id },
+      data: {
+        completed: true,
+        source: 'manual',
+        updatedAt: expect.any(Date),
+      },
+    });
+  });
+
+  it('marks a completion created with setCompletion as manual', async () => {
+    const { prisma, mocks } = createPrisma();
+    mocks.habit.findFirst.mockResolvedValue({ id: 'habit-1' });
+    mocks.completion.findFirst.mockResolvedValue(null);
+    const service = new HabitsService(prisma);
+
+    await service.setCompletion(user, {
+      habitId: 'habit-1',
+      date: '2026-11-21',
+      completed: true,
+    });
+
+    expect(mocks.completion.create).toHaveBeenCalledWith({
+      data: {
+        userId: user.id,
+        habitId: 'habit-1',
+        date: new Date('2026-11-21T00:00:00.000Z'),
+        completed: true,
+        source: 'manual',
+      },
+    });
+  });
+
+  it('marks an updated completion in setCompletion as manual', async () => {
+    const { prisma, mocks } = createPrisma();
+    mocks.habit.findFirst.mockResolvedValue({ id: 'habit-1' });
+    mocks.completion.findFirst.mockResolvedValue({
+      id: 'completion-1',
+      completed: true,
+    });
+    const service = new HabitsService(prisma);
+
+    await service.setCompletion(user, {
+      habitId: 'habit-1',
+      date: '2026-11-21',
+      completed: true,
+    });
+
+    expect(mocks.completion.update).toHaveBeenCalledWith({
+      where: { id: 'completion-1', userId: user.id },
+      data: {
+        completed: true,
+        source: 'manual',
+        updatedAt: expect.any(Date),
       },
     });
   });

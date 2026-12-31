@@ -5,6 +5,7 @@ import {
 import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import { POMODORO_ERROR } from '../../common/api-contracts.js';
 import type { PrismaService } from '../../database/prisma.service.js';
+import { taskHabitSelect } from '../planner/task-habit-sync.js';
 import { FocusService } from './focus.service.js';
 
 const user: AuthenticatedUser = { id: 'user-1', email: 'user@example.com' };
@@ -53,6 +54,10 @@ function createPrisma() {
     dailyPlannerTask: {
       findFirst: vi.fn(),
       update: vi.fn(),
+    },
+    completion: {
+      upsert: vi.fn(),
+      deleteMany: vi.fn(),
     },
   };
   const prisma = {
@@ -186,7 +191,18 @@ describe('FocusService', () => {
         reportedSeconds: 60,
       }),
     );
-    mocks.tx.dailyPlannerTask.update.mockResolvedValue({});
+    mocks.tx.dailyPlannerTask.findFirst.mockResolvedValue({
+      id: 'task-1',
+      habitId: null,
+      date: new Date('2026-11-21T00:00:00.000Z'),
+      status: 'planned',
+    });
+    mocks.tx.dailyPlannerTask.update.mockResolvedValue({
+      id: 'task-1',
+      habitId: null,
+      date: new Date('2026-11-21T00:00:00.000Z'),
+      status: 'done',
+    });
     const service = new FocusService(prisma);
 
     const result = await service.finishSession(user, 'session-1', true);
@@ -197,6 +213,7 @@ describe('FocusService', () => {
     expect(mocks.tx.dailyPlannerTask.update).toHaveBeenCalledWith({
       where: { id: 'task-1', userId: user.id },
       data: { status: 'done', updatedAt: new Date('2026-11-21T10:01:30.000Z') },
+      select: taskHabitSelect,
     });
     const incrementCall = mocks.tx.$queryRaw.mock.calls.find((call: unknown[]) =>
       rawSql(call[0]).includes('UPDATE "daily_planner_tasks"'),
@@ -205,6 +222,94 @@ describe('FocusService', () => {
     expect(result.taskUpdates).toEqual([
       { id: 'task-1', durationMinutes: 1, status: 'done' },
     ]);
+  });
+
+  it('auto-completes the linked habit when finishing with markTaskDone', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-21T10:00:30.000Z'));
+    const date = new Date('2026-11-21T00:00:00.000Z');
+    const { prisma, mocks } = createPrisma();
+    mocks.tx.$queryRaw.mockImplementation((strings: unknown) => {
+      const sql = rawSql(strings);
+      if (sql.includes('FOR UPDATE')) {
+        return Promise.resolve([{ id: 'session-1' }]);
+      }
+      return Promise.resolve([]);
+    });
+    mocks.tx.focusSession.findFirst.mockResolvedValue(sessionRow());
+    mocks.tx.focusSession.update.mockResolvedValue(
+      sessionRow({ status: 'completed', endedAt: new Date() }),
+    );
+    mocks.tx.dailyPlannerTask.findFirst.mockResolvedValue({
+      id: 'task-1',
+      habitId: 'habit-1',
+      date,
+      status: 'planned',
+    });
+    mocks.tx.dailyPlannerTask.update.mockResolvedValue({
+      id: 'task-1',
+      habitId: 'habit-1',
+      date,
+      status: 'done',
+    });
+    const service = new FocusService(prisma);
+
+    await service.finishSession(user, 'session-1', true);
+
+    expect(mocks.tx.completion.upsert).toHaveBeenCalledWith({
+      where: { habitId_date: { habitId: 'habit-1', date } },
+      create: {
+        userId: user.id,
+        habitId: 'habit-1',
+        date,
+        completed: true,
+        source: 'task',
+      },
+      update: { completed: true, updatedAt: expect.any(Date) },
+    });
+  });
+
+  it('marks an already-completed session task done and syncs its habit', async () => {
+    const date = new Date('2026-11-21T00:00:00.000Z');
+    const { prisma, mocks } = createPrisma();
+    mocks.tx.$queryRaw.mockResolvedValue([{ id: 'session-1' }]);
+    mocks.tx.focusSession.findFirst.mockResolvedValue(
+      sessionRow({
+        status: 'completed',
+        endedAt: new Date('2026-11-21T10:05:00.000Z'),
+      }),
+    );
+    mocks.tx.dailyPlannerTask.findFirst.mockResolvedValue({
+      id: 'task-1',
+      habitId: 'habit-1',
+      date,
+      status: 'planned',
+    });
+    mocks.tx.dailyPlannerTask.update.mockResolvedValue({
+      id: 'task-1',
+      habitId: 'habit-1',
+      date,
+      status: 'done',
+    });
+    const service = new FocusService(prisma);
+
+    const result = await service.finishSession(user, 'session-1', true);
+
+    expect(mocks.tx.dailyPlannerTask.update).toHaveBeenCalledWith({
+      where: { id: 'task-1', userId: user.id },
+      data: { status: 'done', updatedAt: expect.any(Date) },
+      select: taskHabitSelect,
+    });
+    expect(mocks.tx.completion.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          source: 'task',
+          completed: true,
+          habitId: 'habit-1',
+        }),
+      }),
+    );
+    expect(result.taskUpdates).toEqual([{ id: 'task-1', status: 'done' }]);
   });
 
   it('keeps the synced task update on heartbeat', async () => {
