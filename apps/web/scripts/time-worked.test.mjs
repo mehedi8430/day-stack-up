@@ -17,13 +17,33 @@ registerHooks({
 });
 
 const { getMonthDays, getWeekDays } = await import("../src/lib/date.ts");
-const { buildTimeWorkedData, TIME_WORKED_TRAILING_WEEKS } = await import(
-  "../src/lib/time-worked.ts"
-);
+const {
+  buildTimeWorkedData,
+  getActualDeepWorkMinutes,
+  getDeepWorkPercent,
+  TIME_WORKED_TRAILING_WEEKS,
+} = await import("../src/lib/time-worked.ts");
 
-function task(date, durationMinutes, status = "done") {
-  return { date, durationMinutes, status };
+function task(date, durationMinutes, status = "done", isDeepWork = false) {
+  return { date, durationMinutes, status, isDeepWork };
 }
+
+test("counts only deep work task minutes for a date", () => {
+  const tasks = [
+    task("2026-11-02", 60, "done", true),
+    task("2026-11-02", 30, "planned", true),
+    task("2026-11-02", 45, "done"),
+    task("2026-11-02", null, "done", true),
+    task("2026-11-03", 90, "done", true),
+  ];
+  assert.equal(getActualDeepWorkMinutes(tasks, "2026-11-02"), 90);
+  assert.equal(getActualDeepWorkMinutes(tasks, "2026-11-04"), 0);
+});
+
+test("computes deep work share with a zero-safe fallback", () => {
+  assert.equal(getDeepWorkPercent(90, 150), 60);
+  assert.equal(getDeepWorkPercent(0, 0), 0);
+});
 
 test("month view defaults to weekly points", () => {
   const days = getMonthDays(2026, 10);

@@ -25,7 +25,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   buildTimeWorkedData,
+  getActualDeepWorkMinutes,
   getActualWorkedMinutes,
+  getDeepWorkPercent,
   TIME_WORKED_TRAILING_WEEKS,
 } from "@/lib/time-worked";
 import { getYearDays, toKey } from "@/lib/date";
@@ -164,6 +166,11 @@ export function TimeWorkedChart({
     (total, day) => total + getActualWorkedMinutes(tasks, toKey(day)),
     0,
   );
+  const deepWorkMinutes = elapsedDays.reduce(
+    (total, day) => total + getActualDeepWorkMinutes(tasks, toKey(day)),
+    0,
+  );
+  const deepWorkShare = getDeepWorkPercent(deepWorkMinutes, totalMinutes);
   const loggedDays = elapsedDays.filter(
     (day) => getActualWorkedMinutes(tasks, toKey(day)) > 0,
   ).length;
@@ -202,10 +209,9 @@ export function TimeWorkedChart({
         : `${weeklyTargetDays - qualifyingDays} more qualifying ${
             weeklyTargetDays - qualifyingDays === 1 ? "day" : "days"
           } to go`;
-  const showDailyGoalLine =
-    isWeekView
-      ? !isWeekWeeklyView
-      : isMonthView && monthGranularity === "day";
+  const showDailyGoalLine = isWeekView
+    ? !isWeekWeeklyView
+    : isMonthView && monthGranularity === "day";
 
   const progressBar = (value: number, label: string) => (
     <div
@@ -416,6 +422,18 @@ export function TimeWorkedChart({
             </div>
           </div>
         )}
+        <div className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">Deep work</span>
+          <span className="tabular-nums">
+            {formatDuration(deepWorkMinutes)}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            {totalMinutes > 0
+              ? `${deepWorkShare}% of logged time`
+              : "No time logged yet"}
+          </span>
+        </div>
         <div className="relative h-75 w-full" aria-busy={isLoading}>
           <ResponsiveContainer width="100%" height="100%">
             {chartType === "bar" ? (

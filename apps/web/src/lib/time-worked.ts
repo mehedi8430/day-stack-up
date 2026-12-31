@@ -45,6 +45,23 @@ export function getActualWorkedMinutes(
   return workedMinutes(tasks, date);
 }
 
+export function getActualDeepWorkMinutes(
+  tasks: PlannerTask[],
+  date: string,
+): number {
+  return tasks
+    .filter((task) => task.date === date && task.isDeepWork)
+    .reduce((sum, task) => sum + (task.durationMinutes ?? 0), 0);
+}
+
+export function getDeepWorkPercent(
+  deepWorkMinutes: number,
+  totalMinutes: number,
+): number {
+  if (totalMinutes <= 0) return 0;
+  return Math.round((deepWorkMinutes / totalMinutes) * 100);
+}
+
 function toHours(mins: number): number {
   return Math.round((mins / 60) * 10) / 10;
 }
