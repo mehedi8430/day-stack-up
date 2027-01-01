@@ -216,6 +216,11 @@ export interface SuccessResult {
   success: true;
 }
 
+export interface HabitResult {
+  success: true;
+  habit: HabitDto;
+}
+
 export interface PlannerTask {
   id: string;
   userId: string;

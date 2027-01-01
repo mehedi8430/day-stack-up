@@ -9,9 +9,24 @@ import { HabitsService } from './habits.service.js';
 
 const user: AuthenticatedUser = { id: 'user-1', email: 'user@example.com' };
 
+const habitRow = (overrides: Record<string, unknown> = {}) => ({
+  id: 'habit-1',
+  userId: user.id,
+  name: 'Read',
+  goal: '20 pages',
+  notes: null,
+  category: 'health',
+  sortOrder: 0,
+  createdAt: new Date('2026-10-01T00:00:00.000Z'),
+  weeklyTarget: 7,
+  archivedOn: null,
+  ...overrides,
+});
+
 function createPrisma() {
   const tx = {
     habit: {
+      findFirst: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
     },
@@ -232,6 +247,99 @@ describe('HabitsService', () => {
 
     expect(result.habits[0]).toEqual(
       expect.objectContaining({ archivedOn: '2026-10-17' }),
+    );
+  });
+
+  it('archives a habit effective from the current UTC week Saturday', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-18T12:00:00.000Z'));
+    const { prisma, mocks } = createPrisma();
+    mocks.habit.findFirst.mockResolvedValue(habitRow());
+    mocks.habit.update.mockResolvedValue(
+      habitRow({ archivedOn: new Date('2026-11-14T00:00:00.000Z') }),
+    );
+    const service = new HabitsService(prisma);
+
+    const result = await service.archiveHabit(user, 'habit-1');
+
+    expect(mocks.habit.findFirst).toHaveBeenCalledWith({
+      where: { id: 'habit-1', userId: user.id },
+    });
+    expect(mocks.habit.update).toHaveBeenCalledWith({
+      where: { id: 'habit-1', userId: user.id },
+      data: { archivedOn: new Date('2026-11-14T00:00:00.000Z') },
+    });
+    expect(result).toEqual({
+      success: true,
+      habit: expect.objectContaining({ archivedOn: '2026-11-14' }),
+    });
+  });
+
+  it('archive is idempotent for an already archived habit', async () => {
+    const { prisma, mocks } = createPrisma();
+    const archived = habitRow({ archivedOn: new Date('2026-11-07T00:00:00.000Z') });
+    mocks.habit.findFirst.mockResolvedValue(archived);
+    const service = new HabitsService(prisma);
+
+    const result = await service.archiveHabit(user, 'habit-1');
+
+    expect(mocks.habit.update).not.toHaveBeenCalled();
+    expect(result.habit.archivedOn).toBe('2026-11-07');
+  });
+
+  it('rejects archiving a missing or foreign habit without updating', async () => {
+    const { prisma, mocks } = createPrisma();
+    mocks.habit.findFirst.mockResolvedValue(null);
+    const service = new HabitsService(prisma);
+
+    await expect(service.archiveHabit(user, 'habit-other')).rejects.toThrow(
+      new NotFoundException('Habit not found.'),
+    );
+    expect(mocks.habit.update).not.toHaveBeenCalled();
+  });
+
+  it('restores a habit with archivedOn cleared and appends order', async () => {
+    const { prisma, tx } = createPrisma();
+    const archived = habitRow({ archivedOn: new Date('2026-11-14T00:00:00.000Z') });
+    tx.habit.findFirst
+      .mockResolvedValueOnce(archived)
+      .mockResolvedValueOnce({ sortOrder: 4 });
+    tx.habit.update.mockResolvedValue(
+      habitRow({ archivedOn: null, sortOrder: 5 }),
+    );
+    const service = new HabitsService(prisma);
+
+    const result = await service.restoreHabit(user, 'habit-1');
+
+    expect(tx.habit.findFirst).toHaveBeenNthCalledWith(1, {
+      where: { id: 'habit-1', userId: user.id },
+    });
+    expect(tx.habit.findFirst).toHaveBeenNthCalledWith(2, {
+      where: { userId: user.id },
+      orderBy: { sortOrder: 'desc' },
+      select: { sortOrder: true },
+    });
+    expect(tx.habit.update).toHaveBeenCalledWith({
+      where: { id: 'habit-1', userId: user.id },
+      data: { archivedOn: null, sortOrder: 5 },
+    });
+    expect(result.habit).toEqual(
+      expect.objectContaining({ archivedOn: null, order: 5 }),
+    );
+  });
+
+  it('restore is idempotent for an active habit and rejects missing habits', async () => {
+    const { prisma, tx } = createPrisma();
+    tx.habit.findFirst.mockResolvedValueOnce(habitRow());
+    const service = new HabitsService(prisma);
+
+    const result = await service.restoreHabit(user, 'habit-1');
+    expect(result.habit.archivedOn).toBe(null);
+    expect(tx.habit.update).not.toHaveBeenCalled();
+
+    tx.habit.findFirst.mockResolvedValueOnce(null);
+    await expect(service.restoreHabit(user, 'habit-other')).rejects.toThrow(
+      new NotFoundException('Habit not found.'),
     );
   });
 

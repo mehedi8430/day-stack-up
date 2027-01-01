@@ -14,6 +14,7 @@ import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import { SupabaseAuthGuard } from '../../auth/supabase-auth.guard.js';
 import type {
   HabitInitialData,
+  HabitResult,
   SuccessResult,
 } from '../../common/api-contracts.js';
 import { idSchema } from '../../common/zod-schemas.js';
@@ -69,6 +70,22 @@ export class HabitsController {
     @Body({ schema: updateHabitSchema }) updateHabitDto: UpdateHabitDto,
   ) {
     return this.habitsService.updateHabit(user, id, updateHabitDto);
+  }
+
+  @Post(':id/archive')
+  archiveHabit(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', { schema: idSchema }) id: string,
+  ): Promise<HabitResult> {
+    return this.habitsService.archiveHabit(user, id);
+  }
+
+  @Post(':id/restore')
+  restoreHabit(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', { schema: idSchema }) id: string,
+  ): Promise<HabitResult> {
+    return this.habitsService.restoreHabit(user, id);
   }
 
   @Delete(':id')
