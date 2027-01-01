@@ -15,7 +15,7 @@ import {
   formatDayShort,
   shiftWeek,
 } from "@/lib/date";
-import { getCategory, Habit } from "@/lib/types";
+import { getCategory, Habit, isHabitActive } from "@/lib/types";
 import type { CompletionRow } from "@/lib/api/contracts";
 import { PlannerTask } from "@/lib/planner-types";
 import { browserApi } from "@/lib/api/browser";
@@ -38,6 +38,7 @@ import {
   buildScheduleTimelines,
   computeHabitPeriodMetric,
   computeRangeRate,
+  getLastEligibleDateForHabit,
   getProgressPeriod,
   isHabitEligibleOn,
   summarizeMetrics,
@@ -163,15 +164,20 @@ export function Analytics({
     [selectedMetrics],
   );
 
-  const perHabitData: PerHabitPoint[] = sortedHabits.map((habit, index) => {
-    const metric = selectedMetrics[index];
-    return {
-      name: habit.name,
-      days: metric.completed,
-      total: metric.target,
-      fill: getCategory(habit.category).color,
-    };
-  });
+  const perHabitData: PerHabitPoint[] = sortedHabits.flatMap(
+    (habit, index): PerHabitPoint[] => {
+      const metric = selectedMetrics[index];
+      if (!metric || metric.target <= 0) return [];
+      return [
+        {
+          name: habit.name,
+          days: metric.completed,
+          total: metric.target,
+          fill: getCategory(habit.category).color,
+        },
+      ];
+    },
+  );
 
   const dailyData: DailyScorePoint[] = days.map((d) => {
     const metric =
@@ -203,9 +209,10 @@ export function Analytics({
   const streaks: StreakRow[] = sortedHabits.map((habit) => ({
     habit,
     current: (() => {
-      const currentStreakEnd = completions[`${habit.id}__${toKey(todayStart)}`]
-        ? todayStart
-        : subDays(todayStart, 1);
+      const streakEnd = getLastEligibleDateForHabit(habit, todayStart);
+      const currentStreakEnd = completions[`${habit.id}__${toKey(streakEnd)}`]
+        ? streakEnd
+        : subDays(streakEnd, 1);
       return computeStreaks(
         habit.id,
         completions,
@@ -387,7 +394,7 @@ export function Analytics({
               ? null
               : Math.round(overallMetric.percentage)
         }
-        habitCount={sortedHabits.length}
+        habitCount={sortedHabits.filter(isHabitActive).length}
         level={
           view === "year"
             ? yearOverallMetric.percentage === null

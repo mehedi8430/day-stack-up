@@ -21,6 +21,10 @@ derived. The shared calculations live in
   by their goals and can exceed 100% when goals are exceeded.
 - A missing or zero target produces `N/A` in analytics. Achievement levels use
   the shared thresholds in `apps/web/src/lib/date.ts`.
+- Archived habits count only from creation through the day before their archive
+  week (`habits.archived_on`, the Saturday starting the hidden week). Past
+  periods keep their history; the archive week and later dates contribute no
+  target or completions.
 
 ## Home dashboard
 
