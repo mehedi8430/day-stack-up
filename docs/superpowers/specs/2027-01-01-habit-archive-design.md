@@ -171,9 +171,10 @@ Consequences across the existing progress helpers (they all already check
   - Streaks keep the archived habit's best streak and compute its current streak
     through its last eligible day (the day before `archivedOn`) rather than
     treating post-archive days as misses.
-  - Habit Stability anchors its trailing-window calculation to the last eligible
-    day for archived habits so post-archive weeks are not counted as zero
-    completion weeks.
+  - Habit Stability treats the archive week as the excluded current week for
+    archived habits (equivalently anchoring at the archive week's Saturday, so
+    its trailing 12 completed weeks still include the final fully eligible week
+    and post-archive weeks are not counted as zero completion weeks).
 
 ## API
 

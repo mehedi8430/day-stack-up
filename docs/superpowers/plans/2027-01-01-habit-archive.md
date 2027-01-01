@@ -381,7 +381,7 @@ git commit -m "feat: add habit archive and restore endpoints"
 - Produces: `ProgressHabit` gains `archivedOn: string | null`.
 - Produces: `isHabitEligibleOn(habit, date)` requires date `< archivedOn` when archived.
 - Produces: `getLastEligibleDateForHabit(habit: Pick<ProgressHabit, "archivedOn">, today: Date): Date`.
-- Produces: `computeHabitStability` accepts `archivedOn` on its habit input and anchors completed weeks to the archive week when archived.
+- Produces: `computeHabitStability` accepts `archivedOn` on its habit input and anchors completed weeks at the archive week's Saturday when archived, so the archive week is excluded as the current week and the final fully eligible week remains in the trailing 12-week window.
 
 - [ ] **Step 1: Write failing pure-helper tests**
 
@@ -541,7 +541,7 @@ Import `subDays` from `date-fns` in `habit-progress.ts`.
 
 In `apps/web/src/lib/habit-analytics.ts`:
 - Keep the existing imports (`startOfDay`, `toKey`, `startOfWeek` are already imported); change the `computeHabitStability` input type to `Pick<ProgressHabit, "id" | "createdAt"> & { archivedOn?: string | null }` so existing fixtures without `archivedOn` still type-check.
-- Replace the `currentWeekStart` calculation with:
+- Replace the `currentWeekStart` calculation with the following. Note the anchor is the archive week's Saturday (not the last eligible Friday): the loop already excludes the anchor's week as the current week, so anchoring at `archivedOn` excludes the archive week while still including the final fully eligible week (`archivedOn - 7` through `archivedOn - 1`).
 
 ```ts
 const todayDay = startOfDay(today);
