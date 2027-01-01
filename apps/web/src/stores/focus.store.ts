@@ -8,13 +8,17 @@ import { usePlannerStore } from "@/stores/planner.store";
 interface FocusState {
   activeSession: FocusSession | null;
   pendingSwitchTaskId: string | null;
+  pendingSwitchOpenPomodoro: boolean;
   finishingSessionId: string | null;
   pomodoroDialogOpen: boolean;
   isMutating: boolean;
   initialized: boolean;
   initialize: (session: FocusSession | null) => void;
   reset: () => void;
-  requestStart: (taskId: string) => Promise<void>;
+  requestStart: (
+    taskId: string,
+    options?: { openPomodoro?: boolean },
+  ) => Promise<void>;
   confirmSwitch: () => Promise<void>;
   cancelSwitch: () => void;
   setPomodoroDialogOpen: (open: boolean) => void;
@@ -39,6 +43,7 @@ let focusRequestGeneration = 0;
 const emptyState = {
   activeSession: null,
   pendingSwitchTaskId: null,
+  pendingSwitchOpenPomodoro: false,
   finishingSessionId: null,
   pomodoroDialogOpen: false,
   isMutating: false,
@@ -47,6 +52,7 @@ const emptyState = {
   FocusState,
   | "activeSession"
   | "pendingSwitchTaskId"
+  | "pendingSwitchOpenPomodoro"
   | "finishingSessionId"
   | "pomodoroDialogOpen"
   | "isMutating"
@@ -54,7 +60,10 @@ const emptyState = {
 >;
 
 export const useFocusStore = create<FocusState>()((set, get) => {
-  const startTask = async (taskId: string): Promise<void> => {
+  const startTask = async (
+    taskId: string,
+    openPomodoro = false,
+  ): Promise<void> => {
     if (get().isMutating) return;
     const generation = focusRequestGeneration;
     set({ isMutating: true });
@@ -67,6 +76,8 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       set({
         activeSession: result.session,
         pendingSwitchTaskId: null,
+        pendingSwitchOpenPomodoro: false,
+        pomodoroDialogOpen: openPomodoro,
       });
     } finally {
       if (generation === focusRequestGeneration) {
@@ -92,27 +103,39 @@ export const useFocusStore = create<FocusState>()((set, get) => {
       set({ ...emptyState });
     },
 
-    requestStart: async (taskId) => {
+    requestStart: async (taskId, options) => {
       const active = get().activeSession;
+      const openPomodoro = Boolean(options?.openPomodoro);
       if (
         active &&
         active.status === "running" &&
         active.taskId !== taskId
       ) {
-        set({ pendingSwitchTaskId: taskId });
+        set({
+          pendingSwitchTaskId: taskId,
+          pendingSwitchOpenPomodoro: openPomodoro,
+        });
         return;
       }
-      await startTask(taskId);
+      await startTask(taskId, openPomodoro);
     },
 
     confirmSwitch: async () => {
       const taskId = get().pendingSwitchTaskId;
+      const openPomodoro = get().pendingSwitchOpenPomodoro;
       if (!taskId) return;
-      set({ pendingSwitchTaskId: null });
-      await startTask(taskId);
+      set({
+        pendingSwitchTaskId: null,
+        pendingSwitchOpenPomodoro: false,
+      });
+      await startTask(taskId, openPomodoro);
     },
 
-    cancelSwitch: () => set({ pendingSwitchTaskId: null }),
+    cancelSwitch: () =>
+      set({
+        pendingSwitchTaskId: null,
+        pendingSwitchOpenPomodoro: false,
+      }),
 
     setPomodoroDialogOpen: (open) => set({ pomodoroDialogOpen: open }),
 

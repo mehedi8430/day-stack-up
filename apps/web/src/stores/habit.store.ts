@@ -17,6 +17,19 @@ function completionKey(habitId: string, date: Date): string {
   return `${habitId}__${toKey(date)}`;
 }
 
+function buildCompletionMap(
+  completions: CompletionRow[],
+): Record<string, boolean> {
+  const completionsMap: Record<string, boolean> = {};
+  for (const completion of completions) {
+    completionsMap[`${completion.habit_id}__${completion.date}`] =
+      completion.completed;
+  }
+  return completionsMap;
+}
+
+let completionRequestId = 0;
+
 interface HabitState {
   habits: Habit[];
   completions: Record<string, boolean>;
@@ -37,6 +50,12 @@ interface HabitState {
   reorderHabits: (ids: string[]) => Promise<void>;
   toggleCompletion: (habitId: string, date: Date) => Promise<void>;
   setCompletion: (habitId: string, date: Date, completed: boolean) => Promise<void>;
+  applyLocalCompletion: (
+    habitId: string,
+    date: string,
+    completed: boolean,
+  ) => void;
+  refreshCompletions: () => Promise<void>;
   saveNotes: (habitId: string, notes: string | null) => Promise<void>;
   isCompleted: (habitId: string, date: Date) => boolean;
 }
@@ -47,12 +66,12 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
   initialized: false,
 
   initialize: (habits, completions) => {
-    const completionsMap: Record<string, boolean> = {};
-    for (const c of completions) {
-      const key = `${c.habit_id}__${c.date}`;
-      completionsMap[key] = c.completed;
-    }
-    set({ habits, completions: completionsMap, initialized: true });
+    completionRequestId += 1;
+    set({
+      habits,
+      completions: buildCompletionMap(completions),
+      initialized: true,
+    });
   },
 
   addHabit: async (data) => {
@@ -154,6 +173,7 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
   },
 
   toggleCompletion: async (habitId, date) => {
+    completionRequestId += 1;
     const key = completionKey(habitId, date);
     const prev = get().completions[key];
     set((state) => {
@@ -175,6 +195,7 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
   },
 
   setCompletion: async (habitId, date, completed) => {
+    completionRequestId += 1;
     const key = completionKey(habitId, date);
     const prev = get().completions[key];
     set((state) => {
@@ -193,6 +214,27 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
       });
       throw error;
     }
+  },
+
+  applyLocalCompletion: (habitId, date, completed) => {
+    completionRequestId += 1;
+    set((state) => {
+      const completions = { ...state.completions };
+      const key = `${habitId}__${date}`;
+      if (completed) {
+        completions[key] = true;
+      } else {
+        delete completions[key];
+      }
+      return { completions };
+    });
+  },
+
+  refreshCompletions: async () => {
+    const requestId = ++completionRequestId;
+    const { completions } = await browserApi.habits.getInitialData();
+    if (requestId !== completionRequestId) return;
+    set({ completions: buildCompletionMap(completions) });
   },
 
   isCompleted: (habitId, date) => {

@@ -47,13 +47,24 @@ export function TaskFocusControls({
             : iconClass
         }
         onClick={() =>
-          runPlannerAction(requestStart(task.id), {
-            fallback: "Failed to start work timer",
-          })
+          runPlannerAction(
+            requestStart(task.id, { openPomodoro: task.isDeepWork }),
+            {
+              fallback: "Failed to start work timer",
+            },
+          )
         }
         disabled={isMutating}
-        aria-label="Start work timer"
-        title="Start work timer"
+        aria-label={
+          task.isDeepWork
+            ? "Open Pomodoro for Deep Work task"
+            : "Start work timer"
+        }
+        title={
+          task.isDeepWork
+            ? "Open Pomodoro for Deep Work task"
+            : "Start work timer"
+        }
       >
         <Play className="h-4 w-4" />
         {showLabel && <span className="hidden sm:inline">Focus</span>}
