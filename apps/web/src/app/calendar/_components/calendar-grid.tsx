@@ -15,10 +15,11 @@ import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { HabitForm } from "@/app/calendar/_components/habit-form";
 import { ConfirmDialog } from "@/components/confirm-dialog";
-import type { Habit } from "@/lib/types";
+import { isHabitActive, type Habit } from "@/lib/types";
 import type { CompletionRow } from "@/lib/api/contracts";
 import { toast } from "sonner";
 import { NotesDialog } from "@/app/calendar/_components/notes-dialog";
+import { ArchivedHabitsDialog } from "@/app/calendar/_components/archived-habits-dialog";
 import { CalendarTable } from "@/app/calendar/_components/calendar-table";
 import { CalendarToolbar } from "@/app/calendar/_components/calendar-toolbar";
 import { CalendarProgressBar } from "@/app/calendar/_components/calendar-progress-bar";
@@ -46,6 +47,8 @@ export default function CalendarGrid({
   const toggleCompletion = useHabitStore((s) => s.toggleCompletion);
   const reorderHabits = useHabitStore((s) => s.reorderHabits);
   const deleteHabit = useHabitStore((s) => s.deleteHabit);
+  const archiveHabit = useHabitStore((s) => s.archiveHabit);
+  const restoreHabit = useHabitStore((s) => s.restoreHabit);
 
   React.useEffect(() => {
     if (!initialized) {
@@ -62,6 +65,8 @@ export default function CalendarGrid({
   const [formOpen, setFormOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Habit | null>(null);
   const [toDelete, setToDelete] = React.useState<Habit | null>(null);
+  const [toArchive, setToArchive] = React.useState<Habit | null>(null);
+  const [archivedOpen, setArchivedOpen] = React.useState(false);
   const [notesDialog, setNotesDialog] = React.useState<{
     habit: Habit;
   } | null>(null);
@@ -76,6 +81,14 @@ export default function CalendarGrid({
   const allSortedHabits = React.useMemo(
     () => [...habits].sort((a, b) => a.order - b.order),
     [habits],
+  );
+  const activeHabits = React.useMemo(
+    () => allSortedHabits.filter(isHabitActive),
+    [allSortedHabits],
+  );
+  const archivedHabits = React.useMemo(
+    () => allSortedHabits.filter((habit) => !isHabitActive(habit)),
+    [allSortedHabits],
   );
   const rangeHabits = React.useMemo(
     () =>
@@ -126,6 +139,17 @@ export default function CalendarGrid({
   };
   const openNotes = (habit: Habit) => setNotesDialog({ habit });
 
+  const handleRestore = async (habit: Habit) => {
+    try {
+      await restoreHabit(habit.id);
+      toast.success(`Restored ${habit.name}`);
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to restore habit",
+      );
+    }
+  };
+
   const handlePreviousRange = () => {
     if (view === "month") setCursor((c) => subMonths(c, 1));
     else if (view === "week") setWeekStart((start) => shiftWeek(start, -1));
@@ -156,6 +180,8 @@ export default function CalendarGrid({
           onNext={handleNextRange}
           onReset={handleResetRange}
           onAddHabit={openAdd}
+          archivedCount={archivedHabits.length}
+          onOpenArchived={() => setArchivedOpen(true)}
         />
 
         {rangeHabits.length > 0 && (
@@ -168,7 +194,7 @@ export default function CalendarGrid({
         )}
 
         {rangeHabits.length === 0 ? (
-          <EmptyState hasHabits={allSortedHabits.length > 0} onAdd={openAdd} />
+          <EmptyState hasHabits={activeHabits.length > 0} onAdd={openAdd} />
         ) : (
           <CalendarTable
             days={days}
@@ -180,6 +206,8 @@ export default function CalendarGrid({
             onEdit={openEdit}
             onDelete={setToDelete}
             onOpenNotes={openNotes}
+            onArchive={setToArchive}
+            onRestore={(h) => void handleRestore(h)}
           />
         )}
       </div>
@@ -212,10 +240,45 @@ export default function CalendarGrid({
         }}
       />
 
+      {/* Archive habit confirm dialog */}
+      <ConfirmDialog
+        open={!!toArchive}
+        onOpenChange={(o) => !o && setToArchive(null)}
+        title="Archive habit?"
+        variant="default"
+        confirmLabel="Archive"
+        description={
+          <>
+            <span className="font-semibold">{toArchive?.name}</span> keeps its
+            history and stays visible in previous weeks. It will be hidden
+            starting this week. You can restore it anytime from Archived
+            habits.
+          </>
+        }
+        onConfirm={async () => {
+          if (!toArchive) return;
+          const name = toArchive.name;
+          try {
+            await archiveHabit(toArchive.id);
+            setToArchive(null);
+            toast.success(`Archived ${name}`);
+          } catch (err) {
+            toast.error(
+              err instanceof Error ? err.message : "Failed to archive habit",
+            );
+          }
+        }}
+      />
+
       <NotesDialog
         open={!!notesDialog}
         onOpenChange={(o) => !o && setNotesDialog(null)}
         habit={notesDialog?.habit ?? null}
+      />
+
+      <ArchivedHabitsDialog
+        open={archivedOpen}
+        onOpenChange={setArchivedOpen}
       />
     </TooltipProvider>
   );

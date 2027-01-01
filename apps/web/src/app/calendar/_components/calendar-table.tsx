@@ -18,7 +18,7 @@ import { format, isToday } from "date-fns";
 import { Check } from "lucide-react";
 import { toKey } from "@/lib/date";
 import { cn } from "@/lib/utils";
-import type { Habit } from "@/lib/types";
+import { isHabitActive, type Habit } from "@/lib/types";
 import type { ScheduleTimelines } from "@/types/habit-progress-types";
 import { SortableRow } from "@/app/calendar/_components/sortable-row";
 
@@ -32,6 +32,8 @@ interface CalendarTableProps {
   onEdit: (habit: Habit) => void;
   onDelete: (habit: Habit) => void;
   onOpenNotes: (habit: Habit) => void;
+  onArchive: (habit: Habit) => void;
+  onRestore: (habit: Habit) => void;
 }
 
 export function CalendarTable({
@@ -44,6 +46,8 @@ export function CalendarTable({
   onEdit,
   onDelete,
   onOpenNotes,
+  onArchive,
+  onRestore,
 }: CalendarTableProps) {
   const [isMobile, setIsMobile] = React.useState(false);
 
@@ -58,13 +62,18 @@ export function CalendarTable({
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
 
+  const activeIds = habits.filter(isHabitActive).map((habit) => habit.id);
+
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
-    const ids = habits.map((habit) => habit.id);
-    const oldIndex = ids.indexOf(active.id as string);
-    const newIndex = ids.indexOf(over.id as string);
-    onReorder(arrayMove(ids, oldIndex, newIndex));
+    const activeId = active.id as string;
+    const overId = over.id as string;
+    if (!activeIds.includes(activeId) || !activeIds.includes(overId)) return;
+    const oldIndex = activeIds.indexOf(activeId);
+    const newIndex = activeIds.indexOf(overId);
+    if (oldIndex < 0 || newIndex < 0) return;
+    onReorder(arrayMove(activeIds, oldIndex, newIndex));
   };
 
   const habitCol = isMobile ? 180 : 340;
@@ -116,7 +125,7 @@ export function CalendarTable({
             onDragEnd={handleDragEnd}
           >
             <SortableContext
-              items={habits.map((habit) => habit.id)}
+              items={activeIds}
               strategy={verticalListSortingStrategy}
             >
               {habits.map((habit) => (
@@ -130,6 +139,8 @@ export function CalendarTable({
                   onEdit={onEdit}
                   onDelete={onDelete}
                   onOpenNotes={onOpenNotes}
+                  onArchive={onArchive}
+                  onRestore={onRestore}
                   cols={cols}
                 />
               ))}
