@@ -10,7 +10,7 @@ import {
   computeRangeRate,
 } from "@/lib/habit-progress";
 import { getWeekDays, toKey } from "@/lib/date";
-import type { Habit } from "@/lib/types";
+import { isHabitActive, type Habit } from "@/lib/types";
 import type { HabitScheduleRow } from "@/types/habit-progress-types";
 import { useHabitStore } from "@/stores/habit.store";
 import { GettingStartedChecklist } from "./getting-started-checklist";
@@ -79,6 +79,10 @@ export function HomeDashboard({
       ),
     [initialized, initialHabits, storeHabits],
   );
+  const activeHabits = React.useMemo(
+    () => habits.filter(isHabitActive),
+    [habits],
+  );
   const initialCompletionMap = React.useMemo(
     () => buildCompletionMap(initialCompletions),
     [initialCompletions],
@@ -103,11 +107,18 @@ export function HomeDashboard({
     [initialSchedules],
   );
   const weeklyRate = React.useMemo(
-    () => computeRangeRate(habits, schedules, completedThroughToday, weekDays),
-    [habits, schedules, completedThroughToday, weekDays],
+    () =>
+      computeRangeRate(
+        activeHabits,
+        schedules,
+        completedThroughToday,
+        weekDays,
+      ),
+    [activeHabits, schedules, completedThroughToday, weekDays],
   );
   const completedToday = todayKey
-    ? habits.filter((habit) => completions[`${habit.id}__${todayKey}`]).length
+    ? activeHabits.filter((habit) => completions[`${habit.id}__${todayKey}`])
+        .length
     : 0;
   const percentage =
     weeklyRate.percentage === null ? 0 : Math.round(weeklyRate.percentage);
@@ -131,13 +142,15 @@ export function HomeDashboard({
         now={now}
         percentage={percentage}
         weeklyRate={weeklyRate}
-        habitCount={habits.length}
+        habitCount={activeHabits.length}
       />
       <QuickLinks />
-      {habits.length === 0 && <GettingStartedChecklist userId={userId} />}
+      {activeHabits.length === 0 && (
+        <GettingStartedChecklist userId={userId} />
+      )}
       <TodayCheckIn
         now={now}
-        habits={habits}
+        habits={activeHabits}
         todayKey={todayKey}
         completions={completions}
         completedToday={completedToday}
@@ -145,7 +158,7 @@ export function HomeDashboard({
         onToggleHabit={handleToggle}
       />
       <HabitList
-        habits={habits}
+        habits={activeHabits}
         schedules={schedules}
         completedThroughToday={completedThroughToday}
         weekDays={weekDays}

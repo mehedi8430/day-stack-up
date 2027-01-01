@@ -21,7 +21,10 @@ import { CheckCircle2, Play, X } from "lucide-react";
 import { NewTaskForm } from "@/app/planner/_components/new-task-form";
 import { TaskRow } from "@/app/planner/_components/task-row";
 import { Button } from "@/components/ui/button";
-import { sortPlannerTasks } from "@/lib/planner-utils";
+import {
+  getHabitOptionsForTask,
+  sortPlannerTasks,
+} from "@/lib/planner-utils";
 import { dismissOnboardingPrompt, useOnboardingPrompt } from "@/lib/onboarding";
 import type { Habit } from "@/lib/types";
 import { usePlannerStore } from "@/stores/planner.store";
@@ -38,6 +41,10 @@ export function PlannerTaskManagement({
   const isLoading = usePlannerStore((s) => s.isLoading);
   const reorderTasks = usePlannerStore((s) => s.reorderTasks);
 
+  const activeHabits = React.useMemo(
+    () => getHabitOptionsForTask(habits, null),
+    [habits],
+  );
   const dayTasks = React.useMemo(
     () => sortPlannerTasks(tasks.filter((task) => task.date === selectedDate)),
     [tasks, selectedDate],
@@ -69,7 +76,7 @@ export function PlannerTaskManagement({
 
   return (
     <div className="space-y-6">
-      <NewTaskForm date={selectedDate} habits={habits} />
+      <NewTaskForm date={selectedDate} habits={activeHabits} />
 
       {showFocusHint && (
         <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 px-3 py-3 sm:px-4">

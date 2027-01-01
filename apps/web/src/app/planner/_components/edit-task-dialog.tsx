@@ -12,7 +12,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { getDurationMinutesUpdate } from "@/lib/planner-utils";
+import {
+  getDurationMinutesUpdate,
+  getHabitOptionsForTask,
+} from "@/lib/planner-utils";
 import type { PlannerPriority, PlannerTask } from "@/lib/planner-types";
 import type { Habit } from "@/lib/types";
 import { usePlannerStore } from "@/stores/planner.store";
@@ -27,6 +30,7 @@ function EditTaskForm({
   onCancel: () => void;
 }) {
   const updateTask = usePlannerStore((s) => s.updateTask);
+  const selectableHabits = getHabitOptionsForTask(habits, task.habitId);
   const [title, setTitle] = React.useState(task.title);
   const [startTime, setStartTime] = React.useState(task.startTime ?? "");
   const [duration, setDuration] = React.useState(
@@ -36,7 +40,7 @@ function EditTaskForm({
     task.priority,
   );
   const [habitId, setHabitId] = React.useState(
-    task.habitId && habits.some((habit) => habit.id === task.habitId)
+    task.habitId && selectableHabits.some((h) => h.id === task.habitId)
       ? task.habitId
       : "",
   );
@@ -161,9 +165,10 @@ function EditTaskForm({
           className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
         >
           <option value="">No habit</option>
-          {habits.map((habit) => (
+          {selectableHabits.map((habit) => (
             <option key={habit.id} value={habit.id}>
               {habit.name}
+              {habit.archivedOn ? " (archived)" : ""}
             </option>
           ))}
         </select>

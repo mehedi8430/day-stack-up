@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { toKey } from "@/lib/date";
 import { useHabitStore } from "@/stores/habit.store";
 import type { CompletionRow } from "@/lib/api/contracts";
-import type { Habit } from "@/lib/types";
+import { isHabitActive, type Habit } from "@/lib/types";
 
 function getGreeting(hour: number): string {
   if (hour >= 5 && hour < 12) return "Good morning";
@@ -57,7 +57,15 @@ export function Greeting({
   const habits = useHabitStore((s) => s.habits);
   const completions = useHabitStore((s) => s.completions);
 
-  const activeHabits = initialized ? habits : initialHabits;
+  const sourceHabits = initialized ? habits : initialHabits;
+  const activeHabits = React.useMemo(
+    () => sourceHabits.filter(isHabitActive),
+    [sourceHabits],
+  );
+  const activeIds = React.useMemo(
+    () => new Set(activeHabits.map((habit) => habit.id)),
+    [activeHabits],
+  );
 
   const completedToday = React.useMemo(() => {
     if (!now) return 0;
@@ -71,9 +79,19 @@ export function Greeting({
     }
 
     return initialCompletions.filter(
-      (completion) => completion.date === todayKey && completion.completed,
+      (completion) =>
+        completion.date === todayKey &&
+        completion.completed &&
+        activeIds.has(completion.habit_id),
     ).length;
-  }, [now, initialized, activeHabits, completions, initialCompletions]);
+  }, [
+    now,
+    initialized,
+    activeHabits,
+    activeIds,
+    completions,
+    initialCompletions,
+  ]);
 
   const greeting = now ? getGreeting(now.getHours()) : "Welcome back";
   const dateLabel = now ? format(now, "EEEE, MMMM d") : null;
