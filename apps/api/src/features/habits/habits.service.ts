@@ -8,6 +8,7 @@ import type { AuthenticatedUser } from '../../auth/auth.types.js';
 import {
   WEEKLY_TARGET_ERROR,
   type HabitInitialData,
+  type HabitResult,
   type SuccessResult,
 } from '../../common/api-contracts.js';
 import { PrismaService } from '../../database/prisma.service.js';
@@ -21,11 +22,6 @@ import type { AddHabitDto } from './dto/add-habit.dto.js';
 import type { SetCompletionDto } from './dto/set-completion.dto.js';
 import type { ToggleCompletionDto } from './dto/toggle-completion.dto.js';
 import type { UpdateHabitDto } from './dto/update-habit.dto.js';
-
-type HabitCreateResult = {
-  success: true;
-  habit: ReturnType<typeof mapHabit>;
-};
 
 function isValidWeeklyTarget(value: number): boolean {
   return Number.isInteger(value) && value >= 1 && value <= 7;
@@ -49,7 +45,7 @@ function getCurrentWeekStartUtcDate(date: Date): Date {
 
 @Injectable()
 export class HabitsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async getInitialData(user: AuthenticatedUser): Promise<HabitInitialData> {
     const [habits, completions, schedules] = await Promise.all([
@@ -77,7 +73,7 @@ export class HabitsService {
   async addHabit(
     user: AuthenticatedUser,
     input: AddHabitDto,
-  ): Promise<HabitCreateResult> {
+  ): Promise<HabitResult> {
     if (!isValidWeeklyTarget(input.weeklyTarget)) {
       throw new BadRequestException(WEEKLY_TARGET_ERROR);
     }
@@ -217,14 +213,48 @@ export class HabitsService {
     return { success: true };
   }
 
-  async deleteHabit(
+  async archiveHabit(
     user: AuthenticatedUser,
     id: string,
-  ): Promise<SuccessResult> {
-    await this.prisma.habit.delete({
+  ): Promise<HabitResult> {
+    const existing = await this.prisma.habit.findFirst({
       where: { id, userId: user.id },
     });
-    return { success: true };
+    if (!existing) throw new NotFoundException('Habit not found.');
+    if (existing.archivedOn) return { success: true, habit: mapHabit(existing) };
+    const updated = await this.prisma.habit.update({
+      where: { id, userId: user.id },
+      data: { archivedOn: getCurrentWeekStartUtcDate(new Date()) },
+    });
+    return { success: true, habit: mapHabit(updated) };
+  }
+
+  async restoreHabit(
+    user: AuthenticatedUser,
+    id: string,
+  ): Promise<HabitResult> {
+    return this.prisma.$transaction(
+      async (tx: Prisma.TransactionClient): Promise<HabitResult> => {
+        const existing = await tx.habit.findFirst({
+          where: { id, userId: user.id },
+        });
+        if (!existing) throw new NotFoundException('Habit not found.');
+        if (existing.archivedOn === null) {
+          return { success: true, habit: mapHabit(existing) };
+        }
+        const lastHabit = await tx.habit.findFirst({
+          where: { userId: user.id },
+          orderBy: { sortOrder: 'desc' },
+          select: { sortOrder: true },
+        });
+        const sortOrder = lastHabit ? lastHabit.sortOrder + 1 : 0;
+        const updated = await tx.habit.update({
+          where: { id, userId: user.id },
+          data: { archivedOn: null, sortOrder },
+        });
+        return { success: true, habit: mapHabit(updated) };
+      },
+    );
   }
 
   async reorderHabits(
@@ -270,7 +300,7 @@ export class HabitsService {
     } else if (existing) {
       await this.prisma.completion.update({
         where: { id: existing.id, userId: user.id },
-        data: { completed: true, updatedAt: new Date() },
+        data: { completed: true, source: 'manual', updatedAt: new Date() },
       });
     } else {
       await this.prisma.completion.create({
@@ -279,6 +309,7 @@ export class HabitsService {
           habitId: input.habitId,
           date,
           completed: true,
+          source: 'manual',
         },
       });
     }
@@ -318,7 +349,7 @@ export class HabitsService {
     } else if (existing) {
       await this.prisma.completion.update({
         where: { id: existing.id, userId: user.id },
-        data: { completed: true, updatedAt: new Date() },
+        data: { completed: true, source: 'manual', updatedAt: new Date() },
       });
     } else {
       await this.prisma.completion.create({
@@ -327,6 +358,7 @@ export class HabitsService {
           habitId: input.habitId,
           date,
           completed: true,
+          source: 'manual',
         },
       });
     }

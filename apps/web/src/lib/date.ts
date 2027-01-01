@@ -43,6 +43,10 @@ export function getCurrentWeekStartUtcDate(date: Date): Date {
   );
 }
 
+export function getCurrentWeekStartUtcDateKey(date: Date): string {
+  return getCurrentWeekStartUtcDate(date).toISOString().slice(0, 10);
+}
+
 /** Every calendar day in the Saturday-start week containing `date` (7 days). */
 export function getWeekDays(date: Date): Date[] {
   const { start, end } = getWeek(date);

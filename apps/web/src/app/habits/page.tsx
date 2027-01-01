@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { serverApi } from "@/lib/api/server";
-import { getCategory } from "@/lib/types";
+import { getCategory, isHabitActive } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function HabitsPage() {
@@ -16,6 +16,7 @@ export default async function HabitsPage() {
   const data = await serverApi.habits.getInitialData();
   if (!data.user) notFound();
   const { habits } = data;
+  const activeHabits = habits.filter(isHabitActive);
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-8">
@@ -26,7 +27,7 @@ export default async function HabitsPage() {
         </p>
       </div>
 
-      {habits.length === 0 ? (
+      {activeHabits.length === 0 ? (
         <div className="rounded-lg border bg-card p-12 text-center">
           <p className="text-sm text-muted-foreground">
             No habits yet.{" "}
@@ -42,7 +43,7 @@ export default async function HabitsPage() {
       ) : (
         <>
           <div className="space-y-3 md:hidden">
-            {habits.map((habit) => {
+            {activeHabits.map((habit) => {
               const cat = getCategory(habit.category);
               return (
                 <article
@@ -108,7 +109,7 @@ export default async function HabitsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y">
-                  {habits.map((habit) => {
+                  {activeHabits.map((habit) => {
                     const cat = getCategory(habit.category);
                     return (
                       <tr

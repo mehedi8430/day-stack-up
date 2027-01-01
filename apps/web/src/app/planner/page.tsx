@@ -29,11 +29,15 @@ export default async function PlannerPage({
   const start = format(week.start, "yyyy-MM-dd");
   const end = format(week.end, "yyyy-MM-dd");
 
-  const { tasks } = await serverApi.planner.getTasks(start, end);
+  const [{ tasks }, { habits }] = await Promise.all([
+    serverApi.planner.getTasks(start, end),
+    serverApi.habits.getInitialData(),
+  ]);
 
   return (
     <PlannerManagement
       initialTasks={tasks}
+      habits={habits}
       today={today}
       selectedDate={requestedDate}
       weekStart={start}

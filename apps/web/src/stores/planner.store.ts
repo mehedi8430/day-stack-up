@@ -10,6 +10,11 @@ import type {
   PlannerTask,
   PlannerTaskPatch,
 } from "@/lib/planner-types";
+import {
+  getTaskHabitCompletionEffects,
+  type TaskHabitSnapshot,
+} from "@/lib/task-habit-sync";
+import { useHabitStore } from "@/stores/habit.store";
 
 function genId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -28,12 +33,36 @@ function weekStartOf(date: string): string {
 
 let weekRequestId = 0;
 
+async function syncHabitCompletionsForTaskChange(
+  before: TaskHabitSnapshot | null,
+  after: TaskHabitSnapshot | null,
+  tasksAfter: TaskHabitSnapshot[],
+): Promise<void> {
+  const effects = getTaskHabitCompletionEffects(before, after, tasksAfter);
+  const habitStore = useHabitStore.getState();
+  for (const target of effects.markCompleted) {
+    habitStore.applyLocalCompletion(target.habitId, target.date, true);
+  }
+  for (const target of effects.stopFeeding) {
+    habitStore.applyLocalCompletion(target.habitId, target.date, false);
+  }
+  if (effects.stopFeeding.length > 0) {
+    try {
+      await habitStore.refreshCompletions();
+    } catch {
+      // Keep the optimistic state; the next page load reconciles.
+    }
+  }
+}
+
 interface NewPlannerTaskInput {
   title: string;
   date: string;
   startTime?: string;
   priority: PlannerPriority;
   notes?: string;
+  habitId?: string | null;
+  isDeepWork?: boolean;
 }
 
 interface PlannerTaskUpdates {
@@ -43,6 +72,8 @@ interface PlannerTaskUpdates {
   priority?: PlannerPriority;
   status?: PlannerStatus;
   notes?: string | null;
+  habitId?: string | null;
+  isDeepWork?: boolean;
 }
 
 interface PlannerState {
@@ -169,7 +200,11 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
 
   openEditTask: (id) => set({ editingTaskId: id }),
   closeEditTask: () => set({ editingTaskId: null }),
-  requestDeleteTask: (id) => set({ deletingTaskId: id }),
+  requestDeleteTask: (id) => {
+    const task = get().tasks.find((item) => item.id === id);
+    if (!task || task.status === "done") return;
+    set({ deletingTaskId: id });
+  },
   closeDeleteTask: () => set({ deletingTaskId: null }),
 
   createTask: async (data) => {
@@ -186,6 +221,8 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
       status: "planned",
       notes: data.notes?.trim() || null,
       position: nextPosition(get().tasks, data.date),
+      habitId: data.habitId ?? null,
+      isDeepWork: data.isDeepWork ?? false,
       createdAt: now,
       updatedAt: now,
     };
@@ -208,6 +245,7 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
 
   updateTask: async (id, updates) => {
     const previous = get().tasks;
+    const before = previous.find((task) => task.id === id) ?? null;
     set((state) => ({
       tasks: state.tasks.map((task) =>
         task.id === id ? { ...task, ...updates } : task
@@ -221,6 +259,11 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
           task.id === id ? result.task : task
         ),
       }));
+      await syncHabitCompletionsForTaskChange(
+        before,
+        result.task,
+        get().tasks,
+      );
     } catch (error) {
       set({ tasks: previous });
       throw error;
@@ -229,6 +272,8 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
 
   deleteTask: async (id) => {
     const previous = get().tasks;
+    const before = previous.find((task) => task.id === id) ?? null;
+    if (!before || before.status === "done") return;
     set((state) => ({
       tasks: state.tasks.filter((task) => task.id !== id),
       editingTaskId: state.editingTaskId === id ? null : state.editingTaskId,
@@ -237,6 +282,11 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
 
     try {
       await browserApi.planner.deleteTask(id);
+      await syncHabitCompletionsForTaskChange(
+        before,
+        null,
+        get().tasks,
+      );
     } catch (error) {
       set({ tasks: previous });
       throw error;
@@ -245,6 +295,7 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
 
   moveTaskToDate: async (id, date) => {
     const previous = get().tasks;
+    const before = previous.find((task) => task.id === id) ?? null;
     const position = get().tasks.filter(
       (task) => task.date === date && task.id !== id
     ).length;
@@ -263,6 +314,11 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
           task.id === id ? result.task : task
         ),
       }));
+      await syncHabitCompletionsForTaskChange(
+        before,
+        result.task,
+        get().tasks,
+      );
     } catch (error) {
       set({ tasks: previous });
       throw error;
@@ -312,11 +368,23 @@ export const usePlannerStore = create<PlannerState>()((set, get) => ({
   applyTaskUpdates: (updates) => {
     if (updates.length === 0) return;
     const byId = new Map(updates.map((update) => [update.id, update]));
+    const beforeById = new Map(
+      get().tasks.map((task) => [task.id, task]),
+    );
     set((state) => ({
       tasks: state.tasks.map((task) => {
         const update = byId.get(task.id);
         return update ? { ...task, ...update } : task;
       }),
     }));
+    for (const update of updates) {
+      const before = beforeById.get(update.id) ?? null;
+      const after = get().tasks.find((task) => task.id === update.id) ?? null;
+      void syncHabitCompletionsForTaskChange(
+        before,
+        after,
+        get().tasks,
+      );
+    }
   },
 }));
