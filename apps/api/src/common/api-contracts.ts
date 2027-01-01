@@ -9,6 +9,7 @@ export const TITLE_ERROR = 'Title is required';
 export const PLANNER_TIME_ERROR = 'Start time must be a valid time';
 export const PLANNER_DURATION_ERROR =
   'Time worked must be a positive whole number of minutes';
+export const PLANNER_HABIT_ERROR = 'Habit not found';
 export const SETTINGS_ERROR =
   'Set a daily target from 15 minutes to 24 hours in 15-minute increments, and choose 1–7 workdays per week.';
 export const PROFILE_ERROR =
@@ -189,6 +190,7 @@ export interface HabitDto {
   order: number;
   createdAt: string;
   weeklyTarget: number;
+  archivedOn: string | null;
 }
 
 export interface CompletionRow {
@@ -214,6 +216,11 @@ export interface SuccessResult {
   success: true;
 }
 
+export interface HabitResult {
+  success: true;
+  habit: HabitDto;
+}
+
 export interface PlannerTask {
   id: string;
   userId: string;
@@ -225,6 +232,8 @@ export interface PlannerTask {
   status: PlannerStatus;
   notes: string | null;
   position: number;
+  habitId: string | null;
+  isDeepWork: boolean;
   createdAt: string;
   updatedAt: string;
 }

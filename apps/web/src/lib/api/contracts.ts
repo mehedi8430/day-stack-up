@@ -69,7 +69,11 @@ export interface SuccessResult {
   success: true;
 }
 export type HabitMutationResult = SuccessResult;
-export type HabitCreateResult = { success: true; habit: Habit };
+export interface HabitResult {
+  success: true;
+  habit: Habit;
+}
+export type HabitCreateResult = HabitResult;
 
 export interface PlannerTaskCreateInput {
   title: string;
@@ -77,6 +81,8 @@ export interface PlannerTaskCreateInput {
   startTime?: string;
   priority: PlannerPriority;
   notes?: string;
+  habitId?: string | null;
+  isDeepWork?: boolean;
 }
 export interface PlannerTaskUpdateInput {
   title?: string;
@@ -85,6 +91,8 @@ export interface PlannerTaskUpdateInput {
   priority?: PlannerPriority;
   status?: PlannerStatus;
   notes?: string | null;
+  habitId?: string | null;
+  isDeepWork?: boolean;
 }
 export interface PlannerTaskReorderInput {
   ids: string[];

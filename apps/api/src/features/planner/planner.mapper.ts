@@ -41,6 +41,8 @@ export function mapPlannerTask(task: {
   status: string;
   notes: string | null;
   position: number;
+  habitId: string | null;
+  isDeepWork: boolean;
   createdAt: Date;
   updatedAt: Date;
 }): PlannerTask {
@@ -55,6 +57,8 @@ export function mapPlannerTask(task: {
     status: task.status as PlannerStatus,
     notes: task.notes ?? null,
     position: task.position,
+    habitId: task.habitId ?? null,
+    isDeepWork: task.isDeepWork,
     createdAt: task.createdAt.toISOString(),
     updatedAt: task.updatedAt.toISOString(),
   };

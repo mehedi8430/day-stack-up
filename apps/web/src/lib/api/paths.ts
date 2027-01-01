@@ -44,11 +44,12 @@ export const apiPaths = {
     initialData: "/habits/initial-data",
     create: "/habits",
     update: (id: string) => `/habits/${encodeURIComponent(id)}`,
-    delete: (id: string) => `/habits/${encodeURIComponent(id)}`,
     reorder: "/habits/reorder",
     toggleCompletion: "/habits/completions/toggle",
     setCompletion: "/habits/completions/set",
     saveNotes: (id: string) => `/habits/${encodeURIComponent(id)}/notes`,
+    archive: (id: string) => `/habits/${encodeURIComponent(id)}/archive`,
+    restore: (id: string) => `/habits/${encodeURIComponent(id)}/restore`,
   },
   planner: {
     tasks: (query: DateRangeQuery) => withQuery("/planner/tasks", query),

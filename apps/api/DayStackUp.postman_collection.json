@@ -188,14 +188,6 @@
             "url": "{{baseUrl}}/habits/reorder",
             "description": "Use IDs belonging to your account. Add more IDs to reorder multiple habits."
           }
-        },
-        {
-          "name": "Delete habit",
-          "request": {
-            "method": "DELETE",
-            "url": "{{baseUrl}}/habits/{{habitId}}",
-            "description": "Destructive: deletes the habit identified by habitId."
-          }
         }
       ]
     },

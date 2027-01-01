@@ -17,6 +17,7 @@ export function mapHabit(habit: {
   sortOrder: number;
   createdAt: Date;
   weeklyTarget: number;
+  archivedOn: Date | null;
 }): HabitDto {
   return {
     id: habit.id,
@@ -27,6 +28,7 @@ export function mapHabit(habit: {
     order: habit.sortOrder,
     createdAt: habit.createdAt.toISOString(),
     weeklyTarget: habit.weeklyTarget,
+    archivedOn: habit.archivedOn ? toDateKey(habit.archivedOn) : null,
   };
 }
 

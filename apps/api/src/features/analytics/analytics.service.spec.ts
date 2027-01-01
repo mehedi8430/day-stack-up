@@ -55,6 +55,7 @@ describe('AnalyticsService', () => {
         order: 0,
         createdAt: '2026-01-01T00:00:00.000Z',
         weeklyTarget: 7,
+        archivedOn: null,
       },
     ];
     const completionRows: CompletionRow[] = [
@@ -75,6 +76,8 @@ describe('AnalyticsService', () => {
         status: 'done',
         notes: null,
         position: 0,
+        habitId: null,
+        isDeepWork: false,
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-01T00:00:00.000Z',
       },

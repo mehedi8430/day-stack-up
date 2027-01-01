@@ -4,6 +4,7 @@ import {
   endOfMonth,
   startOfDay,
   startOfMonth,
+  subDays,
 } from "date-fns";
 import { getLevel, getWeek, toKey } from "@/lib/date";
 import type {
@@ -133,28 +134,47 @@ export function getProgressPeriod(
 }
 
 /**
- * A habit is eligible for a calendar date from its creation date onwards.
- * Completion history before creation is not counted; later dates count toward
- * the period goal even while they are still in the future.
+ * A habit is eligible for a calendar date from its creation date onwards,
+ * and only before its archive week's Saturday once archived. Completion
+ * history before creation is not counted; later dates count toward the
+ * period goal even while they are still in the future.
  *
  * Date-only keys are compared on both sides so server and browser renders
  * agree regardless of their timezones.
  */
 export function isHabitEligibleOn(
-  habit: Pick<ProgressHabit, "createdAt">,
+  habit: Pick<ProgressHabit, "createdAt" | "archivedOn">,
   date: Date,
 ): boolean {
+  const dateKey = toKey(date);
   const createdOn = habit.createdAt.slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(createdOn)) return true;
-  return toKey(date) >= createdOn;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(createdOn) && dateKey < createdOn) {
+    return false;
+  }
+  if (habit.archivedOn && dateKey >= habit.archivedOn) return false;
+  return true;
 }
 
 /** A habit appears in a calendar range only if it existed on at least one day in it. */
 export function isHabitEligibleInRange(
-  habit: Pick<ProgressHabit, "createdAt">,
+  habit: Pick<ProgressHabit, "createdAt" | "archivedOn">,
   days: Date[],
 ): boolean {
   return days.some((day) => isHabitEligibleOn(habit, day));
+}
+
+/**
+ * Last calendar day a habit can count completions for: today while active,
+ * or the Friday before the archive week once archived.
+ */
+export function getLastEligibleDateForHabit(
+  habit: Pick<ProgressHabit, "archivedOn">,
+  today: Date,
+): Date {
+  const todayDay = startOfDay(today);
+  const todayKey = toKey(todayDay);
+  if (!habit.archivedOn || habit.archivedOn > todayKey) return todayDay;
+  return subDays(new Date(`${habit.archivedOn}T12:00:00`), 1);
 }
 
 /**
@@ -268,7 +288,10 @@ export function computeRangeRate(
 
 /** Weekly target effective on the first eligible date in a visible range. */
 export function weeklyTargetForRange(
-  habit: Pick<ProgressHabit, "id" | "createdAt" | "weeklyTarget">,
+  habit: Pick<
+    ProgressHabit,
+    "id" | "createdAt" | "weeklyTarget" | "archivedOn"
+  >,
   timelines: ScheduleTimelines,
   days: Date[],
 ): number | null {

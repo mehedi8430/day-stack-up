@@ -9,9 +9,24 @@ import { HabitsService } from './habits.service.js';
 
 const user: AuthenticatedUser = { id: 'user-1', email: 'user@example.com' };
 
+const habitRow = (overrides: Record<string, unknown> = {}) => ({
+  id: 'habit-1',
+  userId: user.id,
+  name: 'Read',
+  goal: '20 pages',
+  notes: null,
+  category: 'health',
+  sortOrder: 0,
+  createdAt: new Date('2026-10-01T00:00:00.000Z'),
+  weeklyTarget: 7,
+  archivedOn: null,
+  ...overrides,
+});
+
 function createPrisma() {
   const tx = {
     habit: {
+      findFirst: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
     },
@@ -28,7 +43,6 @@ function createPrisma() {
       findFirst: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
-      delete: vi.fn(),
     },
     completion: {
       findMany: vi.fn(),
@@ -66,6 +80,7 @@ describe('HabitsService', () => {
         sortOrder: 0,
         createdAt: new Date('2026-11-01T00:00:00.000Z'),
         weeklyTarget: 7,
+        archivedOn: null,
       },
     ]);
     mocks.completion.findMany.mockResolvedValue([
@@ -109,6 +124,7 @@ describe('HabitsService', () => {
           order: 0,
           createdAt: '2026-11-01T00:00:00.000Z',
           weeklyTarget: 7,
+          archivedOn: null,
         },
       ],
       completions: [
@@ -156,6 +172,7 @@ describe('HabitsService', () => {
       sortOrder: 3,
       createdAt: new Date('2026-11-21T00:00:00.000Z'),
       weeklyTarget: 5,
+      archivedOn: null,
     });
     const service = new HabitsService(prisma);
 
@@ -201,8 +218,128 @@ describe('HabitsService', () => {
         order: 3,
         createdAt: '2026-11-21T00:00:00.000Z',
         weeklyTarget: 5,
+        archivedOn: null,
       },
     });
+  });
+
+  it('maps archivedOn as a yyyy-mm-dd date key', async () => {
+    const { prisma, mocks } = createPrisma();
+    mocks.habit.findMany.mockResolvedValue([
+      {
+        id: 'habit-1',
+        name: 'Read',
+        goal: '',
+        notes: null,
+        category: 'health',
+        sortOrder: 0,
+        createdAt: new Date('2026-10-01T00:00:00.000Z'),
+        weeklyTarget: 7,
+        archivedOn: new Date('2026-10-17T00:00:00.000Z'),
+      },
+    ]);
+    mocks.completion.findMany.mockResolvedValue([]);
+    mocks.habitSchedule.findMany.mockResolvedValue([]);
+    const service = new HabitsService(prisma);
+
+    const result = await service.getInitialData(user);
+
+    expect(result.habits[0]).toEqual(
+      expect.objectContaining({ archivedOn: '2026-10-17' }),
+    );
+  });
+
+  it('archives a habit effective from the current UTC week Saturday', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-18T12:00:00.000Z'));
+    const { prisma, mocks } = createPrisma();
+    mocks.habit.findFirst.mockResolvedValue(habitRow());
+    mocks.habit.update.mockResolvedValue(
+      habitRow({ archivedOn: new Date('2026-11-14T00:00:00.000Z') }),
+    );
+    const service = new HabitsService(prisma);
+
+    const result = await service.archiveHabit(user, 'habit-1');
+
+    expect(mocks.habit.findFirst).toHaveBeenCalledWith({
+      where: { id: 'habit-1', userId: user.id },
+    });
+    expect(mocks.habit.update).toHaveBeenCalledWith({
+      where: { id: 'habit-1', userId: user.id },
+      data: { archivedOn: new Date('2026-11-14T00:00:00.000Z') },
+    });
+    expect(result).toEqual({
+      success: true,
+      habit: expect.objectContaining({ archivedOn: '2026-11-14' }),
+    });
+  });
+
+  it('archive is idempotent for an already archived habit', async () => {
+    const { prisma, mocks } = createPrisma();
+    const archived = habitRow({ archivedOn: new Date('2026-11-07T00:00:00.000Z') });
+    mocks.habit.findFirst.mockResolvedValue(archived);
+    const service = new HabitsService(prisma);
+
+    const result = await service.archiveHabit(user, 'habit-1');
+
+    expect(mocks.habit.update).not.toHaveBeenCalled();
+    expect(result.habit.archivedOn).toBe('2026-11-07');
+  });
+
+  it('rejects archiving a missing or foreign habit without updating', async () => {
+    const { prisma, mocks } = createPrisma();
+    mocks.habit.findFirst.mockResolvedValue(null);
+    const service = new HabitsService(prisma);
+
+    await expect(service.archiveHabit(user, 'habit-other')).rejects.toThrow(
+      new NotFoundException('Habit not found.'),
+    );
+    expect(mocks.habit.update).not.toHaveBeenCalled();
+  });
+
+  it('restores a habit with archivedOn cleared and appends order', async () => {
+    const { prisma, tx } = createPrisma();
+    const archived = habitRow({ archivedOn: new Date('2026-11-14T00:00:00.000Z') });
+    tx.habit.findFirst
+      .mockResolvedValueOnce(archived)
+      .mockResolvedValueOnce({ sortOrder: 4 });
+    tx.habit.update.mockResolvedValue(
+      habitRow({ archivedOn: null, sortOrder: 5 }),
+    );
+    const service = new HabitsService(prisma);
+
+    const result = await service.restoreHabit(user, 'habit-1');
+
+    expect(tx.habit.findFirst).toHaveBeenNthCalledWith(1, {
+      where: { id: 'habit-1', userId: user.id },
+    });
+    expect(tx.habit.findFirst).toHaveBeenNthCalledWith(2, {
+      where: { userId: user.id },
+      orderBy: { sortOrder: 'desc' },
+      select: { sortOrder: true },
+    });
+    expect(tx.habit.update).toHaveBeenCalledWith({
+      where: { id: 'habit-1', userId: user.id },
+      data: { archivedOn: null, sortOrder: 5 },
+    });
+    expect(result.habit).toEqual(
+      expect.objectContaining({ archivedOn: null, order: 5 }),
+    );
+  });
+
+  it('restore is idempotent for an active habit and rejects missing habits', async () => {
+    const { prisma, tx } = createPrisma();
+    tx.habit.findFirst.mockResolvedValueOnce(habitRow());
+    const service = new HabitsService(prisma);
+
+    const result = await service.restoreHabit(user, 'habit-1');
+    expect(result.habit.archivedOn).toBe(null);
+    expect(tx.habit.update).not.toHaveBeenCalled();
+
+    tx.habit.findFirst.mockResolvedValueOnce(null);
+    await expect(service.restoreHabit(user, 'habit-other')).rejects.toThrow(
+      new NotFoundException('Habit not found.'),
+    );
   });
 
   it('consolidates the current Saturday–Friday schedule when the target changes', async () => {
@@ -308,6 +445,79 @@ describe('HabitsService', () => {
         habitId: 'habit-1',
         date: new Date('2026-11-21T00:00:00.000Z'),
         completed: true,
+        source: 'manual',
+      },
+    });
+  });
+
+  it('marks an existing incomplete completion as manual when toggled on', async () => {
+    const { prisma, mocks } = createPrisma();
+    mocks.habit.findFirst.mockResolvedValue({ id: 'habit-1' });
+    mocks.completion.findFirst.mockResolvedValue({
+      id: 'completion-1',
+      completed: false,
+    });
+    const service = new HabitsService(prisma);
+
+    await service.toggleCompletion(user, {
+      habitId: 'habit-1',
+      date: '2026-11-21',
+    });
+
+    expect(mocks.completion.update).toHaveBeenCalledWith({
+      where: { id: 'completion-1', userId: user.id },
+      data: {
+        completed: true,
+        source: 'manual',
+        updatedAt: expect.any(Date),
+      },
+    });
+  });
+
+  it('marks a completion created with setCompletion as manual', async () => {
+    const { prisma, mocks } = createPrisma();
+    mocks.habit.findFirst.mockResolvedValue({ id: 'habit-1' });
+    mocks.completion.findFirst.mockResolvedValue(null);
+    const service = new HabitsService(prisma);
+
+    await service.setCompletion(user, {
+      habitId: 'habit-1',
+      date: '2026-11-21',
+      completed: true,
+    });
+
+    expect(mocks.completion.create).toHaveBeenCalledWith({
+      data: {
+        userId: user.id,
+        habitId: 'habit-1',
+        date: new Date('2026-11-21T00:00:00.000Z'),
+        completed: true,
+        source: 'manual',
+      },
+    });
+  });
+
+  it('marks an updated completion in setCompletion as manual', async () => {
+    const { prisma, mocks } = createPrisma();
+    mocks.habit.findFirst.mockResolvedValue({ id: 'habit-1' });
+    mocks.completion.findFirst.mockResolvedValue({
+      id: 'completion-1',
+      completed: true,
+    });
+    const service = new HabitsService(prisma);
+
+    await service.setCompletion(user, {
+      habitId: 'habit-1',
+      date: '2026-11-21',
+      completed: true,
+    });
+
+    expect(mocks.completion.update).toHaveBeenCalledWith({
+      where: { id: 'completion-1', userId: user.id },
+      data: {
+        completed: true,
+        source: 'manual',
+        updatedAt: expect.any(Date),
       },
     });
   });
@@ -373,17 +583,13 @@ describe('HabitsService', () => {
     });
   });
 
-  it('scopes habit deletion, reordering, and notes updates by user', async () => {
+  it('scopes habit reordering and notes updates by user', async () => {
     const { prisma, mocks } = createPrisma();
     const service = new HabitsService(prisma);
 
-    await service.deleteHabit(user, 'habit-1');
     await service.reorderHabits(user, ['habit-1', 'habit-2']);
     await service.saveNotes(user, 'habit-1', 'remember');
 
-    expect(mocks.habit.delete).toHaveBeenCalledWith({
-      where: { id: 'habit-1', userId: user.id },
-    });
     expect(mocks.habit.update).toHaveBeenCalledWith({
       where: { id: 'habit-2', userId: user.id },
       data: { sortOrder: 1 },

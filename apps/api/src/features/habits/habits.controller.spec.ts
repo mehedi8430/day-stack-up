@@ -15,7 +15,8 @@ function createService() {
     getInitialData: vi.fn(),
     addHabit: vi.fn(),
     updateHabit: vi.fn(),
-    deleteHabit: vi.fn(),
+    archiveHabit: vi.fn(),
+    restoreHabit: vi.fn(),
     reorderHabits: vi.fn(),
     toggleCompletion: vi.fn(),
     setCompletion: vi.fn(),
@@ -40,12 +41,14 @@ describe('HabitsController', () => {
 
     await controller.addHabit(user, habitInput);
     await controller.updateHabit(user, 'habit-1', habitInput);
-    await controller.deleteHabit(user, 'habit-1');
     await controller.reorderHabits(user, { ids: ['habit-1'] });
+    await controller.archiveHabit(user, 'habit-1');
+    await controller.restoreHabit(user, 'habit-1');
 
     expect(mocks.addHabit).toHaveBeenCalledWith(user, habitInput);
     expect(mocks.updateHabit).toHaveBeenCalledWith(user, 'habit-1', habitInput);
-    expect(mocks.deleteHabit).toHaveBeenCalledWith(user, 'habit-1');
+    expect(mocks.archiveHabit).toHaveBeenCalledWith(user, 'habit-1');
+    expect(mocks.restoreHabit).toHaveBeenCalledWith(user, 'habit-1');
     expect(mocks.reorderHabits).toHaveBeenCalledWith(user, ['habit-1']);
   });
 

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { PLANNER_DURATION_ERROR } from '../../../common/api-contracts.js';
 import {
+  idSchema,
   nonEmptyTitleSchema,
   plannerPrioritySchema,
   plannerStatusSchema,
@@ -20,6 +21,8 @@ export const updatePlannerTaskSchema = z.object({
   priority: plannerPrioritySchema.optional(),
   status: plannerStatusSchema.optional(),
   notes: z.string().nullable().optional(),
+  habitId: idSchema.nullable().optional(),
+  isDeepWork: z.boolean().optional(),
 });
 
 export type UpdatePlannerTaskDto = z.infer<typeof updatePlannerTaskSchema>;

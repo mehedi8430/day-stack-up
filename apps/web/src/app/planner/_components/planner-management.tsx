@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Clock3 } from "lucide-react";
 import type { PlannerTask } from "@/lib/planner-types";
+import type { Habit } from "@/lib/types";
 import { usePlannerStore } from "@/stores/planner.store";
 import { DeleteTaskDialog } from "./delete-task-dialog";
 import { EditTaskDialog } from "./edit-task-dialog";
@@ -14,6 +15,7 @@ import { WeekStrip } from "./week-strip";
 
 interface PlannerManagementProps {
   initialTasks: PlannerTask[];
+  habits: Habit[];
   today: string;
   selectedDate: string;
   weekStart: string;
@@ -22,6 +24,7 @@ interface PlannerManagementProps {
 
 export function PlannerManagement({
   initialTasks,
+  habits,
   today,
   selectedDate,
   weekStart,
@@ -76,16 +79,14 @@ export function PlannerManagement({
         isWeekStripOpen={showWeekStrip}
         onOpenWeekStrip={() => setShowWeekStrip(true)}
       />
-      {showWeekStrip && (
-        <WeekStrip onClose={() => setShowWeekStrip(false)} />
-      )}
+      {showWeekStrip && <WeekStrip onClose={() => setShowWeekStrip(false)} />}
 
       <div
         id="planner-tasks"
         className="grid scroll-mt-[12.5rem] gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]"
       >
         <PlannerStatsSidebar />
-        <PlannerTaskManagement userId={userId} />
+        <PlannerTaskManagement userId={userId} habits={habits} />
       </div>
 
       <footer className="flex items-center gap-2 rounded-lg bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
@@ -97,7 +98,7 @@ export function PlannerManagement({
       </footer>
 
       <DeleteTaskDialog />
-      <EditTaskDialog />
+      <EditTaskDialog habits={habits} />
       <SwitchFocusDialog />
     </div>
   );

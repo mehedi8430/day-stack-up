@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import type { Habit } from "../lib/types";
-import { toKey } from "../lib/date";
+import { getCurrentWeekStartUtcDateKey, toKey } from "../lib/date";
 import { browserApi } from "@/lib/api/browser";
 import type { CompletionRow } from "@/lib/api/contracts";
 
@@ -16,6 +16,19 @@ function genId(): string {
 function completionKey(habitId: string, date: Date): string {
   return `${habitId}__${toKey(date)}`;
 }
+
+function buildCompletionMap(
+  completions: CompletionRow[],
+): Record<string, boolean> {
+  const completionsMap: Record<string, boolean> = {};
+  for (const completion of completions) {
+    completionsMap[`${completion.habit_id}__${completion.date}`] =
+      completion.completed;
+  }
+  return completionsMap;
+}
+
+let completionRequestId = 0;
 
 interface HabitState {
   habits: Habit[];
@@ -32,10 +45,17 @@ interface HabitState {
     id: string,
     data: { name: string; category: string; goal: string; weeklyTarget: number }
   ) => Promise<void>;
-  deleteHabit: (id: string) => Promise<void>;
+  archiveHabit: (id: string) => Promise<void>;
+  restoreHabit: (id: string) => Promise<void>;
   reorderHabits: (ids: string[]) => Promise<void>;
   toggleCompletion: (habitId: string, date: Date) => Promise<void>;
   setCompletion: (habitId: string, date: Date, completed: boolean) => Promise<void>;
+  applyLocalCompletion: (
+    habitId: string,
+    date: string,
+    completed: boolean,
+  ) => void;
+  refreshCompletions: () => Promise<void>;
   saveNotes: (habitId: string, notes: string | null) => Promise<void>;
   isCompleted: (habitId: string, date: Date) => boolean;
 }
@@ -46,12 +66,12 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
   initialized: false,
 
   initialize: (habits, completions) => {
-    const completionsMap: Record<string, boolean> = {};
-    for (const c of completions) {
-      const key = `${c.habit_id}__${c.date}`;
-      completionsMap[key] = c.completed;
-    }
-    set({ habits, completions: completionsMap, initialized: true });
+    completionRequestId += 1;
+    set({
+      habits,
+      completions: buildCompletionMap(completions),
+      initialized: true,
+    });
   },
 
   addHabit: async (data) => {
@@ -65,6 +85,7 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
       order: get().habits.length,
       createdAt: new Date().toISOString(),
       weeklyTarget: data.weeklyTarget,
+      archivedOn: null,
     };
     set((state) => ({ habits: [...state.habits, newHabit] }));
     try {
@@ -95,27 +116,40 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
     }
   },
 
-  deleteHabit: async (id) => {
+  archiveHabit: async (id) => {
     const prev = get().habits;
-    const prevCompletions = get().completions;
-    set((state) => {
-      const completions = { ...state.completions };
-      for (const key of Object.keys(completions)) {
-        if (key.startsWith(`${id}__`)) {
-          delete completions[key];
-        }
-      }
-      return {
-        habits: state.habits
-          .filter((h) => h.id !== id)
-          .map((h, i) => ({ ...h, order: i })),
-        completions,
-      };
-    });
+    set((state) => ({
+      habits: state.habits.map((h) =>
+        h.id === id
+          ? { ...h, archivedOn: getCurrentWeekStartUtcDateKey(new Date()) }
+          : h
+      ),
+    }));
     try {
-      await browserApi.habits.delete(id);
+      const result = await browserApi.habits.archive(id);
+      set((state) => ({
+        habits: state.habits.map((h) => (h.id === id ? result.habit : h)),
+      }));
     } catch (error) {
-      set({ habits: prev, completions: prevCompletions });
+      set({ habits: prev });
+      throw error;
+    }
+  },
+
+  restoreHabit: async (id) => {
+    const prev = get().habits;
+    set((state) => ({
+      habits: state.habits.map((h) =>
+        h.id === id ? { ...h, archivedOn: null } : h
+      ),
+    }));
+    try {
+      const result = await browserApi.habits.restore(id);
+      set((state) => ({
+        habits: state.habits.map((h) => (h.id === id ? result.habit : h)),
+      }));
+    } catch (error) {
+      set({ habits: prev });
       throw error;
     }
   },
@@ -124,7 +158,10 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
     const prev = get().habits;
     set((state) => ({
       habits: state.habits
-        .map((h) => ({ ...h, order: ids.indexOf(h.id) }))
+        .map((h) => {
+          const index = ids.indexOf(h.id);
+          return index === -1 ? h : { ...h, order: index };
+        })
         .sort((a, b) => a.order - b.order),
     }));
     try {
@@ -136,6 +173,7 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
   },
 
   toggleCompletion: async (habitId, date) => {
+    completionRequestId += 1;
     const key = completionKey(habitId, date);
     const prev = get().completions[key];
     set((state) => {
@@ -157,6 +195,7 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
   },
 
   setCompletion: async (habitId, date, completed) => {
+    completionRequestId += 1;
     const key = completionKey(habitId, date);
     const prev = get().completions[key];
     set((state) => {
@@ -175,6 +214,27 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
       });
       throw error;
     }
+  },
+
+  applyLocalCompletion: (habitId, date, completed) => {
+    completionRequestId += 1;
+    set((state) => {
+      const completions = { ...state.completions };
+      const key = `${habitId}__${date}`;
+      if (completed) {
+        completions[key] = true;
+      } else {
+        delete completions[key];
+      }
+      return { completions };
+    });
+  },
+
+  refreshCompletions: async () => {
+    const requestId = ++completionRequestId;
+    const { completions } = await browserApi.habits.getInitialData();
+    if (requestId !== completionRequestId) return;
+    set({ completions: buildCompletionMap(completions) });
   },
 
   isCompleted: (habitId, date) => {

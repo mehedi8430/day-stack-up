@@ -6,6 +6,7 @@ import type {
   HabitCreateResult,
   HabitInitialData,
   HabitMutationResult,
+  HabitResult,
   HabitUpdateInput,
   SuccessResult,
 } from "../contracts";
@@ -23,8 +24,6 @@ export function createHabitsApi(request: ApiRequest) {
         apiPaths.habits.update(id),
         input,
       ),
-    delete: (id: string) =>
-      request<SuccessResult>("DELETE", apiPaths.habits.delete(id)),
     reorder: (ids: string[]) =>
       request<SuccessResult>("POST", apiPaths.habits.reorder, { ids }),
     toggleCompletion: (input: CompletionToggleInput) =>
@@ -35,5 +34,9 @@ export function createHabitsApi(request: ApiRequest) {
       request<SuccessResult>("PATCH", apiPaths.habits.saveNotes(id), {
         notes,
       }),
+    archive: (id: string) =>
+      request<HabitResult>("POST", apiPaths.habits.archive(id)),
+    restore: (id: string) =>
+      request<HabitResult>("POST", apiPaths.habits.restore(id)),
   };
 }

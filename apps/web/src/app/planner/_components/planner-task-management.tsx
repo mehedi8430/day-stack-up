@@ -21,19 +21,30 @@ import { CheckCircle2, Play, X } from "lucide-react";
 import { NewTaskForm } from "@/app/planner/_components/new-task-form";
 import { TaskRow } from "@/app/planner/_components/task-row";
 import { Button } from "@/components/ui/button";
-import { sortPlannerTasks } from "@/lib/planner-utils";
 import {
-  dismissOnboardingPrompt,
-  useOnboardingPrompt,
-} from "@/lib/onboarding";
+  getHabitOptionsForTask,
+  sortPlannerTasks,
+} from "@/lib/planner-utils";
+import { dismissOnboardingPrompt, useOnboardingPrompt } from "@/lib/onboarding";
+import type { Habit } from "@/lib/types";
 import { usePlannerStore } from "@/stores/planner.store";
 
-export function PlannerTaskManagement({ userId }: { userId: string }) {
+export function PlannerTaskManagement({
+  userId,
+  habits,
+}: {
+  userId: string;
+  habits: Habit[];
+}) {
   const tasks = usePlannerStore((s) => s.tasks);
   const selectedDate = usePlannerStore((s) => s.selectedDate);
   const isLoading = usePlannerStore((s) => s.isLoading);
   const reorderTasks = usePlannerStore((s) => s.reorderTasks);
 
+  const activeHabits = React.useMemo(
+    () => getHabitOptionsForTask(habits, null),
+    [habits],
+  );
   const dayTasks = React.useMemo(
     () => sortPlannerTasks(tasks.filter((task) => task.date === selectedDate)),
     [tasks, selectedDate],
@@ -65,7 +76,7 @@ export function PlannerTaskManagement({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-6">
-      <NewTaskForm date={selectedDate} />
+      <NewTaskForm date={selectedDate} habits={activeHabits} />
 
       {showFocusHint && (
         <div className="flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 px-3 py-3 sm:px-4">
@@ -126,8 +137,8 @@ export function PlannerTaskManagement({ userId }: { userId: string }) {
             <h3 className="font-semibold">Nothing scheduled yet</h3>
             <p className="mt-1 text-sm text-muted-foreground">
               Add a task below, then press the play button on it to start the
-              focus timer. You can switch to a 25/5 or 50/10 Pomodoro cycle
-              from the timer bar.
+              focus timer. You can switch to a 25/5 or 50/10 Pomodoro cycle from
+              the timer bar.
             </p>
           </div>
         ) : (
@@ -143,7 +154,7 @@ export function PlannerTaskManagement({ userId }: { userId: string }) {
               <ul className="space-y-2">
                 {dayTasks.map((task) => (
                   <li key={task.id}>
-                    <TaskRow task={task} />
+                    <TaskRow task={task} habits={habits} />
                   </li>
                 ))}
               </ul>

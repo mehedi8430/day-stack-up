@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { PLANNER_TIME_ERROR } from '../../../common/api-contracts.js';
 import {
   dateStringSchema,
+  idSchema,
   nonEmptyTitleSchema,
   plannerPrioritySchema,
 } from '../../../common/zod-schemas.js';
@@ -16,6 +17,8 @@ export const createPlannerTaskSchema = z.object({
   startTime: plannerTimeSchema.optional(),
   priority: plannerPrioritySchema,
   notes: z.string().optional(),
+  habitId: idSchema.nullable().optional(),
+  isDeepWork: z.boolean().optional(),
 });
 
 export type CreatePlannerTaskDto = z.infer<typeof createPlannerTaskSchema>;

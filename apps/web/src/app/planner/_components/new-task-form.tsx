@@ -7,13 +7,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import type { PlannerPriority } from "@/lib/planner-types";
+import type { Habit } from "@/lib/types";
 import { usePlannerStore } from "@/stores/planner.store";
 
-export function NewTaskForm({ date }: { date: string }) {
+export function NewTaskForm({
+  date,
+  habits,
+}: {
+  date: string;
+  habits: Habit[];
+}) {
   const createTask = usePlannerStore((s) => s.createTask);
   const [title, setTitle] = React.useState("");
   const [startTime, setStartTime] = React.useState("");
   const [priority, setPriority] = React.useState<PlannerPriority>("medium");
+  const [habitId, setHabitId] = React.useState("");
+  const [isDeepWork, setIsDeepWork] = React.useState(false);
   const [notes, setNotes] = React.useState("");
   const [detailsOpen, setDetailsOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
@@ -30,11 +39,15 @@ export function NewTaskForm({ date }: { date: string }) {
         startTime: startTime || undefined,
         priority,
         notes: notes || undefined,
+        habitId: habitId || null,
+        isDeepWork,
       });
       setTitle("");
       setStartTime("");
       setNotes("");
       setPriority("medium");
+      setHabitId("");
+      setIsDeepWork(false);
       setDetailsOpen(false);
       toast.success("Task added to your planner");
     } catch (error) {
@@ -99,9 +112,9 @@ export function NewTaskForm({ date }: { date: string }) {
       </div>
       {detailsOpen && (
         <div className="mt-4 border-t pt-4">
-          <div className="grid w-full gap-4 sm:max-w-sm">
+          <div className="flex w-full flex-col gap-4 sm:max-w-2xl sm:flex-row sm:items-end">
             {/* Priority */}
-            <div className="w-full space-y-2">
+            <div className="w-full space-y-2 sm:w-32 sm:shrink-0">
               <Label htmlFor="task-priority">Priority</Label>
               <select
                 id="task-priority"
@@ -109,6 +122,7 @@ export function NewTaskForm({ date }: { date: string }) {
                 onChange={(event) =>
                   setPriority(event.target.value as PlannerPriority)
                 }
+                disabled={saving}
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <option value="low">Low</option>
@@ -116,6 +130,38 @@ export function NewTaskForm({ date }: { date: string }) {
                 <option value="high">High</option>
               </select>
             </div>
+            {/* Habit */}
+            <div className="w-full min-w-0 flex-1 space-y-2">
+              <Label htmlFor="task-habit">Habit</Label>
+              <select
+                id="task-habit"
+                value={habitId}
+                onChange={(event) => setHabitId(event.target.value)}
+                disabled={saving}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+              >
+                <option value="">No habit</option>
+                {habits.map((habit) => (
+                  <option key={habit.id} value={habit.id}>
+                    {habit.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <label
+              htmlFor="task-deep-work"
+              className="flex h-10 w-fit shrink-0 cursor-pointer items-center gap-2 text-sm"
+            >
+              <input
+                id="task-deep-work"
+                type="checkbox"
+                checked={isDeepWork}
+                onChange={(event) => setIsDeepWork(event.target.checked)}
+                disabled={saving}
+                className="size-4 rounded border-input accent-violet-600"
+              />
+              <span className="font-medium">Deep Work</span>
+            </label>
           </div>
           {/* Notes */}
           <div className="mt-4 space-y-2">

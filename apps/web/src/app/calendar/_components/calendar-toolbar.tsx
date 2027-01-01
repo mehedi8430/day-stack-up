@@ -1,4 +1,10 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import {
+  Archive,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+} from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -13,6 +19,8 @@ interface CalendarToolbarProps {
   onNext: () => void;
   onReset: () => void;
   onAddHabit: () => void;
+  archivedCount: number;
+  onOpenArchived: () => void;
 }
 
 export function CalendarToolbar({
@@ -24,6 +32,8 @@ export function CalendarToolbar({
   onNext,
   onReset,
   onAddHabit,
+  archivedCount,
+  onOpenArchived,
 }: CalendarToolbarProps) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
@@ -72,6 +82,21 @@ export function CalendarToolbar({
             <span className="hidden sm:inline">Daily Planner</span>
           </Button>
         </Link>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onOpenArchived}
+          className="gap-2 px-2.5 sm:px-4"
+          aria-label="Archived habits"
+        >
+          <Archive className="h-4 w-4" />
+          <span className="hidden sm:inline">Archived</span>
+          {archivedCount > 0 && (
+            <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold leading-none text-muted-foreground">
+              {archivedCount}
+            </span>
+          )}
+        </Button>
         <Button variant={"outline"} onClick={onAddHabit} className="gap-2 px-2.5 sm:px-4 hover:bg-gray-300 hover:text-gray-800">
           <Plus className="h-4 w-4" />{" "}
           <span className="hidden sm:inline">Add Habit</span>

@@ -68,6 +68,12 @@ apiTest('GET /habits/initial-data returns the client data shape', async (context
   assert.ok(Array.isArray(body.schedules));
 
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/;
+  for (const habit of body.habits) {
+    assert.ok(
+      habit.archivedOn === null ||
+        (typeof habit.archivedOn === 'string' && dateOnly.test(habit.archivedOn)),
+    );
+  }
   for (const completion of body.completions) {
     assert.match(completion.date, dateOnly);
     assert.equal(typeof completion.completed, "boolean");

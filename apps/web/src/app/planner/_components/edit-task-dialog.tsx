@@ -12,18 +12,25 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { getDurationMinutesUpdate } from "@/lib/planner-utils";
+import {
+  getDurationMinutesUpdate,
+  getHabitOptionsForTask,
+} from "@/lib/planner-utils";
 import type { PlannerPriority, PlannerTask } from "@/lib/planner-types";
+import type { Habit } from "@/lib/types";
 import { usePlannerStore } from "@/stores/planner.store";
 
 function EditTaskForm({
   task,
+  habits,
   onCancel,
 }: {
   task: PlannerTask;
+  habits: Habit[];
   onCancel: () => void;
 }) {
   const updateTask = usePlannerStore((s) => s.updateTask);
+  const selectableHabits = getHabitOptionsForTask(habits, task.habitId);
   const [title, setTitle] = React.useState(task.title);
   const [startTime, setStartTime] = React.useState(task.startTime ?? "");
   const [duration, setDuration] = React.useState(
@@ -32,6 +39,12 @@ function EditTaskForm({
   const [priority, setPriority] = React.useState<PlannerPriority>(
     task.priority,
   );
+  const [habitId, setHabitId] = React.useState(
+    task.habitId && selectableHabits.some((h) => h.id === task.habitId)
+      ? task.habitId
+      : "",
+  );
+  const [isDeepWork, setIsDeepWork] = React.useState(task.isDeepWork);
   const [notes, setNotes] = React.useState(task.notes ?? "");
   const [saving, setSaving] = React.useState(false);
   const initialDuration = React.useRef(task.durationMinutes);
@@ -54,6 +67,8 @@ function EditTaskForm({
           : { durationMinutes: durationUpdate }),
         priority,
         notes: notes || null,
+        habitId: habitId || null,
+        isDeepWork,
       });
       setSaving(false);
       onCancel();
@@ -106,21 +121,56 @@ function EditTaskForm({
         Only time recorded here counts toward your work goals. Once time is
         logged, this task cannot be moved to another day.
       </p>
-      {/* priority */}
+      <div className="flex items-end gap-4">
+        {/* priority */}
+        <div className="min-w-0 flex-1 space-y-2">
+          <Label htmlFor="edit-priority">Priority</Label>
+          <select
+            id="edit-priority"
+            value={priority}
+            onChange={(event) =>
+              setPriority(event.target.value as PlannerPriority)
+            }
+            disabled={saving}
+            className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </div>
+        <label
+          htmlFor="edit-deep-work"
+          className="flex h-10 shrink-0 cursor-pointer items-center gap-2 text-sm"
+        >
+          <input
+            id="edit-deep-work"
+            type="checkbox"
+            checked={isDeepWork}
+            onChange={(event) => setIsDeepWork(event.target.checked)}
+            disabled={saving}
+            className="size-4 rounded border-input accent-violet-600"
+          />
+          <span className="font-medium">Deep Work</span>
+        </label>
+      </div>
+      {/* habit */}
       <div className="space-y-2">
-        <Label htmlFor="edit-priority">Priority</Label>
+        <Label htmlFor="edit-habit">Habit</Label>
         <select
-          id="edit-priority"
-          value={priority}
-          onChange={(event) =>
-            setPriority(event.target.value as PlannerPriority)
-          }
+          id="edit-habit"
+          value={habitId}
+          onChange={(event) => setHabitId(event.target.value)}
           disabled={saving}
           className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
         >
-          <option value="low">Low</option>
-          <option value="medium">Medium</option>
-          <option value="high">High</option>
+          <option value="">No habit</option>
+          {selectableHabits.map((habit) => (
+            <option key={habit.id} value={habit.id}>
+              {habit.name}
+              {habit.archivedOn ? " (archived)" : ""}
+            </option>
+          ))}
         </select>
       </div>
       {/* notes */}
@@ -152,7 +202,7 @@ function EditTaskForm({
   );
 }
 
-export function EditTaskDialog() {
+export function EditTaskDialog({ habits }: { habits: Habit[] }) {
   const task = usePlannerStore(
     (s) => s.tasks.find((item) => item.id === s.editingTaskId) ?? null,
   );
@@ -170,7 +220,12 @@ export function EditTaskDialog() {
           <DialogTitle>Edit task</DialogTitle>
         </DialogHeader>
         {task && (
-          <EditTaskForm key={task.id} task={task} onCancel={closeEditTask} />
+          <EditTaskForm
+            key={task.id}
+            task={task}
+            habits={habits}
+            onCancel={closeEditTask}
+          />
         )}
       </DialogContent>
     </Dialog>

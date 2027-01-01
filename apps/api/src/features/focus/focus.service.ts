@@ -23,6 +23,10 @@ import {
 } from './focus-accounting.js';
 import { mapFocusSession } from './focus.mapper.js';
 import {
+  syncHabitCompletionsForTaskChange,
+  taskHabitSelect,
+} from '../planner/task-habit-sync.js';
+import {
   getPomodoroBreakPhase,
   getPomodoroRemainingSeconds,
 } from './focus-timer.js';
@@ -65,10 +69,10 @@ async function pauseSession(
   const sync = await syncTrackedTime(tx, session, elapsedSeconds, now);
   const pomodoroRemainingSeconds = session.pomodoroEnabled
     ? getPomodoroRemainingSeconds(
-        session.pomodoroPhaseEndsAt?.toISOString() ?? null,
-        session.pomodoroRemainingSeconds,
-        now.getTime(),
-      )
+      session.pomodoroPhaseEndsAt?.toISOString() ?? null,
+      session.pomodoroRemainingSeconds,
+      now.getTime(),
+    )
     : session.pomodoroRemainingSeconds;
 
   const updated = await tx.focusSession.update({
@@ -179,7 +183,7 @@ async function pauseRunningSessions(
 
 @Injectable()
 export class FocusService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async getActiveSession(user: AuthenticatedUser): Promise<FocusActiveResult> {
     const running = await this.prisma.focusSession.findFirst({
@@ -251,12 +255,12 @@ export class FocusService {
                 segmentStartedAt: now,
                 ...(resumePomodoro
                   ? {
-                      pomodoroPhase: 'focus' as const,
-                      pomodoroPhaseEndsAt: new Date(
-                        now.getTime() + remainingSeconds * 1000,
-                      ),
-                      pomodoroRemainingSeconds: null,
-                    }
+                    pomodoroPhase: 'focus' as const,
+                    pomodoroPhaseEndsAt: new Date(
+                      now.getTime() + remainingSeconds * 1000,
+                    ),
+                    pomodoroRemainingSeconds: null,
+                  }
                   : {}),
                 updatedAt: now,
               },
@@ -658,10 +662,21 @@ export class FocusService {
             return { session, taskUpdates: [] };
           }
 
-          await tx.dailyPlannerTask.update({
+          const before = await tx.dailyPlannerTask.findFirst({
+            where: { id: session.taskId, userId: user.id },
+            select: taskHabitSelect,
+          });
+          const updatedTask = await tx.dailyPlannerTask.update({
             where: { id: session.taskId, userId: user.id },
             data: { status: 'done', updatedAt: now },
+            select: taskHabitSelect,
           });
+          await syncHabitCompletionsForTaskChange(
+            tx,
+            user.id,
+            before,
+            updatedTask,
+          );
           return {
             session,
             taskUpdates: [{ id: session.taskId, status: 'done' }],
@@ -704,10 +719,21 @@ export class FocusService {
         });
 
         if (markTaskDone) {
-          await tx.dailyPlannerTask.update({
+          const before = await tx.dailyPlannerTask.findFirst({
+            where: { id: session.taskId, userId: user.id },
+            select: taskHabitSelect,
+          });
+          const updatedTask = await tx.dailyPlannerTask.update({
             where: { id: session.taskId, userId: user.id },
             data: { status: 'done', updatedAt: now },
+            select: taskHabitSelect,
           });
+          await syncHabitCompletionsForTaskChange(
+            tx,
+            user.id,
+            before,
+            updatedTask,
+          );
           mergeTaskUpdate(taskUpdates, {
             id: session.taskId,
             status: 'done' as const,

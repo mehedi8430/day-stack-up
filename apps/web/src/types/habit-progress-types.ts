@@ -7,6 +7,8 @@ export interface ProgressHabit {
   name: string;
   category: string;
   createdAt: string;
+  /** Date-only key of the archive week's Saturday, or null while active. */
+  archivedOn: string | null;
   /** Days per week this habit targets (1-7). 7 = every day. */
   weeklyTarget: number;
 }

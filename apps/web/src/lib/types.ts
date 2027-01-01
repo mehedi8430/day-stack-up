@@ -8,6 +8,11 @@ export interface Habit {
   createdAt: string; // ISO date
   /** Days per week this habit targets (1-7). 7 = every day. */
   weeklyTarget: number;
+  archivedOn: string | null;
+}
+
+export function isHabitActive(habit: Pick<Habit, "archivedOn">): boolean {
+  return habit.archivedOn === null;
 }
 
 export type MilestoneStatus = "planned" | "in_progress" | "done" | "skipped";
