@@ -190,6 +190,7 @@ export interface HabitDto {
   order: number;
   createdAt: string;
   weeklyTarget: number;
+  archivedOn: string | null;
 }
 
 export interface CompletionRow {

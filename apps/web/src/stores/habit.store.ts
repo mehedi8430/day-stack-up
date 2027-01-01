@@ -65,6 +65,7 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
       order: get().habits.length,
       createdAt: new Date().toISOString(),
       weeklyTarget: data.weeklyTarget,
+      archivedOn: null,
     };
     set((state) => ({ habits: [...state.habits, newHabit] }));
     try {

@@ -66,6 +66,7 @@ describe('HabitsService', () => {
         sortOrder: 0,
         createdAt: new Date('2026-11-01T00:00:00.000Z'),
         weeklyTarget: 7,
+        archivedOn: null,
       },
     ]);
     mocks.completion.findMany.mockResolvedValue([
@@ -109,6 +110,7 @@ describe('HabitsService', () => {
           order: 0,
           createdAt: '2026-11-01T00:00:00.000Z',
           weeklyTarget: 7,
+          archivedOn: null,
         },
       ],
       completions: [
@@ -156,6 +158,7 @@ describe('HabitsService', () => {
       sortOrder: 3,
       createdAt: new Date('2026-11-21T00:00:00.000Z'),
       weeklyTarget: 5,
+      archivedOn: null,
     });
     const service = new HabitsService(prisma);
 
@@ -201,8 +204,35 @@ describe('HabitsService', () => {
         order: 3,
         createdAt: '2026-11-21T00:00:00.000Z',
         weeklyTarget: 5,
+        archivedOn: null,
       },
     });
+  });
+
+  it('maps archivedOn as a yyyy-mm-dd date key', async () => {
+    const { prisma, mocks } = createPrisma();
+    mocks.habit.findMany.mockResolvedValue([
+      {
+        id: 'habit-1',
+        name: 'Read',
+        goal: '',
+        notes: null,
+        category: 'health',
+        sortOrder: 0,
+        createdAt: new Date('2026-10-01T00:00:00.000Z'),
+        weeklyTarget: 7,
+        archivedOn: new Date('2026-10-17T00:00:00.000Z'),
+      },
+    ]);
+    mocks.completion.findMany.mockResolvedValue([]);
+    mocks.habitSchedule.findMany.mockResolvedValue([]);
+    const service = new HabitsService(prisma);
+
+    const result = await service.getInitialData(user);
+
+    expect(result.habits[0]).toEqual(
+      expect.objectContaining({ archivedOn: '2026-10-17' }),
+    );
   });
 
   it('consolidates the current Saturday–Friday schedule when the target changes', async () => {
