@@ -11,6 +11,10 @@ export interface Habit {
   archivedOn: string | null;
 }
 
+export function isHabitActive(habit: Pick<Habit, "archivedOn">): boolean {
+  return habit.archivedOn === null;
+}
+
 export type MilestoneStatus = "planned" | "in_progress" | "done" | "skipped";
 
 export interface HabitMilestone {

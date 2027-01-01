@@ -6,6 +6,7 @@ import type {
   HabitCreateResult,
   HabitInitialData,
   HabitMutationResult,
+  HabitResult,
   HabitUpdateInput,
   SuccessResult,
 } from "../contracts";
@@ -35,5 +36,9 @@ export function createHabitsApi(request: ApiRequest) {
       request<SuccessResult>("PATCH", apiPaths.habits.saveNotes(id), {
         notes,
       }),
+    archive: (id: string) =>
+      request<HabitResult>("POST", apiPaths.habits.archive(id)),
+    restore: (id: string) =>
+      request<HabitResult>("POST", apiPaths.habits.restore(id)),
   };
 }

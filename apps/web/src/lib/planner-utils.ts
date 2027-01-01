@@ -1,4 +1,5 @@
 import type { PlannerTask } from "./planner-types";
+import type { Habit } from "./types";
 
 /**
  * Converts a planner "HH:mm" value into a Date anchored at 1970-01-01 UTC.
@@ -77,4 +78,13 @@ export function formatDuration(minutes: number): string {
   if (remainingMinutes === 0) return hourLabel;
 
   return `${hourLabel} ${remainingMinutes} min`;
+}
+
+export function getHabitOptionsForTask(
+  habits: Habit[],
+  currentHabitId: string | null,
+): Habit[] {
+  return habits.filter(
+    (habit) => habit.archivedOn === null || habit.id === currentHabitId,
+  );
 }

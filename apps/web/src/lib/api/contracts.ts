@@ -69,7 +69,11 @@ export interface SuccessResult {
   success: true;
 }
 export type HabitMutationResult = SuccessResult;
-export type HabitCreateResult = { success: true; habit: Habit };
+export interface HabitResult {
+  success: true;
+  habit: Habit;
+}
+export type HabitCreateResult = HabitResult;
 
 export interface PlannerTaskCreateInput {
   title: string;

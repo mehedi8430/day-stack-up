@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import type { Habit } from "../lib/types";
-import { toKey } from "../lib/date";
+import { getCurrentWeekStartUtcDateKey, toKey } from "../lib/date";
 import { browserApi } from "@/lib/api/browser";
 import type { CompletionRow } from "@/lib/api/contracts";
 
@@ -33,6 +33,8 @@ interface HabitState {
     data: { name: string; category: string; goal: string; weeklyTarget: number }
   ) => Promise<void>;
   deleteHabit: (id: string) => Promise<void>;
+  archiveHabit: (id: string) => Promise<void>;
+  restoreHabit: (id: string) => Promise<void>;
   reorderHabits: (ids: string[]) => Promise<void>;
   toggleCompletion: (habitId: string, date: Date) => Promise<void>;
   setCompletion: (habitId: string, date: Date, completed: boolean) => Promise<void>;
@@ -121,11 +123,52 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
     }
   },
 
+  archiveHabit: async (id) => {
+    const prev = get().habits;
+    set((state) => ({
+      habits: state.habits.map((h) =>
+        h.id === id
+          ? { ...h, archivedOn: getCurrentWeekStartUtcDateKey(new Date()) }
+          : h
+      ),
+    }));
+    try {
+      const result = await browserApi.habits.archive(id);
+      set((state) => ({
+        habits: state.habits.map((h) => (h.id === id ? result.habit : h)),
+      }));
+    } catch (error) {
+      set({ habits: prev });
+      throw error;
+    }
+  },
+
+  restoreHabit: async (id) => {
+    const prev = get().habits;
+    set((state) => ({
+      habits: state.habits.map((h) =>
+        h.id === id ? { ...h, archivedOn: null } : h
+      ),
+    }));
+    try {
+      const result = await browserApi.habits.restore(id);
+      set((state) => ({
+        habits: state.habits.map((h) => (h.id === id ? result.habit : h)),
+      }));
+    } catch (error) {
+      set({ habits: prev });
+      throw error;
+    }
+  },
+
   reorderHabits: async (ids) => {
     const prev = get().habits;
     set((state) => ({
       habits: state.habits
-        .map((h) => ({ ...h, order: ids.indexOf(h.id) }))
+        .map((h) => {
+          const index = ids.indexOf(h.id);
+          return index === -1 ? h : { ...h, order: index };
+        })
         .sort((a, b) => a.order - b.order),
     }));
     try {

@@ -48,6 +48,8 @@ test("api-client builds the endpoint paths used by every feature", () => {
     apiPaths.habits.saveNotes("habit-1"),
     "/habits/habit-1/notes",
   );
+  assert.equal(apiPaths.habits.archive("habit 1"), "/habits/habit%201/archive");
+  assert.equal(apiPaths.habits.restore("habit 1"), "/habits/habit%201/restore");
   assert.equal(
     apiPaths.planner.tasks({
       from: "2026-01-01",
@@ -98,6 +100,8 @@ test("createApiClient forwards the bearer token and JSON body", async () => {
   });
 
   assert.equal(typeof client.habits.getInitialData, "function");
+  assert.equal(typeof client.habits.archive, "function");
+  assert.equal(typeof client.habits.restore, "function");
   assert.equal(typeof client.focus.getActive, "function");
   assert.equal(typeof client.planner.getTasks, "function");
   assert.equal(typeof client.milestones.getForHabit, "function");

@@ -47,6 +47,7 @@ const {
   getWeekChunks,
   getWeekDays,
   getCurrentWeekStartUtcDate,
+  getCurrentWeekStartUtcDateKey,
   shiftWeek,
   toKey,
 } = await import("../src/lib/date.ts");
@@ -203,6 +204,17 @@ test("weekly target changes begin at the current Saturday UTC", () => {
   assert.equal(key(getCurrentWeekStartUtcDate(date(2026, 11, 7))), "2026-11-07");
   assert.equal(key(getCurrentWeekStartUtcDate(date(2026, 11, 13))), "2026-11-07");
   assert.equal(key(getCurrentWeekStartUtcDate(date(2026, 11, 14))), "2026-11-14");
+});
+
+test("UTC week key formats the archive-effective Saturday", () => {
+  assert.equal(
+    getCurrentWeekStartUtcDateKey(new Date("2026-11-18T12:00:00.000Z")),
+    "2026-11-14",
+  );
+  assert.equal(
+    getCurrentWeekStartUtcDateKey(new Date("2026-11-14T00:00:00.000Z")),
+    "2026-11-14",
+  );
 });
 
 test("consecutive weeks tile the timeline without gaps", () => {
