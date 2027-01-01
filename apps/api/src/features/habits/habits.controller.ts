@@ -1,7 +1,6 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
   Param,
   Patch,
@@ -86,14 +85,6 @@ export class HabitsController {
     @Param('id', { schema: idSchema }) id: string,
   ): Promise<HabitResult> {
     return this.habitsService.restoreHabit(user, id);
-  }
-
-  @Delete(':id')
-  deleteHabit(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('id', { schema: idSchema }) id: string,
-  ): Promise<SuccessResult> {
-    return this.habitsService.deleteHabit(user, id);
   }
 
   @Post('reorder')

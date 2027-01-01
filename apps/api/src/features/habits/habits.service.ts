@@ -257,16 +257,6 @@ export class HabitsService {
     );
   }
 
-  async deleteHabit(
-    user: AuthenticatedUser,
-    id: string,
-  ): Promise<SuccessResult> {
-    await this.prisma.habit.delete({
-      where: { id, userId: user.id },
-    });
-    return { success: true };
-  }
-
   async reorderHabits(
     user: AuthenticatedUser,
     ids: string[],

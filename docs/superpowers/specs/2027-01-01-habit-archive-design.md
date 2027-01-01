@@ -1,17 +1,23 @@
 # Habit Archive — Design
 
 **Date:** 2027-01-01
-**Status:** Approved
+**Status:** Approved (updated by the same-day deletion-removal follow-up)
+
+> **Follow-up update:** after the archive feature shipped, the user decided
+> habits can no longer be permanently deleted. Archive/restore is now the only
+> habit lifecycle flow; the `DELETE /habits/:id` endpoint, web client/store
+> method, and all Delete UI were removed. The archive/restore semantics below
+> are otherwise unchanged.
 
 ## Intent
 
 Users adjust their habits over time (for example at the new year): some habits
-stop being relevant, others are added. Today the only way to stop tracking a
-habit is **Delete**, which permanently cascades away all of its completions,
-schedule history, and topics. The user wants to keep that history, hide the
-habit from active tracking starting with the week it is archived, keep it
-visible in past calendar weeks, and be able to see archived habits and restore
-them later.
+stop being relevant, others are added. The way to stop tracking a habit is
+**Archive**, which preserves all of its completions, schedule history, and
+topics while hiding the habit from active tracking starting with the week it is
+archived. Archived habits stay visible in past calendar weeks and can be
+reviewed and restored later. Permanent deletion is no longer exposed anywhere
+in the product; account deletion and database-level cascades remain as-is.
 
 ## Goals
 
@@ -23,9 +29,11 @@ them later.
   calendar checkboxes, no target share, no active-habit counts.
 - All weeks **before** the archive week continue to show the archived habit in
   the calendar with its usable history and correct progress/analytics.
-- Provide an **Archived habits** list on the calendar page with **Restore** and
-  permanent **Delete** actions.
-- Keep permanent Delete available for both active and archived habits.
+- Provide an **Archived habits** list on the calendar page with a **Restore**
+  action.
+- Remove permanent habit deletion end-to-end — API route/service, web path
+  helper/client method/store action, and every Delete button/menu/dialog — so
+  archive/restore is the only habit lifecycle exit.
 
 ## Non-goals
 
@@ -36,7 +44,10 @@ them later.
 - Automatic archive after inactivity, archive reminders, or archive schedules.
 - Editing an archived habit while it is archived (restore first, then edit).
 - New analytics charts or screens dedicated to archived habits.
-- Changing how permanent Delete works (it still cascades and warns).
+- Reintroducing a permanent-delete path or delete confirmation for habits;
+  archive/restore replaces deletion rather than warning before it.
+- Removing Prisma relation cascades, FK behavior, or account-deletion handling;
+  this follow-up needs no migration and does not edit the schema relations.
 
 ## Anti-goals
 
@@ -52,6 +63,9 @@ them later.
 - Restoring a habit restoring stale eligibility in the archive week beyond what
   the user expects: restore removes the archive marker entirely, making the
   habit active again with all history visible.
+- Any reachable permanent-delete action or endpoint for habits, including from
+  the archived list or either row menu; deletion is not offered as an
+  alternative to archive.
 
 ## Decisions
 
@@ -61,6 +75,12 @@ Confirmed by the user:
 - Hidden starting the archived date's week; all previous weeks still show the
   habit in the calendar.
 - An archived habits list must be available.
+- **Permanent habit deletion is removed entirely (same-day follow-up).** There
+  is no `DELETE /habits/:id` endpoint, no web `habits.delete`/`deleteHabit`
+  client or store action, and no Delete menu item, button, or confirmation
+  dialog. Archive is the only lifecycle exit and restore is the only way back.
+  Database cascades and account deletion are intentionally left untouched, and
+  no migration is required.
 
 Proposed (my calls, open to correction):
 
@@ -72,7 +92,7 @@ Proposed (my calls, open to correction):
   separate archived flag or deleted state.
 - **The Archived habits list lives on the calendar page**, opened from a toolbar
   button showing the archived count. Calendar is the habit management surface
-  where create/edit/delete live.
+  where create/edit/archive/restore live.
 - **Archiving uses a confirmation dialog** explaining that history is kept, the
   habit is hidden starting this week, and it can be restored. Restore happens
   immediately with a toast.
@@ -98,8 +118,10 @@ Migration is a new Prisma migration; existing migrations are not edited.
 | `archived_on` | `date`, nullable | Null = active. Non-null = Saturday `yyyy-mm-dd` starting the hidden archive week. No default, no backfill (existing habits stay active). |
 
 Prisma adds `archivedOn DateTime? @map("archived_on") @db.Date` to `Habit`. No
-related rows are deleted or updated by archive. Existing cascades on permanent
-Delete stay unchanged.
+related rows are deleted or updated by archive. The Prisma relation cascades and
+database-level FK behavior stay unchanged (they still apply if a habit row is
+removed directly, for example through account deletion), but the application no
+longer exposes any habit-delete endpoint or UI action.
 
 ## Effective eligibility
 
@@ -142,12 +164,14 @@ Consequences across the existing progress helpers (they all already check
     days stay toggleable.
   - Archived rows cannot be dragged/reordered. Active reordering ignores
     archived habits and leaves their stored order untouched.
-  - Row action menu for active habits adds **Archive**; archived rows show
-    **Restore** and **Delete** only.
+  - Row action menu for active habits contains Edit, Notes, Milestones, and
+    **Archive**; archived rows show **Restore** only. Neither menu has a Delete
+    item.
   - Toolbar gets an **Archived habits** button with the archived count. It opens
     a dialog listing archived habits (name, category, "Archived week of …"
-    label, Restore button, permanent Delete with confirmation). Empty state when
-    none. Store updates reflect immediately.
+    label, and a Restore button per row). Empty state when none. Store updates
+    reflect immediately. The dialog has no delete control or permanent-delete
+    confirmation.
 - **Home dashboard** (`/`): filters to active habits for the greeting progress
   label, Today check-in, Your habits list, weekly progress rate, and habit
   count. If only archived habits exist, home behaves as having no active habits
@@ -205,7 +229,9 @@ Follow the existing content archive/restore pattern:
     reorder).
 - Validation uses the existing `idSchema` param pipe and guard/middleware
   conventions. No request body is required.
-- Permanent `DELETE /habits/:id` behavior is unchanged.
+- There is **no** `DELETE /habits/:id` endpoint: the route and service method
+  were removed. Archive/restore are the only habit lifecycle endpoints, and
+  account deletion/database cascades are unaffected.
 
 ### Web API client and store
 
@@ -216,6 +242,8 @@ Follow the existing content archive/restore pattern:
   actions with rollback and error rethrow, matching existing actions. The
   server response replaces the optimistic habit so the stored `archivedOn`
   matches the server's effective week and restore order.
+- The former `apiPaths.habits.delete` path, `habits.delete` client method, and
+  `deleteHabit` store action are removed; no web code issues a habit DELETE.
 - Existing `addHabit` creates with `archivedOn: null`; `reorderHabits` leaves
   archived habits untouched.
 
@@ -224,20 +252,32 @@ Follow the existing content archive/restore pattern:
 - Archive confirmation copy states that history is kept, the habit hides
   starting this week and stays visible in previous weeks, and it can be restored
   from Archived habits.
-- Archived habits list dialog shows archived habits with restored-able rows and
-  a permanent-delete confirmation that warns history will be lost.
-- Use existing shadcn `Dialog`, `Button`, `ConfirmDialog`, `DropdownMenu`,
-  badges/icons, and toast conventions; support dark mode and responsive layout.
+- Archived habits list dialog shows archived habits with a Restore button per
+  row and no delete control; its description says a habit can be restored to be
+  tracked again.
+- Neither the active nor the archived row menu contains a Delete item; the
+  archived menu contains Restore only.
+- Use existing shadcn `Dialog`, `Button`, `ConfirmDialog` (archive flow only),
+  `DropdownMenu`, badges/icons, and toast conventions; support dark mode and
+  responsive layout.
 - Archived habit rows in the calendar display a small "Archived" badge and no
   drag handle interaction.
+- Mobile readability for archived rows: the name container uses the available
+  width (`flex-1 min-w-0`) and the name truncates; below the `sm` breakpoint the
+  `(target)` badge is hidden on archived rows and the Archived badge wraps to a
+  second line beneath the name, so the name keeps most of the ~156px cell
+  content width at 360px. At `sm` and up the name, target, and Archived badge
+  share one line as before. The Archived badge and name are never removed.
 
 ## Constraints and security
 
-- Every archive/restore/read/delete query filters by `userId`.
+- Every archive/restore/read query filters by `userId` (the removed delete
+  route was user-scoped until its removal).
 - No Prisma in the web app; no server actions for mutations; API ESM `.js`
   imports; multi-step writes use `$transaction` where needed.
-- Migration-first: edit `prisma/schema.prisma`, add one new migration; never
-  edit historical migrations.
+- Migration-first for schema changes: the archive feature added one migration;
+  never edit historical migrations. The deletion-removal follow-up changes no
+  schema and adds no migration, and must not edit Prisma relation cascades.
 - Existing completion, schedule, topic, milestone, and planner task rows are not
   modified by archiving.
 - No change to RLS policies required; new column inherits the row policy.
@@ -269,12 +309,21 @@ Follow the existing content archive/restore pattern:
   and `computeHabitPeriodMetric` include archived history in past periods and
   exclude zero target in archive week; eligibility affects streak/stability
   anchors; contract/type tests see `archivedOn`.
-- `npm run lint`, `npm run test`, and `npm run build` pass.
+- `npm run lint`, `npm run test`, `npm run build`, and `npm run db:status`
+  pass/report cleanly.
+- Deletion-removal check: no `deleteHabit`, `habits.delete`,
+  `DELETE /habits/:id`, or "Delete habit" reference remains in app code, the
+  Postman collection, or current docs (historical plans older than this feature
+  may still mention it); the API unit/controller specs cover reordering and
+  notes scoping without a delete case, and the web API-client error test uses
+  another DELETE endpoint (`planner.deleteTask`).
 - Manual behavior check: archive an active habit with completions in previous
   weeks → disappears from today/home/current calendar week/active counts/planner
   new-task picker/milestones index; previous calendar weeks still show it with
-  checkboxes and counters; Archived habits button lists it; restore brings it
-  back active with all history intact.
+  checkboxes and counters; Archived habits button lists it with Restore only;
+  neither row menu nor the dialog offers Delete; restore brings it back active
+  with all history intact; at 360px the archived row name stays readable with
+  the Archived badge wrapped below it.
 
 ## Success measures
 

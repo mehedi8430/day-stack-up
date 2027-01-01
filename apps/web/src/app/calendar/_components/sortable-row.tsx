@@ -12,7 +12,6 @@ import {
   Pencil,
   RotateCcw,
   StickyNote,
-  Trash2,
 } from "lucide-react";
 import {
   getCategory,
@@ -51,7 +50,6 @@ export function SortableRow({
   timelines,
   toggle,
   onEdit,
-  onDelete,
   onOpenNotes,
   onArchive,
   onRestore,
@@ -63,7 +61,6 @@ export function SortableRow({
   timelines: ScheduleTimelines;
   toggle: (habitId: string, date: Date) => void;
   onEdit: (h: Habit) => void;
-  onDelete: (h: Habit) => void;
   onOpenNotes: (h: Habit) => void;
   onArchive: (h: Habit) => void;
   onRestore: (h: Habit) => void;
@@ -91,14 +88,18 @@ export function SortableRow({
   const rangeRate = computeRangeRate([habit], timelines, completions, days);
   const counter = doneCounterFrom(rangeRate);
   const rangeWeeklyTarget = weeklyTargetForRange(habit, timelines, days);
-  const weeklyTargetBadge = rangeWeeklyTarget !== null && (
-    <span
-      className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground"
-      title={`${getWeeklyTargetLabel(rangeWeeklyTarget)} at the start of this range`}
-    >
-      ({rangeWeeklyTarget})
-    </span>
-  );
+  const renderWeeklyTargetBadge = (archivedRow = false) =>
+    rangeWeeklyTarget !== null && (
+      <span
+        className={cn(
+          "shrink-0 text-xs font-normal tabular-nums text-muted-foreground",
+          archivedRow && "hidden sm:inline",
+        )}
+        title={`${getWeeklyTargetLabel(rangeWeeklyTarget)} at the start of this range`}
+      >
+        ({rangeWeeklyTarget})
+      </span>
+    );
 
   return (
     <div
@@ -125,14 +126,14 @@ export function SortableRow({
           </button>
         )}
         {archived ? (
-          <div className="flex min-w-0 max-w-[120px] items-center gap-1.5 sm:max-w-70">
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-1.5">
             <span
-              className="min-w-0 truncate font-medium"
+              className="w-full min-w-0 truncate font-medium sm:w-auto"
               title={habit.name}
             >
               {habit.name}
             </span>
-            {weeklyTargetBadge}
+            {renderWeeklyTargetBadge(true)}
             <Badge
               variant="secondary"
               className="shrink-0 px-1.5 py-0 text-[10px] font-medium leading-4"
@@ -148,7 +149,7 @@ export function SortableRow({
             title={`View notes for ${habit.name}`}
           >
             <span className="min-w-0 truncate">{habit.name}</span>
-            {weeklyTargetBadge}
+            {renderWeeklyTargetBadge()}
           </button>
         )}
         {/* <span
@@ -169,19 +170,10 @@ export function SortableRow({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
             {archived ? (
-              <>
-                <DropdownMenuItem onSelect={() => onRestore(habit)}>
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  Restore
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() => onDelete(habit)}
-                  className="text-destructive focus:text-destructive"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Delete
-                </DropdownMenuItem>
-              </>
+              <DropdownMenuItem onSelect={() => onRestore(habit)}>
+                <RotateCcw className="h-3.5 w-3.5" />
+                Restore
+              </DropdownMenuItem>
             ) : (
               <>
                 <DropdownMenuItem onSelect={() => onEdit(habit)}>
@@ -201,13 +193,6 @@ export function SortableRow({
                 <DropdownMenuItem onSelect={() => onArchive(habit)}>
                   <Archive className="h-3.5 w-3.5" />
                   Archive
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onSelect={() => onDelete(habit)}
-                  className="text-destructive focus:text-destructive"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Delete
                 </DropdownMenuItem>
               </>
             )}

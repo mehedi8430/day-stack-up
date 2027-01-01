@@ -43,7 +43,6 @@ function createPrisma() {
       findFirst: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
-      delete: vi.fn(),
     },
     completion: {
       findMany: vi.fn(),
@@ -584,17 +583,13 @@ describe('HabitsService', () => {
     });
   });
 
-  it('scopes habit deletion, reordering, and notes updates by user', async () => {
+  it('scopes habit reordering and notes updates by user', async () => {
     const { prisma, mocks } = createPrisma();
     const service = new HabitsService(prisma);
 
-    await service.deleteHabit(user, 'habit-1');
     await service.reorderHabits(user, ['habit-1', 'habit-2']);
     await service.saveNotes(user, 'habit-1', 'remember');
 
-    expect(mocks.habit.delete).toHaveBeenCalledWith({
-      where: { id: 'habit-1', userId: user.id },
-    });
     expect(mocks.habit.update).toHaveBeenCalledWith({
       where: { id: 'habit-2', userId: user.id },
       data: { sortOrder: 1 },

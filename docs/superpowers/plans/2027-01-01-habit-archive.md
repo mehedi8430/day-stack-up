@@ -737,19 +737,18 @@ git commit -m "feat(web): add habit archive client, store, and option helpers"
 
 **Interfaces:**
 - Consumes: `useHabitStore.archiveHabit`, `restoreHabit`, `isHabitActive`, `Habit.archivedOn`, existing `ConfirmDialog`, `Dialog`, `DropdownMenu`, `toast`.
-- Produces: calendar toolbar "Archived habits" button/ count opening archived list dialog; active row menu **Archive**; archived row menu **Restore** + **Delete**; archived rows non-draggable with "Archived" badge.
+- Produces: calendar toolbar "Archived habits" button/ count opening archived list dialog; active row menu **Archive**; archived row menu **Restore** only (permanent Delete was removed by the follow-up deletion-removal task); archived rows non-draggable with "Archived" badge.
 
 - [ ] **Step 1: Build the archived habits dialog**
 
-Create `archived-habits-dialog.tsx` (`"use client"`) reading `habits`, `restoreHabit`, `deleteHabit` from `useHabitStore`. Derive `archivedHabits = habits.filter(h => !isHabitActive(h)).sort((a,b) => (b.archivedOn ?? "").localeCompare(a.archivedOn ?? "") || a.name.localeCompare(b.name))`.
+Create `archived-habits-dialog.tsx` (`"use client"`) reading `habits`, `restoreHabit` from `useHabitStore`. Derive `archivedHabits = habits.filter(h => !isHabitActive(h)).sort((a,b) => (b.archivedOn ?? "").localeCompare(a.archivedOn ?? "") || a.name.localeCompare(b.name))`.
 
 Render a `Dialog` with title "Archived habits", empty state message when none, and a row per archived habit showing:
 - habit name, category label/dot via `getCategory`,
 - "Archived week of {format(new Date(`${habit.archivedOn}T12:00:00`), "MMM d, yyyy")}",
-- Restore `Button` calling `restoreHabit(habit.id)` with success/error toasts,
-- destructive Delete icon/button setting a local `toDelete` state.
+- Restore `Button` calling `restoreHabit(habit.id)` with success/error toasts.
 
-Render a sibling `ConfirmDialog` for permanent delete titled "Delete habit permanently?" explaining history/completions will be removed, calling `deleteHabit(toDelete.id)` with success/error toast. Return `void`/catch errors in handlers.
+The dialog has no Delete button or permanent-delete `ConfirmDialog`: permanent habit deletion was removed end-to-end by the follow-up deletion-removal task, so Restore is the only row action. Return `void`/catch errors in handlers.
 
 - [ ] **Step 2: Wire toolbar and calendar grid**
 
@@ -772,8 +771,8 @@ Render a sibling `ConfirmDialog` for permanent delete titled "Delete habit perma
   - `const archived = !isHabitActive(habit);` use `useSortable({ id: habit.id, disabled: archived })`; render the drag handle button only for active rows, and a same-width non-interactive placeholder (for example `<span className="h-4 w-4 shrink-0" aria-hidden="true" />`) for archived rows so columns stay aligned.
   - show an "Archived" badge next to the habit name when archived (a small muted pill using existing badge classes/styles). For archived rows render the habit name as static text instead of the notes-opening button so notes/edits require restore first.
   - dropdown menu:
-    - archived: **Restore** (calls `onRestore(habit)`) and destructive **Delete** (`onDelete(habit)`); omit Edit/Notes/Milestones/Archive.
-    - active: existing Edit, Notes, Milestones, plus **Archive** (`onArchive(habit)`), Delete.
+    - archived: **Restore** only (calls `onRestore(habit)`); omit Edit/Notes/Milestones/Archive and Delete.
+    - active: existing Edit, Notes, Milestones, plus **Archive** (`onArchive(habit)`); no Delete item (removed by the follow-up deletion-removal task).
   - cell tooltip/eligibility: when `!eligible`, show archived message when `habit.archivedOn && toKey(d) >= habit.archivedOn` ("Archived — not tracked this week or later"), otherwise keep pre-creation message.
 
 - [ ] **Step 4: Verify compile/lint and tests**

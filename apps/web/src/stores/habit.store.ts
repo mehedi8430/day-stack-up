@@ -32,7 +32,6 @@ interface HabitState {
     id: string,
     data: { name: string; category: string; goal: string; weeklyTarget: number }
   ) => Promise<void>;
-  deleteHabit: (id: string) => Promise<void>;
   archiveHabit: (id: string) => Promise<void>;
   restoreHabit: (id: string) => Promise<void>;
   reorderHabits: (ids: string[]) => Promise<void>;
@@ -94,31 +93,6 @@ export const useHabitStore = create<HabitState>()((set, get) => ({
       await browserApi.habits.update(id, data);
     } catch (error) {
       set({ habits: prev });
-      throw error;
-    }
-  },
-
-  deleteHabit: async (id) => {
-    const prev = get().habits;
-    const prevCompletions = get().completions;
-    set((state) => {
-      const completions = { ...state.completions };
-      for (const key of Object.keys(completions)) {
-        if (key.startsWith(`${id}__`)) {
-          delete completions[key];
-        }
-      }
-      return {
-        habits: state.habits
-          .filter((h) => h.id !== id)
-          .map((h, i) => ({ ...h, order: i })),
-        completions,
-      };
-    });
-    try {
-      await browserApi.habits.delete(id);
-    } catch (error) {
-      set({ habits: prev, completions: prevCompletions });
       throw error;
     }
   },

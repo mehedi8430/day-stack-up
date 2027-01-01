@@ -46,7 +46,6 @@ export default function CalendarGrid({
   const initialize = useHabitStore((s) => s.initialize);
   const toggleCompletion = useHabitStore((s) => s.toggleCompletion);
   const reorderHabits = useHabitStore((s) => s.reorderHabits);
-  const deleteHabit = useHabitStore((s) => s.deleteHabit);
   const archiveHabit = useHabitStore((s) => s.archiveHabit);
   const restoreHabit = useHabitStore((s) => s.restoreHabit);
 
@@ -64,7 +63,6 @@ export default function CalendarGrid({
   const [rollingEnd, setRollingEnd] = React.useState<Date>(() => today);
   const [formOpen, setFormOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<Habit | null>(null);
-  const [toDelete, setToDelete] = React.useState<Habit | null>(null);
   const [toArchive, setToArchive] = React.useState<Habit | null>(null);
   const [archivedOpen, setArchivedOpen] = React.useState(false);
   const [notesDialog, setNotesDialog] = React.useState<{
@@ -204,7 +202,6 @@ export default function CalendarGrid({
             toggle={toggleCompletion}
             onReorder={reorderHabits}
             onEdit={openEdit}
-            onDelete={setToDelete}
             onOpenNotes={openNotes}
             onArchive={setToArchive}
             onRestore={(h) => void handleRestore(h)}
@@ -213,32 +210,6 @@ export default function CalendarGrid({
       </div>
 
       <HabitForm open={formOpen} onOpenChange={setFormOpen} habit={editing} />
-
-      {/* Delete habit confirm dialog */}
-      <ConfirmDialog
-        open={!!toDelete}
-        onOpenChange={(o) => !o && setToDelete(null)}
-        title="Delete habit?"
-        description={
-          <>
-            This will permanently remove{" "}
-            <span className="font-semibold">{toDelete?.name}</span> and all of
-            its completion history. This action cannot be undone.
-          </>
-        }
-        confirmLabel="Delete"
-        onConfirm={async () => {
-          if (!toDelete) return;
-          try {
-            await deleteHabit(toDelete.id);
-            setToDelete(null);
-          } catch (err) {
-            toast.error(
-              err instanceof Error ? err.message : "Failed to delete habit",
-            );
-          }
-        }}
-      />
 
       {/* Archive habit confirm dialog */}
       <ConfirmDialog

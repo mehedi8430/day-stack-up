@@ -44,7 +44,6 @@ export const apiPaths = {
     initialData: "/habits/initial-data",
     create: "/habits",
     update: (id: string) => `/habits/${encodeURIComponent(id)}`,
-    delete: (id: string) => `/habits/${encodeURIComponent(id)}`,
     reorder: "/habits/reorder",
     toggleCompletion: "/habits/completions/toggle",
     setCompletion: "/habits/completions/set",

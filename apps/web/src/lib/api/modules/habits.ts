@@ -24,8 +24,6 @@ export function createHabitsApi(request: ApiRequest) {
         apiPaths.habits.update(id),
         input,
       ),
-    delete: (id: string) =>
-      request<SuccessResult>("DELETE", apiPaths.habits.delete(id)),
     reorder: (ids: string[]) =>
       request<SuccessResult>("POST", apiPaths.habits.reorder, { ids }),
     toggleCompletion: (input: CompletionToggleInput) =>

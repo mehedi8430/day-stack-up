@@ -36,10 +36,11 @@ A full-stack personal productivity system. Build consistent habits, track progre
 - **Responsive layout** — column widths adapt to mobile and desktop
 - **Empty state** — friendly prompt to add the first habit when there are none
 
-### 4. Habit Management (CRUD)
+### 4. Habit Management
 - **Add habit** with name, a color-coded **category** (Health, Mind, Work, Fitness, Other), an optional written **goal**, and a **weekly target** (*Every day* = 7, or 1–6 days per week for goals like "exercise 5 days a week")
 - **Edit habit** — update name, category, goal, and weekly target from the calendar row; a target change is recorded in `habit_schedules` effective from the start of the current Saturday–Friday week, while earlier weeks retain their previous target
-- **Delete habit** — confirmation dialog; deletes the habit and cascades its completion history and schedule rows
+- **Archive habit** — the only way to stop tracking a habit; archiving keeps all completions, schedule rows, notes, milestones, and planner links. The habit is hidden from the archive week (the Saturday–Friday week containing the archive date) onward — no checkboxes, target share, or active counts — while it stays visible and checkable in earlier calendar weeks with its history intact
+- **Restore habit** — archived habits appear in the calendar's Archived habits dialog with their archive week; restoring clears the archive marker, appends the habit to the end of the active order, and makes all of its history active again. Habits cannot be permanently deleted from the app
 
 ### 5. Habit Notes
 - **Notes dialog** — open by clicking the habit name or from the habit row's three-dot menu

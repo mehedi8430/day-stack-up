@@ -258,7 +258,7 @@ test("createApiClient throws ApiError with the server message", async () => {
   });
 
   await assert.rejects(
-    () => client.habits.delete("missing"),
+    () => client.planner.deleteTask("missing"),
     (error) => {
       assert.ok(error instanceof ApiError);
       assert.equal(error.status, 404);

@@ -30,7 +30,6 @@ interface CalendarTableProps {
   toggle: (habitId: string, date: Date) => void;
   onReorder: (ids: string[]) => void;
   onEdit: (habit: Habit) => void;
-  onDelete: (habit: Habit) => void;
   onOpenNotes: (habit: Habit) => void;
   onArchive: (habit: Habit) => void;
   onRestore: (habit: Habit) => void;
@@ -44,7 +43,6 @@ export function CalendarTable({
   toggle,
   onReorder,
   onEdit,
-  onDelete,
   onOpenNotes,
   onArchive,
   onRestore,
@@ -137,7 +135,6 @@ export function CalendarTable({
                   timelines={schedules}
                   toggle={toggle}
                   onEdit={onEdit}
-                  onDelete={onDelete}
                   onOpenNotes={onOpenNotes}
                   onArchive={onArchive}
                   onRestore={onRestore}
