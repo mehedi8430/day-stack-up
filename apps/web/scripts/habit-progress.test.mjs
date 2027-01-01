@@ -27,6 +27,7 @@ const {
   computeRangeRate,
   doneCounterFrom,
   formatTargetCount,
+  getLastEligibleDateForHabit,
   getProgressPeriod,
   resolveWeeklyTarget,
   sanitizeWeeklyTarget,
@@ -714,4 +715,110 @@ test("calendar counters preserve previous weeks and apply the current-week targe
     scheduled: null,
     complete: false,
   });
+});
+
+test("archived habits are eligible only before the archive week", () => {
+  const archived = {
+    ...baseHabit,
+    createdAt: "2026-10-01T09:00:00.000Z",
+    archivedOn: "2026-10-17",
+  };
+
+  assert.equal(isHabitEligibleOn(archived, ymd(Y, 10, 16)), true);
+  assert.equal(isHabitEligibleOn(archived, ymd(Y, 10, 17)), false);
+  assert.equal(isHabitEligibleOn(archived, ymd(Y, 10, 18)), false);
+  assert.equal(isHabitEligibleOn(archived, ymd(Y, 9, 30)), false);
+  assert.equal(
+    isHabitEligibleInRange(archived, getWeekDays(ymd(Y, 10, 14))),
+    true,
+  );
+  assert.equal(
+    isHabitEligibleInRange(archived, getWeekDays(ymd(Y, 10, 21))),
+    false,
+  );
+  const spanning = [...getWeekDays(ymd(Y, 10, 14)), ...getWeekDays(ymd(Y, 10, 21))];
+  assert.equal(isHabitEligibleInRange(archived, spanning), true);
+});
+
+test("archived habit progress keeps past weeks and excludes the archive week", () => {
+  const archived = {
+    ...baseHabit,
+    createdAt: "2026-01-01T09:00:00.000Z",
+    archivedOn: "2026-10-17",
+    weeklyTarget: 7,
+  };
+  const timelines = buildScheduleTimelines([
+    scheduleRow("h1", "2026-01-01", 7),
+  ]);
+  const completions = buildCompletionMap([
+    { habit_id: "h1", date: "2026-10-16", completed: true },
+    { habit_id: "h1", date: "2026-10-17", completed: true },
+  ]);
+  const pastWeek = getWeekDays(ymd(Y, 10, 14));
+  const archiveWeek = getWeekDays(ymd(Y, 10, 21));
+
+  const pastRate = computeRangeRate([archived], timelines, completions, pastWeek);
+  assert.equal(pastRate.completed, 1);
+  assert.equal(pastRate.target, 7);
+  assert.ok(Math.abs(pastRate.percentage - (1 / 7) * 100) < 1e-6);
+
+  const archiveRate = computeRangeRate([archived], timelines, completions, archiveWeek);
+  assert.equal(archiveRate.completed, 0);
+  assert.equal(archiveRate.target, 0);
+  assert.equal(archiveRate.percentage, null);
+
+  const pastMetric = computeHabitPeriodMetric(
+    archived,
+    timelines,
+    completions,
+    getProgressPeriod("week", ymd(Y, 10, 14), ymd(Y, 10, 21)),
+  );
+  assert.equal(pastMetric.completed, 1);
+  assert.equal(pastMetric.target, 7);
+  const archiveMetric = computeHabitPeriodMetric(
+    archived,
+    timelines,
+    completions,
+    getProgressPeriod("week", ymd(Y, 10, 21), ymd(Y, 10, 21)),
+  );
+  assert.equal(archiveMetric.target, 0);
+  assert.equal(archiveMetric.percentage, null);
+});
+
+test("archive cutoff helper returns the day before the archive week", () => {
+  assert.equal(
+    toKey(getLastEligibleDateForHabit({ archivedOn: "2026-10-17" }, ymd(Y, 10, 21))),
+    "2026-10-16",
+  );
+  assert.equal(
+    toKey(getLastEligibleDateForHabit({ archivedOn: null }, ymd(Y, 10, 21))),
+    "2026-10-21",
+  );
+  assert.equal(
+    toKey(getLastEligibleDateForHabit({ archivedOn: "2026-10-17" }, ymd(Y, 10, 10))),
+    "2026-10-10",
+  );
+});
+
+test("archived habit stability ignores weeks from the archive week onward", () => {
+  const completions = {};
+  for (let week = 0; week < 12; week += 1) {
+    for (let day = 0; day < 4; day += 1) {
+      completions[`h1__${toKey(ymd(2026, 7, 25 + week * 7 + day))}`] = true;
+    }
+  }
+  completions["h1__2026-10-17"] = true; // archive week must not count
+
+  const stability = computeHabitStability(
+    {
+      id: "h1",
+      createdAt: "2026-01-01T09:00:00.000Z",
+      archivedOn: "2026-10-17",
+    },
+    completions,
+    ymd(2026, 11, 20),
+  );
+
+  assert.deepEqual(stability.weeklyCompletions, Array(12).fill(4));
+  assert.equal(stability.level, "high");
 });

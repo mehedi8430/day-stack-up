@@ -25,13 +25,23 @@ export interface HabitStability {
  * Measures how much a habit's completion frequency varies across up to the
  * last 12 fully completed Saturday-to-Friday weeks. Partial creation weeks
  * and the current, incomplete week are excluded so each point is comparable.
+ * For archived habits the archive week takes the place of the current week,
+ * so the archive week and everything after it stay out of the history.
  */
 export function computeHabitStability(
-  habit: Pick<ProgressHabit, "id" | "createdAt">,
+  habit: Pick<ProgressHabit, "id" | "createdAt"> & {
+    archivedOn?: string | null;
+  },
   completions: CompletionMap,
   today: Date,
 ): HabitStability {
-  const currentWeekStart = startOfWeek(startOfDay(today), { weekStartsOn: 6 });
+  const todayDay = startOfDay(today);
+  const todayKey = toKey(todayDay);
+  const anchor =
+    habit.archivedOn && todayKey >= habit.archivedOn
+      ? new Date(`${habit.archivedOn}T12:00:00`)
+      : todayDay;
+  const currentWeekStart = startOfWeek(anchor, { weekStartsOn: 6 });
   const createdOn = habit.createdAt.slice(0, 10);
   const weeklyCompletions: number[] = [];
 
