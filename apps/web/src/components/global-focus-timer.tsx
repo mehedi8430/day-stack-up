@@ -6,6 +6,7 @@ import { useFocusStore } from "@/stores/focus.store";
 import { FinishFocusDialog } from "@/app/planner/_components/focus-dialogs";
 import { PlannerTimerBar } from "@/app/planner/_components/planner-timer-bar";
 import { FocusPomodoroDialog } from "@/app/planner/_components/focus-pomodoro-dialog";
+import { NotificationPermissionPrompt } from "@/components/notification-permission-prompt";
 
 export function GlobalFocusTimer() {
   const initializeFocus = useFocusStore((state) => state.initialize);
@@ -52,6 +53,7 @@ export function GlobalFocusTimer() {
       <PlannerTimerBar />
       <FinishFocusDialog />
       <FocusPomodoroDialog />
+      <NotificationPermissionPrompt />
     </>
   );
 }
