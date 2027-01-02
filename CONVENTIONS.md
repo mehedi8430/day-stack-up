@@ -237,6 +237,7 @@ const { api } = useApi(); // uses browserApi from context
 4. **Heartbeat persistence** — Focus timer folds completed minutes every 60s
 5. **Target-aware calculations** — Progress honors creation dates and schedule history
 6. **Same-origin API** — Browser calls `/backend/*` rewrite, no CORS needed
+7. **Browser notifications** — Pomodoro completion preferences use `localStorage`; browser permission is separate and completion delivery is deduplicated
 
 ---
 

@@ -48,7 +48,7 @@ That need led to the Daily Planner. It expanded DayStackUp from a habit calendar
 - Tasks can be edited, moved between days, deleted, reordered, and reviewed.
 - A task-linked focus timer records real work time.
 
-The focus timer can run as a count-up timer or use Classic or Long-focus Pomodoro presets. It stays available across pages, preserves time and phase state across reloads, and syncs completed work back to the task and analytics.
+The focus timer can run as a count-up timer or use Classic or Long-focus Pomodoro presets. It stays available across pages, preserves time and phase state across reloads, syncs completed work back to the task and analytics, and can alert the browser with a desktop notification and optional chime when a focus phase ends.
 
 This was an important product decision: features were not added to copy other productivity apps. They were added when regular use exposed a real gap in my workflow.
 

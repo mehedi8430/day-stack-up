@@ -21,7 +21,7 @@ A full-stack personal productivity system for building habits, planning focused 
 - Week, month, and rolling 15-day calendar views with creation-date eligibility and range progress counters.
 - Milestone hubs and per-habit milestone management with status, dates, details, resources, and ordering.
 - Daily planner with time blocks, priorities, status workflows, summaries, and a Saturday–Friday weekly strip.
-- Cross-page focus timer with count-up and Pomodoro modes, pause/resume, drag positioning, task links, and persisted session state.
+- Cross-page focus timer with count-up and Pomodoro modes, pause/resume, drag positioning, task links, persisted session state, desktop completion notifications, and an optional completion chime.
 - Analytics with completion charts, streaks, work-time summaries, habit stability, and a target-aware yearly heatmap.
 - Content tracker for collecting ideas, preparing channel drafts, planning publication, and reviewing results.
 - Work-goal settings, dark/light themes, optimistic updates, toasts, responsive navigation, and onboarding UI.

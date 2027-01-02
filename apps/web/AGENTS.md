@@ -20,6 +20,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 **State:**
 - **Zustand** (`src/stores/`) — optimistic updates with rollback
 - **TanStack Query** — non-optimistic mutations
+- Browser notification preferences use `localStorage`; completion delivery is deduplicated by session and Pomodoro completed count.
 
 **Auth:**
 - Server: `createClient()` from `@/lib/supabase/server.ts`, `requireUser()` from `@/lib/auth.ts`
