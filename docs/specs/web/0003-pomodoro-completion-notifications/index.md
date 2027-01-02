@@ -1,7 +1,7 @@
 # 0003. Add Pomodoro completion notifications
 
 **Date**: 2027-01-02
-**Status**: Accepted
+**Status**: In Progress
 **Rationale**: [rationale.md](./rationale.md)
 
 ## Summary
@@ -54,7 +54,8 @@ The notification utility treats browser permission as `unsupported`, `default`, 
 - `default` plus prompt not seen: show the first use dialog.
 - `default` plus prompt seen: do not show the dialog.
 - `granted`: allow app notifications if the app preference is enabled.
-- `denied`: disable app notifications and show browser settings guidance.
+- `denied`: block desktop delivery, show browser settings guidance, and set the app notification preference to disabled when a permission request is denied.
+- `unsupported`: show unsupported browser guidance and skip desktop permission and delivery actions.
 
 **API and interface surface**:
 
@@ -62,7 +63,7 @@ There is no API surface. The web utility exposes functions for preference storag
 
 | Action | Key inputs | Key output | Error behavior |
 |---|---|---|---|
-| Request permission | User button action | Browser permission or unsupported | Denied state disables app notifications |
+| Request permission | User button action | Browser permission or unsupported | Denied response disables the app notification preference |
 | Read preferences | Browser local storage | Notification and sound booleans | Invalid or missing data falls back to defaults |
 | Detect completion | Previous and next FocusSession | Boolean completion transition | No result for unchanged phases or counts |
 | Show completion | FocusSession | Desktop notification and optional chime | Silently respects disabled preferences and unsupported states |
@@ -140,7 +141,6 @@ No environment variables or server configuration are required.
 
 ## Follow-up
 
-- Enroll this feature in the web scope with `/scope`.
 - Exercise the browser permission and notification behavior manually in supported browsers.
 - Consider Service Worker push delivery only if cross tab and cross device notification delivery becomes a requirement.
 

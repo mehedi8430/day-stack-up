@@ -82,7 +82,9 @@ flows use it for version dates and week boundaries; content requests fall back
 to the browser-supplied timezone when it is unset. Profile pictures are stored
 separately in `profile_avatars` (one row per user, validated image bytes up to
 2 MB, served through the authenticated avatar route). Pomodoro notification and
-sound preferences live in browser `localStorage`, not in `user_settings`.
+sound preferences and the prompt-seen flag live in browser `localStorage`;
+browser permission is browser-owned, and no notification preferences, prompt
+state, or history are stored in `user_settings` or the API.
 
 Add new settings by registering a stable key and typed parser/default in
 `apps/web/src/lib/settings.ts` and matching validation/parsing in

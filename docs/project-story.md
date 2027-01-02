@@ -49,7 +49,7 @@ That need led to the Daily Planner. It expanded DayStackUp from a habit calendar
 - A task-linked focus timer records real work time.
 - Marking a habit-linked task done automatically completes that habit for the task's date without overwriting manual check-ins, and analytics reports how much logged time was Deep Work.
 
-The focus timer can run as a count-up timer or use Classic or Long-focus Pomodoro presets. Pressing Focus on a Deep Work task opens the Pomodoro preset dialog first, while normal tasks start with count-up focus. The timer stays available across pages, preserves time and phase state across reloads, syncs completed work back to the task and analytics, and can alert the browser with a desktop notification and optional chime when a focus phase ends.
+The focus timer can run as a count-up timer or use Classic or Long-focus Pomodoro presets. Pressing Focus on a Deep Work task opens the Pomodoro preset dialog first, while normal tasks start with count-up focus. The timer stays available across pages, preserves time and phase state across reloads, syncs completed work back to the task and analytics, and can show a desktop notification and play an optional chime when a focus phase ends. A one-time in-app dialog asks for browser notification permission, keeping browser permission separate from the app preferences.
 
 This was an important product decision: features were not added to copy other productivity apps. They were added when regular use exposed a real gap in my workflow.
 
@@ -79,7 +79,7 @@ The planner needed to distinguish planning from actual work. The focus timer and
 
 ### Settings and guided use
 
-The settings page combines account management and preferences. Users can set a profile name, upload or remove an avatar, choose a timezone, change their email through confirmation, and update their password. Work goals store a daily hours target and the number of qualifying days required each week, and the analytics dashboard uses those goals in time-worked summaries. Pomodoro notification and completion-sound preferences are controlled separately in Settings.
+The settings page combines account management and preferences. Users can set a profile name, upload or remove an avatar, choose a timezone, change their email through confirmation, and update their password. Work goals store a daily hours target and the number of qualifying days required each week, and the analytics dashboard uses those goals in time-worked summaries. Pomodoro desktop notification and completion-sound preferences are controlled separately in Settings, with browser permission kept separate from the app preferences and stored in the browser.
 
 The home experience also includes a dismissible getting-started checklist, a what's-new banner, and an account-menu guide so new users can understand the core workflow.
 
@@ -138,6 +138,7 @@ The technology choices support an interactive interface, relational data, authen
 - Supabase handles authentication and Postgres hosting. Supabase Auth identifies users and manages sessions; the NestJS API verifies each access token and owns application data access through Prisma with the `@prisma/adapter-pg` driver adapter.
 - Mutations go through the centralized web API client to guarded NestJS endpoints. Zustand stores keep optimistic feedback and rollback, while TanStack Query owns component mutations.
 - Every runtime data query is explicitly scoped by the authenticated user's ID. Row Level Security remains enabled as defense-in-depth.
+- Browser-local preferences such as Pomodoro notification settings stay out of the API and database, where they would have no server owner, permission history, or delivery records.
 - Habit schedules replay effective-dated weekly targets. Shared progress helpers keep the home dashboard, calendar, and analytics consistent.
 - Interactive check-ins and focus state use optimistic or persisted state with rollback or synchronization when server operations fail.
 - Analytics use stored activity rather than ad hoc client-only calculations.

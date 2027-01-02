@@ -24,7 +24,7 @@ await browserApi.planner.updateTask(id, updates);
 - **Zustand** (`src/stores/`) — optimistic updates with rollback (habits, planner, focus)
 - Planner task changes mirror server linked-habit sync into the habit store (`src/lib/task-habit-sync.ts`)
 - **TanStack Query** — non-optimistic mutations (forms, one-offs)
-- Browser Pomodoro notification/sound preferences live in `localStorage`; browser permission is separate.
+- Browser Pomodoro notification/sound preferences live in `localStorage`; browser permission is separate and browser-owned. A one-time permission dialog mounts with the authenticated global focus timer, and completion delivery is deduplicated by session and completed count (`src/lib/notifications.ts`, `src/components/notification-permission-prompt.tsx`).
 
 **Deep Work tasks:** Task `Focus` starts/resumes the session and opens the Pomodoro preset dialog for Deep Work tasks; normal tasks stay count-up. Switch confirmation preserves whether the Pomodoro dialog should open.
 
@@ -41,4 +41,6 @@ await browserApi.planner.updateTask(id, updates);
 - ❌ Bypassing route auth (`proxy.ts` or server-side checks)
 - ❌ Permanent habit deletion — archive/restore only
 - ❌ Duplicating linked-habit logic instead of using `src/lib/task-habit-sync.ts`
+- ❌ Requesting browser notification permission without a user action
+- ❌ Storing Pomodoro notification preferences, prompt state, or notification history in the API or database
 - ❌ Placeholder/fake data in production flows

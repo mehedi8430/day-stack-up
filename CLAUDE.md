@@ -48,6 +48,7 @@ Browser/Server Components → Supabase Access Token → Next.js 16 (/backend rew
 | Milestones | `apps/api/src/features/milestones/`, `apps/web/src/app/habits/**` |
 | Settings | `apps/api/src/features/settings/`, `apps/web/src/app/settings/**`, `apps/web/src/lib/settings.ts` |
 | Focus timer | `apps/api/src/features/focus/`, `apps/web/src/stores/focus.store.ts`, `apps/web/src/components/global-focus-timer.tsx` |
+| Focus notifications | `apps/web/src/lib/notifications.ts`, `apps/web/src/components/notification-permission-prompt.tsx`, `apps/web/src/app/settings/_components/notification-settings.tsx` |
 | Analytics | `apps/api/src/features/analytics/`, `apps/web/src/app/analytics/**` |
 | Data access | `apps/api/src/database/prisma.service.ts`, `apps/api/src/features/**`, `apps/web/src/lib/api/` |
 | Shared types | `apps/web/src/lib/types.ts`, `apps/web/src/lib/api/contracts.ts`, `apps/api/src/common/` |
@@ -74,6 +75,7 @@ Consult for patterns:
 - **Effective-dated schedules** — habit weekly target changes apply from current Saturday–Friday week
 - **Single focus session per user** — enforced by partial unique index
 - **Deep Work Focus** — Deep Work tasks open the Pomodoro preset dialog from Focus; normal tasks start count-up; Deep Work minutes/share appear in Analytics Time Worked
+- **Pomodoro completion alerts** — completed focus phases can show a desktop notification and play an optional two-tone chime; preferences and prompt state use `localStorage`, browser permission is separate and only requested from a user action, delivery is deduplicated by session and completed count, and no notification state is stored in the API or database
 
 ## Workflow
 

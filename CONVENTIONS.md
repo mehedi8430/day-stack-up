@@ -238,7 +238,7 @@ await browserApi.planner.updateTask(id, updates);
 4. **Heartbeat persistence** — Focus timer folds completed minutes every 60s
 5. **Target-aware calculations** — Progress honors creation dates and schedule history
 6. **Same-origin API** — Browser calls `/backend/*` rewrite, no CORS needed
-7. **Browser notifications** — Pomodoro completion preferences use `localStorage`; browser permission is separate and completion delivery is deduplicated
+7. **Browser notifications** — Pomodoro completion preferences and prompt-seen state use `localStorage`; browser permission is separate and only requested from a user action; completion delivery is deduplicated by session and completed focus count, with no API or database state
 8. **Linked-habit sync** — Marking a task done updates the linked habit's completion for the task date inside the task-write transaction (`source: 'task'`); manual completions are authoritative, and the web store mirrors the same rules for immediate UI feedback
 9. **Habit archive/restore** — Archive hides a habit from its archive week onward while keeping history; restore appends it back. There is no permanent habit delete flow
 10. **Deep Work Focus** — A Deep Work task's Focus action starts/resumes its session and opens the Pomodoro preset dialog; normal tasks start in count-up mode

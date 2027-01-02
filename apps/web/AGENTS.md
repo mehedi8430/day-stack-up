@@ -21,7 +21,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Zustand** (`src/stores/`) — optimistic updates with rollback (habits, planner, focus)
 - Planner task mutations mirror server linked-habit completion sync into the habit store via `src/lib/task-habit-sync.ts`
 - **TanStack Query** — non-optimistic mutations
-- Browser notification preferences use `localStorage`; completion delivery is deduplicated by session and Pomodoro completed count.
+- Browser Pomodoro notification and sound preferences live in `localStorage`; browser permission is separate and never auto-requested. A one-time permission dialog mounts with the authenticated global focus timer, and completion delivery is deduplicated by session and Pomodoro completed count.
 
 **Deep Work tasks:** Task `Focus` starts/resumes the session and opens the Pomodoro preset dialog when `isDeepWork` is true; normal tasks start count-up. Switching confirmation preserves whether to open the dialog.
 
@@ -38,4 +38,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - ❌ Bypassing route auth (`proxy.ts` or server-side checks)
 - ❌ Permanent habit deletion UI/flow — archive/restore only
 - ❌ Duplicating linked-habit completion rules instead of reusing `src/lib/task-habit-sync.ts`
+- ❌ Requesting browser notification permission without a user action
+- ❌ Storing Pomodoro notification preferences, prompt state, or notification history in API/database state
 - ❌ Placeholder/fake data in production
