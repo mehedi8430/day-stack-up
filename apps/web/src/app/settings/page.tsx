@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { AccountSettings } from "./_components/account-settings";
 import { SettingsForm } from "./_components/settings-form";
 import { SettingsNav } from "./_components/settings-nav";
+import { NotificationSettings } from "./_components/notification-settings";
 
 export default async function SettingsPage() {
   const [workGoals, profile, user] = await Promise.all([
@@ -26,6 +27,7 @@ export default async function SettingsPage() {
         <div className="mt-8 space-y-10 lg:mt-0">
           <AccountSettings initialProfile={profile} email={user.email ?? ""} />
           <SettingsForm initialWorkGoals={workGoals} />
+          <NotificationSettings />
         </div>
       </div>
     </div>
