@@ -42,13 +42,14 @@ Tracking habits alone did not solve every problem. I needed to decide how to org
 That need led to the Daily Planner. It expanded DayStackUp from a habit calendar into a daily execution system:
 
 - Tasks are assigned to concrete dates.
-- Tasks have start times, priorities, notes, durations, and statuses.
+- Tasks have start times, priorities, notes, durations, statuses, optional Deep Work tags, and optional links to a habit.
 - The interface supports planned, in-progress, and done states.
 - A Saturday-to-Friday week strip provides a short-term overview.
-- Tasks can be edited, moved between days, deleted, reordered, and reviewed.
+- Tasks can be edited, moved between days, deleted, reordered, and reviewed, with move/delete protections once time is logged or a focus session is open.
 - A task-linked focus timer records real work time.
+- Marking a habit-linked task done automatically completes that habit for the task's date without overwriting manual check-ins, and analytics reports how much logged time was Deep Work.
 
-The focus timer can run as a count-up timer or use Classic or Long-focus Pomodoro presets. It stays available across pages, preserves time and phase state across reloads, syncs completed work back to the task and analytics, and can alert the browser with a desktop notification and optional chime when a focus phase ends.
+The focus timer can run as a count-up timer or use Classic or Long-focus Pomodoro presets. Pressing Focus on a Deep Work task opens the Pomodoro preset dialog first, while normal tasks start with count-up focus. The timer stays available across pages, preserves time and phase state across reloads, syncs completed work back to the task and analytics, and can alert the browser with a desktop notification and optional chime when a focus phase ends.
 
 This was an important product decision: features were not added to copy other productivity apps. They were added when regular use exposed a real gap in my workflow.
 
@@ -60,7 +61,7 @@ DayStackUp continues to evolve through a direct cycle:
 
 ### Habit management and context
 
-As the number of habits grew, names alone were not enough. Each habit can have a category, written goal, notes, and a weekly target of 1–7 days. Changes to a weekly target are effective-dated from the start of the current Saturday-to-Friday week, while earlier weeks preserve their historical targets.
+As the number of habits grew, names alone were not enough. Each habit can have a category, written goal, notes, and a weekly target of 1–7 days. Changes to a weekly target are effective-dated from the start of the current Saturday-to-Friday week, while earlier weeks preserve their historical targets. Habits can also be archived and restored: archiving stops active tracking from that week onward without deleting history, and restoring brings the habit back with its past completions, schedules, notes, milestones, and planner links intact.
 
 ### Milestones
 
@@ -78,13 +79,13 @@ The planner needed to distinguish planning from actual work. The focus timer and
 
 ### Settings and guided use
 
-Work goals are configurable by the user. The settings page stores a daily hours target and the number of qualifying days required each week, and the analytics dashboard uses those goals in time-worked summaries.
+The settings page combines account management and preferences. Users can set a profile name, upload or remove an avatar, choose a timezone, change their email through confirmation, and update their password. Work goals store a daily hours target and the number of qualifying days required each week, and the analytics dashboard uses those goals in time-worked summaries. Pomodoro notification and completion-sound preferences are controlled separately in Settings.
 
 The home experience also includes a dismissible getting-started checklist, a what's-new banner, and an account-menu guide so new users can understand the core workflow.
 
 ### A reliable data foundation
 
-As the product grew beyond a quick personal prototype, it became a relational application with separate records for habits, completions, effective-dated schedules, planner tasks, focus sessions, milestones, and user settings.
+As the product grew beyond a quick personal prototype, it became a relational application with separate records for habits, completions, effective-dated schedules, planner tasks, focus sessions, milestones, user settings, and profile avatars.
 
 Account support and per-user isolation are built into the application, even though I am currently the primary user. That provides a foundation for future multi-user use.
 
@@ -97,6 +98,9 @@ Account support and per-user isolation are built into the application, even thou
 | Add a daily planner | Connect habits with the tasks and time of each day |
 | Add task-linked focus timers | Measure actual work instead of treating all planned tasks as equal |
 | Add Pomodoro modes | Support structured focus sessions without replacing the count-up timer |
+| Add Deep Work tags and linked habits | Distinguish focused work, connect daily tasks to habits, and keep manual check-ins authoritative |
+| Archive and restore habits instead of deleting | Stop active tracking without losing historical progress |
+| Add account and notification settings | Let users manage profile, security, and Pomodoro alerts directly |
 | Add milestones | Break larger goals into manageable steps |
 | Build target-aware analytics | Understand progress across different time periods and changing schedules |
 | Add categories, goals, and notes | Give habits context and make them easier to manage |
@@ -150,7 +154,7 @@ The technology choices support an interactive interface, relational data, authen
 
 **Problem:** A habit checklist showed what I wanted to do, but not how to organize the rest of the day or record actual work.
 
-**Response:** I introduced the Daily Planner, focus timer, task durations, priorities, statuses, notes, and weekly navigation.
+**Response:** I introduced the Daily Planner, focus timer, task durations, priorities, statuses, notes, weekly navigation, Deep Work tags, and habit links that keep manual check-ins authoritative.
 
 ### 3. Large goals were difficult to manage
 
@@ -162,7 +166,7 @@ The technology choices support an interactive interface, relational data, authen
 
 **Problem:** A list of completed days did not show historical targets, trends, streaks, consistency, or patterns across work time.
 
-**Response:** I added target-aware analytics, shared progress calculations, streak and stability views, work-time summaries, and a yearly heatmap.
+**Response:** I added target-aware analytics, shared progress calculations, streak and stability views, work-time and Deep Work summaries, and a yearly heatmap.
 
 ### 5. Interactive updates needed reliable failure handling
 

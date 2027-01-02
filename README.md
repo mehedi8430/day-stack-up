@@ -18,13 +18,14 @@ A full-stack personal productivity system for building habits, planning focused 
 - Home dashboard with target-aware weekly progress and daily habit check-ins.
 - Habit creation and editing with categories, goals, notes, drag-and-drop ordering, and 1–7 day weekly targets.
 - Effective-dated weekly-target history: target changes begin at the current Saturday–Friday week without rewriting earlier progress.
+- Habit archiving and restoration that preserves completion history, schedules, notes, milestones, and planner links without permanent deletion.
 - Week, month, and rolling 15-day calendar views with creation-date eligibility and range progress counters.
 - Milestone hubs and per-habit milestone management with status, dates, details, resources, and ordering.
-- Daily planner with time blocks, priorities, status workflows, summaries, and a Saturday–Friday weekly strip.
-- Cross-page focus timer with count-up and Pomodoro modes, pause/resume, drag positioning, task links, persisted session state, desktop completion notifications, and an optional completion chime.
-- Analytics with completion charts, streaks, work-time summaries, habit stability, and a target-aware yearly heatmap.
+- Daily planner with time blocks, priorities, status workflows, summaries, a Saturday–Friday weekly strip, Deep Work tags, and optional habit links that auto-complete the linked habit for the task date when the task is marked done.
+- Cross-page focus timer with count-up and Pomodoro modes, pause/resume, drag positioning, task links, persisted session state, desktop completion notifications, and an optional completion chime. Deep Work task **Focus** opens the Pomodoro preset dialog first.
+- Analytics with completion charts, streaks, work-time summaries, Deep Work minutes and share of logged time, habit stability, and a target-aware yearly heatmap.
 - Content tracker for collecting ideas, preparing channel drafts, planning publication, and reviewing results.
-- Work-goal settings, dark/light themes, optimistic updates, toasts, responsive navigation, and onboarding UI.
+- Account settings for profile name, avatar, timezone, email, and password; work-goal settings; Pomodoro notification and sound preferences; dark/light themes, optimistic updates, toasts, responsive navigation, and onboarding UI.
 
 ## Architecture
 
@@ -50,7 +51,7 @@ PostgreSQL (Supabase or local Docker)
 - `serverApi` is used by server components and `browserApi` by client mutations. Both forward the access token.
 - The API exposes liveness and database-readiness endpoints plus Swagger at `/api/docs`.
 
-For a simple guide to the Content Tracker, see [docs/content-tracker-guide.md](docs/content-tracker-guide.md). For the complete behavior specification, see [docs/all_features.md](docs/all_features.md) and [docs/analytics-progress.md](docs/analytics-progress.md).
+For a simple guide to the Content Tracker, see [docs/content-tracker-guide.md](docs/content-tracker-guide.md). For focus timer behavior and API details, see [docs/focus-timer.md](docs/focus-timer.md). For the complete behavior specification, see [docs/all_features.md](docs/all_features.md) and [docs/analytics-progress.md](docs/analytics-progress.md).
 
 ## Tech Stack
 

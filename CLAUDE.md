@@ -44,9 +44,9 @@ Browser/Server Components → Supabase Access Token → Next.js 16 (/backend rew
 | Concern | Files |
 |---------|-------|
 | Habits/calendar | `apps/api/src/features/habits/`, `apps/web/src/stores/habit.store.ts`, `apps/web/src/app/calendar/_components/calendar-grid.tsx` |
-| Planner | `apps/api/src/features/planner/`, `apps/web/src/app/planner/_components/*`, `apps/web/src/stores/planner.store.ts` |
+| Planner | `apps/api/src/features/planner/`, `apps/api/src/features/planner/task-habit-sync.ts`, `apps/web/src/app/planner/_components/*`, `apps/web/src/stores/planner.store.ts`, `apps/web/src/lib/task-habit-sync.ts` |
 | Milestones | `apps/api/src/features/milestones/`, `apps/web/src/app/habits/**` |
-| Settings | `apps/api/src/features/settings/`, `apps/web/src/app/settings/**` |
+| Settings | `apps/api/src/features/settings/`, `apps/web/src/app/settings/**`, `apps/web/src/lib/settings.ts` |
 | Focus timer | `apps/api/src/features/focus/`, `apps/web/src/stores/focus.store.ts`, `apps/web/src/components/global-focus-timer.tsx` |
 | Analytics | `apps/api/src/features/analytics/`, `apps/web/src/app/analytics/**` |
 | Data access | `apps/api/src/database/prisma.service.ts`, `apps/api/src/features/**`, `apps/web/src/lib/api/` |
@@ -67,10 +67,13 @@ Consult for patterns:
 - **Migration-first** — schema changes: edit `prisma/schema.prisma`, then `npx prisma migrate dev`
 - **No Prisma in web app** — never add `@prisma/client` to web workspace
 - **No server actions for mutations** — use `browserApi` + TanStack Query
-- **Completion rows unique per habit/day** — respect this constraint
+- **Completion rows unique per habit/day** — respect this constraint; `source` is `manual` or `task`
 - **Habit ordering via `sort_order`** — maintain through reorder endpoints
+- **Habit archive/restore only** — no permanent delete; `archived_on` hides from its Saturday archive week onward while preserving history
+- **Linked-habit auto-completion** — task writes that become/stay done sync `completions` in the same transaction (`source: 'task'`); manual completions are never overwritten or removed by task sync; mirror rules in `apps/web/src/lib/task-habit-sync.ts`
 - **Effective-dated schedules** — habit weekly target changes apply from current Saturday–Friday week
 - **Single focus session per user** — enforced by partial unique index
+- **Deep Work Focus** — Deep Work tasks open the Pomodoro preset dialog from Focus; normal tasks start count-up; Deep Work minutes/share appear in Analytics Time Worked
 
 ## Workflow
 

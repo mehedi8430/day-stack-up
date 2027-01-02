@@ -93,6 +93,15 @@ A live Pomodoro break is represented by `status = paused` plus a `pomodoroPhaseE
 - Any other running session for the user is paused at the same moment, and its newly completed minutes are synced.
 - The UI asks for confirmation before switching away from a different running task. The server enforces the pause-and-switch behavior.
 
+### Starting from a planner task
+
+The task-row **Focus** button calls `requestStart(task.id, { openPomodoro: task.isDeepWork })`.
+
+- **Normal tasks** start or resume the session in count-up mode.
+- **Deep Work tasks** start or resume the session and then open the Pomodoro preset dialog. Opening the dialog does not enable Pomodoro: the session remains a running count-up timer until the user chooses **Classic** or **Long focus** and presses **Start Pomodoro**. Closing the dialog without starting leaves the session running in count-up mode.
+- If another task is currently running, the switch confirmation appears before any start occurs. Confirming switches focus, pauses the previous session, and still opens the Pomodoro preset dialog for the Deep Work task; cancelling leaves the current timer running and opens no dialog.
+- If the start request fails, no Pomodoro dialog opens.
+
 ### Running
 
 The timer bar and task-row controls show elapsed time from the saved session values. The UI does not write a row on every tick.
@@ -126,7 +135,7 @@ For a normal count-up session:
 - Work time up to now is synced.
 - `status` becomes `completed` and `endedAt` is set.
 - The active session is cleared from the client store.
-- If `markTaskDone` is true, the planner task is also marked `done`.
+- If `markTaskDone` is true, the planner task is also marked `done`. When that task is linked to a habit, the same transaction runs the linked-habit sync: the habit is completed for the task's date with `source = 'task'` unless a manual completion already exists. The returned `taskUpdates` includes the status change so the client mirrors the habit completion.
 - Finishing is the only way to close a session completely. Pausing never ends it.
 
 ### Switching tasks
@@ -386,12 +395,13 @@ Database invariants:
 | Session state and mutations | `apps/web/src/stores/focus.store.ts` |
 | One-second display clock and elapsed calculation | `apps/web/src/app/planner/_components/use-focus-elapsed.ts` |
 | Floating timer bar | `apps/web/src/app/planner/_components/planner-timer-bar.tsx` |
-| Task-row start / pause / finish controls | `apps/web/src/app/planner/_components/task-focus-controls.tsx` |
+| Task-row Focus / pause / finish controls (Deep Work Focus opens Pomodoro setup) | `apps/web/src/app/planner/_components/task-focus-controls.tsx` |
 | Switch and finish dialogs | `apps/web/src/app/planner/_components/focus-dialogs.tsx` |
 | Pomodoro dialog and expired-focus auto-advance | `apps/web/src/app/planner/_components/focus-pomodoro-dialog.tsx` |
 | First-use permission dialog | `apps/web/src/components/notification-permission-prompt.tsx` |
 | Notification and sound preferences, permission, and completion delivery | `apps/web/src/lib/notifications.ts` |
 | Notification settings UI | `apps/web/src/app/settings/_components/notification-settings.tsx` |
+| Linked-habit client sync when task updates arrive | `apps/web/src/lib/task-habit-sync.ts`, `apps/web/src/stores/planner.store.ts` |
 | Client API methods | `apps/web/src/lib/api/modules/focus.ts` |
 | Pure timer math | `apps/web/src/lib/focus-timer.ts` |
 

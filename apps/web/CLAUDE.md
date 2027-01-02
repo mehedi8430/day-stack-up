@@ -2,7 +2,7 @@
 
 ## Non-Obvious Patterns
 
-**App Router groups:** `(auth)` for login/signup, `(home)` for protected routes with shared layout
+**App Router routes:** `(auth)` group for login/signup (redirects authenticated users to `/`), `(home)` for shared loading/error boundaries, root `/` for public landing / signed-in Home dashboard, and top-level pages for `/calendar`, `/planner`, `/analytics`, `/settings`, `/habits`, and `/content`.
 
 **Server vs Client:**
 - Default: Server Components → fetch via `serverApi`
@@ -12,27 +12,33 @@
 **API Clients:**
 ```typescript
 // Server Component
-import { createServerApi } from '@/lib/api/server';
-const api = createServerApi();
+import { serverApi } from '@/lib/api/server';
+const data = await serverApi.habits.getInitialData();
 
 // Client Component
-import { useApi } from '@/lib/api/browser';
-const { api } = useApi();
+import { browserApi } from '@/lib/api/browser';
+await browserApi.planner.updateTask(id, updates);
 ```
 
 **State:**
 - **Zustand** (`src/stores/`) — optimistic updates with rollback (habits, planner, focus)
+- Planner task changes mirror server linked-habit sync into the habit store (`src/lib/task-habit-sync.ts`)
 - **TanStack Query** — non-optimistic mutations (forms, one-offs)
+- Browser Pomodoro notification/sound preferences live in `localStorage`; browser permission is separate.
+
+**Deep Work tasks:** Task `Focus` starts/resumes the session and opens the Pomodoro preset dialog for Deep Work tasks; normal tasks stay count-up. Switch confirmation preserves whether the Pomodoro dialog should open.
 
 **Auth:**
 - Server: `createClient()` from `@/lib/supabase/server.ts`, `requireUser()` from `@/lib/auth.ts`
 - Client: `createClient()` from `@/lib/supabase/browser.ts`
-- `proxy.ts` middleware protects `/`, `/calendar`, `/analytics`, `/settings`, `/habits*`
+- `proxy.ts` middleware protects `/calendar`, `/analytics`, `/settings`, `/content*`, `/habits*`; `/planner` and pages/layouts also enforce server-side auth (`redirect`/`requireUser`)
 
 **Styling:** shadcn/ui from `src/components/ui/`, `dark:` variants, `sm:` (640px) breakpoint
 
 ## Anti-Patterns
 - ❌ Prisma Client in web app — all data access through API
 - ❌ Server actions for mutations — use `browserApi` + TanStack Query
-- ❌ Bypassing `proxy.ts` protection
+- ❌ Bypassing route auth (`proxy.ts` or server-side checks)
+- ❌ Permanent habit deletion — archive/restore only
+- ❌ Duplicating linked-habit logic instead of using `src/lib/task-habit-sync.ts`
 - ❌ Placeholder/fake data in production flows
