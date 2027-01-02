@@ -93,21 +93,22 @@ async addHabit(
 ```
 src/app/
 ├── (auth)/              # Auth group (login, signup)
+│   ├── layout.tsx       # Redirects authenticated users to /
 │   ├── login/page.tsx
 │   └── signup/page.tsx
-├── (home)/              # Protected app group
-│   ├── layout.tsx       # Auth check + nav
-│   ├── page.tsx         # Home dashboard
-│   ├── calendar/page.tsx
-│   ├── planner/page.tsx
-│   ├── analytics/page.tsx
-│   ├── settings/page.tsx
-│   └── habits/
-│       ├── page.tsx
-│       └── [habitId]/milestones/page.tsx
+├── (home)/              # Shared loading/error boundaries for app routes
+├── page.tsx             # Public landing when signed out; Home dashboard when signed in
+├── calendar/page.tsx
+├── planner/page.tsx
+├── analytics/page.tsx
+├── settings/page.tsx
+├── habits/
+│   ├── page.tsx
+│   └── [habitId]/milestones/page.tsx
+├── content/             # Content tracker routes + authenticated layout
 ├── _components/         # Shared page components
-├── api/                 # Server-only API routes (auth callbacks)
-└── layout.tsx           # Root layout (providers, theme)
+├── api/                 # Server-only API routes (auth callbacks, avatar proxy)
+└── layout.tsx           # Root layout (providers, theme, header, global focus timer)
 ```
 
 ### Server vs Client Components
@@ -118,12 +119,12 @@ src/app/
 ### API Client Usage
 ```typescript
 // Server Component
-import { createServerApi } from '@/lib/api/server';
-const api = createServerApi(); // auto-reads token from Supabase server client
+import { serverApi } from '@/lib/api/server';
+const data = await serverApi.habits.getInitialData();
 
 // Client Component
-import { useApi } from '@/lib/api/browser';
-const { api } = useApi(); // uses browserApi from context
+import { browserApi } from '@/lib/api/browser';
+await browserApi.planner.updateTask(id, updates);
 ```
 
 ### State Management
@@ -170,7 +171,7 @@ const { api } = useApi(); // uses browserApi from context
 - `createClient()` from `@/lib/supabase/server.ts` (Server Components)
 - `createClient()` from `@/lib/supabase/browser.ts` (Client Components)
 - `requireUser()` from `@/lib/auth.ts` for server-side auth checks
-- `proxy.ts` middleware protects routes: `/`, `/calendar`, `/analytics`, `/settings`, `/habits*`
+- `proxy.ts` middleware protects routes: `/calendar`, `/analytics`, `/settings`, `/content*`, `/habits*`; `/planner` and pages/layouts also enforce server-side auth, while `/` serves the landing page to signed-out visitors and the Home dashboard to signed-in users
 
 ### API (NestJS)
 - `SupabaseAuthGuard` on all private endpoints
@@ -188,7 +189,7 @@ const { api } = useApi(); // uses browserApi from context
 - E2E tests: `test/e2e/` — liveness, readiness, auth boundaries
 
 ### Web
-- Calculation tests for progress/analytics logic
+- Node script tests in `apps/web/scripts/*.test.mjs` for progress/analytics, planner store/API sync, focus timer, Deep Work flow, and Pomodoro notifications
 - Component tests for critical UI flows (optional)
 
 ---
@@ -237,6 +238,10 @@ const { api } = useApi(); // uses browserApi from context
 4. **Heartbeat persistence** — Focus timer folds completed minutes every 60s
 5. **Target-aware calculations** — Progress honors creation dates and schedule history
 6. **Same-origin API** — Browser calls `/backend/*` rewrite, no CORS needed
+7. **Browser notifications** — Pomodoro completion preferences and prompt-seen state use `localStorage`; browser permission is separate and only requested from a user action; completion delivery is deduplicated by session and completed focus count, with no API or database state
+8. **Linked-habit sync** — Marking a task done updates the linked habit's completion for the task date inside the task-write transaction (`source: 'task'`); manual completions are authoritative, and the web store mirrors the same rules for immediate UI feedback
+9. **Habit archive/restore** — Archive hides a habit from its archive week onward while keeping history; restore appends it back. There is no permanent habit delete flow
+10. **Deep Work Focus** — A Deep Work task's Focus action starts/resumes its session and opens the Pomodoro preset dialog; normal tasks start in count-up mode
 
 ---
 

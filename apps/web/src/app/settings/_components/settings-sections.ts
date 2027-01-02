@@ -9,7 +9,10 @@ export const SETTINGS_NAV_GROUPS = [
   },
   {
     title: "Preferences",
-    items: [{ id: "work-goals", label: "Work goals" }],
+    items: [
+      { id: "work-goals", label: "Work goals" },
+      { id: "notifications", label: "Notifications" },
+    ],
   },
 ] as const;
 

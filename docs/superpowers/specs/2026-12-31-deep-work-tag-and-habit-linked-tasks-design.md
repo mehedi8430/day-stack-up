@@ -1,7 +1,7 @@
 # Deep Work Tag and Habit-Linked Planner Tasks — Design
 
 **Date:** 2026-12-31
-**Status:** Draft — pending approval
+**Status:** Approved (implemented)
 
 ## Intent
 
