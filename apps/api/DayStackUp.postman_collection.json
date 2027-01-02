@@ -2,9 +2,9 @@
   "info": {
     "_postman_id": "d85b7266-84e8-47d2-8b5d-bd963042e910",
     "name": "DayStackUp API",
-    "description": "Complete API collection for the DayStackUp NestJS API. Set accessToken to a Supabase access token before running protected requests. The collection automatically saves IDs after creating habits, planner tasks, milestones, and focus sessions. Destructive requests are included; use a development database and your own test account.",
+    "description": "Complete API collection for the DayStackUp NestJS API. Set accessToken to a Supabase access token before running protected requests. The collection automatically saves IDs after creating habits, planner tasks, milestones, focus sessions, and Content records (channels, pillars, checklist items, ideas, and versions). Pomodoro completion notifications are browser-only and have no API endpoints. Destructive requests are included; use a development database and your own test account.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "auth": {
     "type": "bearer",
@@ -25,7 +25,15 @@
     { "key": "focusSessionId", "value": "", "type": "string" },
     { "key": "fromDate", "value": "2026-11-28", "type": "string" },
     { "key": "toDate", "value": "2026-12-04", "type": "string" },
-    { "key": "testDate", "value": "2026-11-28", "type": "string" }
+    { "key": "testDate", "value": "2026-11-28", "type": "string" },
+    { "key": "timeZone", "value": "UTC", "type": "string" },
+    { "key": "contentMonth", "value": "2026-11", "type": "string" },
+    { "key": "contentChannelId", "value": "", "type": "string" },
+    { "key": "contentPillarId", "value": "", "type": "string" },
+    { "key": "contentChecklistItemId", "value": "", "type": "string" },
+    { "key": "contentIdeaId", "value": "", "type": "string" },
+    { "key": "contentVersionId", "value": "", "type": "string" },
+    { "key": "contentVersionRevision", "value": "1", "type": "string" }
   ],
   "item": [
     {
@@ -141,6 +149,22 @@
           }
         },
         {
+          "name": "Archive habit",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/habits/{{habitId}}/archive",
+            "description": "Archives the habit; history remains available. There is no permanent habit delete endpoint."
+          }
+        },
+        {
+          "name": "Restore habit",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/habits/{{habitId}}/restore",
+            "description": "Restores the archived habit and appends it back to the active order."
+          }
+        },
+        {
           "name": "Toggle completion",
           "request": {
             "method": "POST",
@@ -208,7 +232,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Postman test task\",\n  \"date\": \"{{testDate}}\",\n  \"startTime\": \"09:00\",\n  \"priority\": \"medium\",\n  \"notes\": \"Created from Postman\"\n}"
+              "raw": "{\n  \"title\": \"Postman test task\",\n  \"date\": \"{{testDate}}\",\n  \"startTime\": \"09:00\",\n  \"priority\": \"medium\",\n  \"notes\": \"Created from Postman\",\n  \"habitId\": \"{{habitId}}\",\n  \"isDeepWork\": true\n}"
             },
             "url": "{{baseUrl}}/planner/tasks",
             "description": "Creates a task and saves response data.task.id as taskId.",
@@ -238,7 +262,8 @@
               "mode": "raw",
               "raw": "{\n  \"title\": \"Postman test task updated\",\n  \"status\": \"in_progress\",\n  \"durationMinutes\": 30\n}"
             },
-            "url": "{{baseUrl}}/planner/tasks/{{taskId}}"
+            "url": "{{baseUrl}}/planner/tasks/{{taskId}}",
+            "description": "Updates title, startTime, durationMinutes, priority, status, notes, habitId, and isDeepWork. Linked-habit completion sync runs when status becomes done."
           }
         },
         {
@@ -481,6 +506,57 @@
             },
             "url": "{{baseUrl}}/settings/work-goals"
           }
+        },
+        {
+          "name": "Get profile",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/settings/profile",
+            "description": "Returns the profile name and IANA time zone."
+          }
+        },
+        {
+          "name": "Save profile",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman User\",\n  \"timezone\": \"{{timeZone}}\"\n}"
+            },
+            "url": "{{baseUrl}}/settings/profile",
+            "description": "Saves the profile name (up to 80 characters) and IANA time zone, or null to fall back to the browser time zone."
+          }
+        },
+        {
+          "name": "Get avatar",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/settings/avatar",
+            "description": "Returns the authenticated user profile picture bytes (JPEG, PNG, WebP, or GIF). Returns 404 when no avatar exists."
+          }
+        },
+        {
+          "name": "Upload avatar",
+          "request": {
+            "method": "PUT",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "avatar", "type": "file", "src": "" }
+              ]
+            },
+            "url": "{{baseUrl}}/settings/avatar",
+            "description": "Multipart form-data upload with a file field named avatar. JPEG, PNG, WebP, or GIF up to 2 MB."
+          }
+        },
+        {
+          "name": "Delete avatar",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/settings/avatar",
+            "description": "Deletes the authenticated user profile picture if one exists."
+          }
         }
       ]
     },
@@ -492,6 +568,538 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/analytics/overview?from={{fromDate}}&to={{toDate}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Content",
+      "description": "Content tracker endpoints. Most requests are state-dependent: run Content setup and create a channel, pillar, checklist item, and idea before creating versions. IDs and the latest version revision are saved automatically. List endpoints use cursor pagination with pageSize default 25 and maximum 100; includeArchived defaults to false.",
+      "item": [
+        {
+          "name": "Setup content",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"timeZone\": \"{{timeZone}}\"\n}"
+            },
+            "url": "{{baseUrl}}/content/setup",
+            "description": "Initializes the current weekly publication goal and the four starter checklist items if missing. Safe to repeat. Uses the profile time zone when set, otherwise the supplied timeZone."
+          }
+        },
+        {
+          "name": "Get content overview",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/overview?timeZone={{timeZone}}",
+            "description": "Returns the current weekly goal, published count for the current Saturday-Friday week, upcoming scheduled versions, and reviews due. timeZone is optional when the profile has a time zone."
+          }
+        },
+        {
+          "name": "Get content goal",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/goal?timeZone={{timeZone}}",
+            "description": "Returns the weekly publication goal for the current Saturday-Friday week. timeZone is optional when the profile has a time zone."
+          }
+        },
+        {
+          "name": "Save content goal",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"weeklyTarget\": 3,\n  \"timeZone\": \"{{timeZone}}\"\n}"
+            },
+            "url": "{{baseUrl}}/content/goal",
+            "description": "Sets the weekly publication target (whole number from 1 to 50) for the current Saturday-Friday week."
+          }
+        },
+        {
+          "name": "Get content calendar",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/calendar?month={{contentMonth}}&timeZone={{timeZone}}",
+            "description": "Returns all matching versions for one month (YYYY-MM), each with calendarDate. Optional filters: q, channelId, pillarId, and status."
+          }
+        },
+        {
+          "name": "List content channels",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/channels?pageSize=25&includeArchived=false",
+            "description": "Lists channels by ID with cursor pagination. Supports cursor, pageSize (1-100), and includeArchived."
+          }
+        },
+        {
+          "name": "Create content channel",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman channel\",\n  \"profileUrl\": \"https://example.com/channel\"\n}"
+            },
+            "url": "{{baseUrl}}/content/channels",
+            "description": "Creates a channel and saves data.channel.id as contentChannelId. Names are unique per account without regard to case; profileUrl must be HTTP or HTTPS.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                    "  const body = pm.response.json();",
+                    "  const id = body?.data?.channel?.id;",
+                    "  if (id) pm.collectionVariables.set('contentChannelId', id);",
+                    "}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Update content channel",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{contentChannelId}}\",\n  \"name\": \"Postman channel updated\",\n  \"profileUrl\": \"https://example.com/channel-updated\"\n}"
+            },
+            "url": "{{baseUrl}}/content/channels",
+            "description": "Updates the channel identified by id in the body. PATCH /content/channels has no path parameter. profileUrl may be null."
+          }
+        },
+        {
+          "name": "Archive content channel",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/channels/{{contentChannelId}}/archive",
+            "description": "Archives the channel. Existing versions remain, but new versions cannot use an archived channel."
+          }
+        },
+        {
+          "name": "Restore content channel",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/channels/{{contentChannelId}}/restore",
+            "description": "Restores the archived channel so new versions can use it again."
+          }
+        },
+        {
+          "name": "List content pillars",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/pillars?pageSize=25&includeArchived=false",
+            "description": "Lists pillars by ID with cursor pagination. Supports cursor, pageSize (1-100), and includeArchived."
+          }
+        },
+        {
+          "name": "Create content pillar",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman pillar\",\n  \"description\": \"Created from Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/content/pillars",
+            "description": "Creates a pillar and saves data.pillar.id as contentPillarId. Names are unique per account without regard to case; description may be null.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                    "  const body = pm.response.json();",
+                    "  const id = body?.data?.pillar?.id;",
+                    "  if (id) pm.collectionVariables.set('contentPillarId', id);",
+                    "}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Update content pillar",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{contentPillarId}}\",\n  \"name\": \"Postman pillar updated\",\n  \"description\": \"Updated from Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/content/pillars",
+            "description": "Updates the pillar identified by id in the body. PATCH /content/pillars has no path parameter. description may be null."
+          }
+        },
+        {
+          "name": "Archive content pillar",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/pillars/{{contentPillarId}}/archive",
+            "description": "Archives the pillar while preserving existing idea links."
+          }
+        },
+        {
+          "name": "Restore content pillar",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/pillars/{{contentPillarId}}/restore",
+            "description": "Restores the archived pillar."
+          }
+        },
+        {
+          "name": "List content checklist items",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/checklist?pageSize=25&includeArchived=false",
+            "description": "Lists checklist items ordered by position then ID with cursor pagination. Supports cursor, pageSize (1-100), and includeArchived."
+          }
+        },
+        {
+          "name": "Create content checklist item",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Postman checklist item\",\n  \"position\": 10\n}"
+            },
+            "url": "{{baseUrl}}/content/checklist",
+            "description": "Creates a checklist item and saves data.item.id as contentChecklistItemId. position is an optional non-negative integer; omitting it appends the item.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                    "  const body = pm.response.json();",
+                    "  const id = body?.data?.item?.id;",
+                    "  if (id) pm.collectionVariables.set('contentChecklistItemId', id);",
+                    "}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Update content checklist item",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{contentChecklistItemId}}\",\n  \"label\": \"Postman checklist item updated\",\n  \"position\": 10\n}"
+            },
+            "url": "{{baseUrl}}/content/checklist",
+            "description": "Updates the checklist item identified by id in the body. PATCH /content/checklist has no path parameter. Later versions copy the updated label."
+          }
+        },
+        {
+          "name": "Archive content checklist item",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/checklist/{{contentChecklistItemId}}/archive",
+            "description": "Archives the checklist item while preserving checks already copied onto existing versions."
+          }
+        },
+        {
+          "name": "Restore content checklist item",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/checklist/{{contentChecklistItemId}}/restore",
+            "description": "Restores the archived checklist item."
+          }
+        },
+        {
+          "name": "List content ideas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/ideas?pageSize=25&includeArchived=false",
+            "description": "Lists ideas with cursor pagination. Supports cursor, pageSize (1-100), includeArchived, q, channelId, pillarId, status, from, and to. Ideas without active versions or with unfinished versions appear first, ordered by update time then ID."
+          }
+        },
+        {
+          "name": "Create content idea",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman content idea\",\n  \"brief\": \"Created from Postman\",\n  \"pillarId\": \"{{contentPillarId}}\",\n  \"evidenceNote\": \"Captured while testing the API\",\n  \"evidenceLinks\": [\n    {\n      \"url\": \"https://example.com/source\",\n      \"label\": \"Example source\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/content/ideas",
+            "description": "Creates an idea and saves data.idea.id as contentIdeaId. Titles are unique per account without regard to case, including archived ideas. Evidence links require HTTP or HTTPS URLs.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                    "  const body = pm.response.json();",
+                    "  const id = body?.data?.idea?.id;",
+                    "  if (id) pm.collectionVariables.set('contentIdeaId', id);",
+                    "}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Update content idea",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman content idea updated\",\n  \"brief\": \"Updated from Postman\",\n  \"pillarId\": \"{{contentPillarId}}\",\n  \"evidenceNote\": \"Updated while testing the API\",\n  \"evidenceLinks\": [\n    {\n      \"url\": \"https://example.com/source\",\n      \"label\": \"Example source\"\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/content/ideas/{{contentIdeaId}}",
+            "description": "Updates an active idea and replaces its pillar and evidence links from the supplied body."
+          }
+        },
+        {
+          "name": "Archive content idea",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/ideas/{{contentIdeaId}}/archive",
+            "description": "Archives the idea and hides it and its versions from active views while preserving them for restore."
+          }
+        },
+        {
+          "name": "Restore content idea",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/ideas/{{contentIdeaId}}/restore",
+            "description": "Restores the archived idea. Previously archived versions remain archived."
+          }
+        },
+        {
+          "name": "Create content versions",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"channelIds\": [\n    \"{{contentChannelId}}\"\n  ],\n  \"idempotencyKey\": \"{{$guid}}\"\n}"
+            },
+            "url": "{{baseUrl}}/content/ideas/{{contentIdeaId}}/versions",
+            "description": "Creates one version per channel in one request. Versions start as selected, or as scheduled when the optional plannedDate is supplied. channelIds must be non-empty and unique; idempotencyKey must be a UUID and repeats with the same key and payload within 24 hours return the original versions. Saves the first version id and revision.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                    "  const body = pm.response.json();",
+                    "  const version = body?.data?.versions?.[0];",
+                    "  if (version?.id) pm.collectionVariables.set('contentVersionId', version.id);",
+                    "  if (version?.revision) pm.collectionVariables.set('contentVersionRevision', String(version.revision));",
+                    "}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "List content versions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/versions?pageSize=25&includeArchived=false",
+            "description": "Lists versions by update time then ID with cursor pagination. Supports cursor, pageSize (1-100), includeArchived, q, ideaId, channelId, pillarId, status, from, and to."
+          }
+        },
+        {
+          "name": "Get content version",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/content/versions/{{contentVersionId}}",
+            "description": "Loads one active version and saves its current revision for optimistic updates.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                    "  const body = pm.response.json();",
+                    "  const version = body?.data?.version;",
+                    "  if (version?.revision) pm.collectionVariables.set('contentVersionRevision', String(version.revision));",
+                    "}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Update content version",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedRevision\": {{contentVersionRevision}},\n  \"format\": \"Post\",\n  \"draftText\": \"Draft text saved from Postman.\\nSecond line.\",\n  \"plannedDate\": \"{{testDate}}\",\n  \"plannedTime\": \"10:00\",\n  \"timeZone\": \"{{timeZone}}\",\n  \"learningNote\": null\n}"
+            },
+            "url": "{{baseUrl}}/content/versions/{{contentVersionId}}",
+            "description": "Optimistic update. expectedRevision must match the latest saved revision or the API returns 409. Supports format, draftText (up to 50,000 characters), plannedDate, plannedTime, actualDate, actualTime, timeZone, postUrl, reviewDueDate, and learningNote. Saves the new revision.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                    "  const body = pm.response.json();",
+                    "  const version = body?.data?.version;",
+                    "  if (version?.revision) pm.collectionVariables.set('contentVersionRevision', String(version.revision));",
+                    "}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Transition content version",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"scheduled\",\n  \"plannedDate\": \"{{testDate}}\",\n  \"plannedTime\": \"11:00\",\n  \"timeZone\": \"{{timeZone}}\"\n}"
+            },
+            "url": "{{baseUrl}}/content/versions/{{contentVersionId}}/transition",
+            "description": "Explicitly moves a version to selected, draft, review, scheduled, published, or analyzed. Scheduled requires plannedDate; published and analyzed require actualDate plus an HTTP or HTTPS postUrl. Supports optional date, time, timeZone, postUrl, and learningNote fields. Saves the new revision.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                    "  const body = pm.response.json();",
+                    "  const version = body?.data?.version;",
+                    "  if (version?.revision) pm.collectionVariables.set('contentVersionRevision', String(version.revision));",
+                    "}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Save content results",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"learningNote\": \"Postman results note\",\n  \"metrics\": [\n    {\n      \"name\": \"views\",\n      \"value\": 120\n    },\n    {\n      \"name\": \"reactions\",\n      \"value\": 8\n    },\n    {\n      \"name\": \"custom_signups\",\n      \"value\": 2.5\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/content/versions/{{contentVersionId}}/results",
+            "description": "Replaces the version metrics snapshot. Common metrics (views, impressions, reactions, comments, shares, clicks) must be whole numbers; custom metrics may be decimals. Names are unique per version. learningNote is optional. Saves the new revision.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                    "  const body = pm.response.json();",
+                    "  const version = body?.data?.version;",
+                    "  if (version?.revision) pm.collectionVariables.set('contentVersionRevision', String(version.revision));",
+                    "}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Set version checklist item",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"checked\": true\n}"
+            },
+            "url": "{{baseUrl}}/content/versions/{{contentVersionId}}/checklist/{{contentChecklistItemId}}",
+            "description": "Checks or unchecks one checklist item copied onto the version. itemId must exist in the version checklist snapshot."
+          }
+        },
+        {
+          "name": "Archive content version",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/versions/{{contentVersionId}}/archive",
+            "description": "Archives the version and increments its revision while preserving draft, checklist, and results data.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                    "  const body = pm.response.json();",
+                    "  const version = body?.data?.version;",
+                    "  if (version?.revision) pm.collectionVariables.set('contentVersionRevision', String(version.revision));",
+                    "}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Restore content version",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/content/versions/{{contentVersionId}}/restore",
+            "description": "Restores the archived version and increments its revision.",
+            "event": [
+              {
+                "listen": "test",
+                "script": {
+                  "type": "text/javascript",
+                  "exec": [
+                    "if (pm.response.code >= 200 && pm.response.code < 300) {",
+                    "  const body = pm.response.json();",
+                    "  const version = body?.data?.version;",
+                    "  if (version?.revision) pm.collectionVariables.set('contentVersionRevision', String(version.revision));",
+                    "}"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Create published content",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman published content\",\n  \"channelId\": \"{{contentChannelId}}\",\n  \"actualDate\": \"{{testDate}}\",\n  \"actualTime\": \"12:00\",\n  \"postUrl\": \"https://example.com/post\",\n  \"brief\": \"Published from Postman\",\n  \"pillarId\": \"{{contentPillarId}}\",\n  \"format\": \"Post\",\n  \"timeZone\": \"{{timeZone}}\",\n  \"idempotencyKey\": \"{{$guid}}\"\n}"
+            },
+            "url": "{{baseUrl}}/content/published",
+            "description": "Creates an idea and a published version in one request. actualDate and an HTTP or HTTPS postUrl are required; reviewDueDate defaults to 7 days after publication. idempotencyKey must be a UUID."
           }
         }
       ]
