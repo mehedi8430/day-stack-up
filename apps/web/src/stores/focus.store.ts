@@ -4,6 +4,10 @@ import { create } from "zustand";
 import { browserApi } from "@/lib/api/browser";
 import type { FocusSession } from "@/lib/api/contracts";
 import { usePlannerStore } from "@/stores/planner.store";
+import {
+  didPomodoroFocusComplete,
+  showPomodoroCompletion,
+} from "@/lib/notifications";
 
 interface FocusState {
   activeSession: FocusSession | null;
@@ -39,6 +43,15 @@ interface FocusState {
 }
 
 let focusRequestGeneration = 0;
+
+const notifyPomodoroCompletion = (
+  previous: FocusSession | null,
+  next: FocusSession,
+) => {
+  if (didPomodoroFocusComplete(previous, next)) {
+    showPomodoroCompletion(next);
+  }
+};
 
 const emptyState = {
   activeSession: null,
@@ -169,6 +182,7 @@ export const useFocusStore = create<FocusState>()((set, get) => {
         if (generation !== focusRequestGeneration) return;
 
         usePlannerStore.getState().applyTaskUpdates(result.taskUpdates);
+        notifyPomodoroCompletion(active, result.session);
         set({ activeSession: result.session });
       } finally {
         if (generation === focusRequestGeneration) {
@@ -243,6 +257,7 @@ export const useFocusStore = create<FocusState>()((set, get) => {
         if (generation !== focusRequestGeneration) return;
 
         usePlannerStore.getState().applyTaskUpdates(result.taskUpdates);
+        notifyPomodoroCompletion(active, result.session);
         set({ activeSession: result.session });
       } finally {
         if (generation === focusRequestGeneration) {
@@ -264,6 +279,7 @@ export const useFocusStore = create<FocusState>()((set, get) => {
         if (generation !== focusRequestGeneration) return;
 
         usePlannerStore.getState().applyTaskUpdates(result.taskUpdates);
+        notifyPomodoroCompletion(active, result.session);
         set({ activeSession: result.session });
       } finally {
         if (generation === focusRequestGeneration) {
@@ -314,6 +330,7 @@ export const useFocusStore = create<FocusState>()((set, get) => {
 
         usePlannerStore.getState().applyTaskUpdates(result.taskUpdates);
         if (get().activeSession?.id === result.session.id) {
+          notifyPomodoroCompletion(active, result.session);
           set({ activeSession: result.session });
         }
       } catch {

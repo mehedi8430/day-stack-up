@@ -49,6 +49,14 @@ registerHooks({
         shortCircuit: true,
       };
     }
+    if (specifier === "@/lib/notifications") {
+      return {
+        url: "data:text/javascript," +
+          "export const didPomodoroFocusComplete = () => false;" +
+          "export const showPomodoroCompletion = () => {};",
+        shortCircuit: true,
+      };
+    }
     return nextResolve(specifier, context);
   },
 });
